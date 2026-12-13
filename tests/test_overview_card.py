@@ -3,13 +3,14 @@ import json
 from pathlib import Path
 from urllib.parse import urljoin
 
+import pytest
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.genesis_wp.cycles import MEAN_BANDS, RUN_BANDS
 
-from .harness import PROFILE_615
+from .harness import PROFILE_615, PROFILES
 from .helpers import setup_entry
 from .node_harness import run_node_harness
 from .test_devices import sub_devices
@@ -49,3 +50,19 @@ async def test_overview_delivery(hass, hass_client, start_emulator):
         "bands": {"RUN_BANDS": RUN_BANDS, "MEAN_BANDS": MEAN_BANDS},
     }
     run_node_harness(ROOT / "tests/frontend/overview_card.mjs", CARD, stdin=json.dumps(fixture))
+
+
+# DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-198
+@pytest.mark.parametrize("profile", PROFILES)
+@pytest.mark.parametrize(("code", "expected"), [(1, "utility_block"), (4, "normal"), (99, "unknown")])
+async def test_smart_grid_mode(hass, start_emulator, profile, code, expected):
+    emu = await start_emulator(profile, overrides={("input_registers", 82): code})
+    entry = await setup_entry(hass, emu)
+    entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    mode, = (state for entity in entities if (state := hass.states.get(entity.entity_id))
+             and state.attributes.get("register") == "input_82")
+    assert mode.state == expected
+    assert mode.attributes["device_class"] == "enum"
+    assert set(mode.attributes["options"]) == {"utility_block", "normal", "comfort", "maximum"}
+    assert mode.attributes["raw"] == code
+    assert "state_class" not in mode.attributes

@@ -10,6 +10,10 @@ const DEMAND_SKEW = 1;
 const WIDTH = 840;
 const COMPRESSOR = 'dinput_199';
 const DEMAND = 'input_1';
+const GRID = 'input_82';
+const GRID_LABELS = new Map([
+  ['utility_block', 'Utility block'], ['normal', 'Normal'], ['comfort', 'Comfort'], ['maximum', 'Maximum'],
+]);
 const FR2 = 'dinput_209';
 const ROOM_HEAT = 'derived_heat_to_rooms';
 const BUFFER = [
@@ -18,7 +22,7 @@ const BUFFER = [
   ['input_147', 'Circuit 2 set point', '#5fb88a', '6 4'],
   ['input_68', 'Charge set point', '#d4a14d', '6 4'],
 ];
-const MODE_HISTORY_KEYS = [COMPRESSOR, DEMAND, FR2];
+const MODE_HISTORY_KEYS = [COMPRESSOR, DEMAND, FR2, GRID];
 const NUMERIC_HISTORY_KEYS = [...BUFFER.map(([key]) => key), ROOM_HEAT];
 const HISTORY_KEYS = [...MODE_HISTORY_KEYS, ...NUMERIC_HISTORY_KEYS];
 const MINUTES = new Map([
@@ -137,6 +141,8 @@ function binaryValue(state) {
 }
 const STYLES = `
   :host {display:block;color:var(--primary-text-color);}
+  header {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:16px 16px 0;}
+  header h2 {margin:0;font-size:1.4rem;font-weight:400;}
   .body {padding:16px;display:grid;gap:20px;}
   .tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;}
   .tile {border:1px solid var(--divider-color);border-radius:10px;padding:10px 12px;display:grid;gap:4px;}
@@ -335,6 +341,15 @@ class OverviewCard extends HTMLElement {
     return entity ? ` data-entity="${escape(entity.id)}" data-link="${escape(link)}" tabindex="0" role="link"` : '';
   }
 
+  // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-198
+  gridLabel(state) {
+    if (!state || state === 'unavailable') return this.stateWord();
+    if (!GRID_LABELS.has(state)) return this.stateWord('unknown');
+    const entity = this.entities.get(GRID);
+    const label = entity && this._hass.formatEntityState?.({...entity.state, entity_id: entity.id, state});
+    return label && label !== state ? label : GRID_LABELS.get(state);
+  }
+
   stateWord(state) {
     const key = state === 'unknown' ? 'unknown' : 'unavailable';
     return this._hass.localize?.(`state.default.${key}`) || (key === 'unknown' ? 'Unknown' : 'Unavailable');
@@ -453,6 +468,17 @@ class OverviewCard extends HTMLElement {
       return `<rect class="gap" x="${x(time)}" width="${x(start + until - time)}" y="3" height="18"
         aria-label="${escape(this.stateWord(state))}"><title>${escape(this.stateWord(state))}</title></rect>`;
     }).join('');
+    // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-199
+    const blockLabel = escape(this.gridLabel('utility_block'));
+    const grid = series.get(GRID);
+    const gridStatus = grid.some(({state}) => GRID_LABELS.has(state)) ? undefined : this.stateWord();
+    const blocks = grid.map(({state, time}, index) => {
+      const until = grid[index + 1]?.time ?? end;
+      if (state !== 'utility_block' || until <= time) return '';
+      return `<rect x="${x(time)}" width="${x(start + until - time)}" y="3" height="18"
+        fill="${BAND_COLORS.warning}"${this.entityAttributes(GRID, `block:${time}`)}>
+        <title>${blockLabel}</title></rect>`;
+    }).join('');
     const bufferScale = range(BUFFER.flatMap(([key]) =>
       series.get(key).map(({state}) => state)), 72);
     const heatScale = range([0, ...series.get(ROOM_HEAT).map(({state}) => state)], 56);
@@ -467,8 +493,10 @@ class OverviewCard extends HTMLElement {
       ${lane('Buffer [°C]', 72, BUFFER.map(([key, label, color, dash]) =>
         trace(key, label, bufferScale, color, dash)).join(''), numericStatus(...BUFFER.map(([key]) => key)))}
       ${lane('Heat to the rooms [kW]', 56, trace(ROOM_HEAT, 'Heat to the rooms', heatScale, '#5fb88a'), numericStatus(ROOM_HEAT))}
+      ${lane(blockLabel, 24, blocks, gridStatus)}
       <div class="axis">${ticks.join('')}</div>
-      <div class="legend">${bandLegend.join('')} ${swatch('currentColor', 'Hot water / unscored')}</div>
+      <div class="legend">${bandLegend.join('')} ${swatch('currentColor', 'Hot water / unscored')}
+        ${swatch(BAND_COLORS.warning, blockLabel)}</div>
       <div class="legend">${BUFFER.map(([key, label, color]) =>
         `<span${this.entityAttributes(key, `legend:${key}`)}>${swatch(color, label)}</span>`).join('')}</div>
       <output>${this.hoverMarkup()}</output>
@@ -513,11 +541,17 @@ class OverviewCard extends HTMLElement {
       link(FR2, 'FR2', ['off', 'on'][get(FR2)] ?? this.stateWord()),
       ...BUFFER.map(([key, label]) => link(key, label, reading(get(key), '°C'))),
       link(ROOM_HEAT, 'Heat to the rooms', reading(get(ROOM_HEAT), 'kW')),
+      link(GRID, 'Smart Grid', this.gridLabel(get(GRID))),
     ].join(' · ');
   }
 
   render() {
-    const markup = `<style>${STYLES}</style><ha-card header="${escape(this.config.title || NAME)}">
+    const mode = this.entities.get(GRID)?.state.state;
+    const warning = mode === 'utility_block' ? ` style="color:${BAND_COLORS.warning}"` : '';
+    const markup = `<style>${STYLES}</style><ha-card>
+      <header><h2>${escape(this.config.title || NAME)}</h2>
+        <span${this.entityAttributes(GRID)}${warning}>Smart Grid · ${escape(this.gridLabel(mode))}</span>
+      </header>
       <div class="body"><div class="tiles">${this.tiles()}</div>${this.strip()}</div></ha-card>`;
     const root = this.shadowRoot;
     const focused = root.activeElement;

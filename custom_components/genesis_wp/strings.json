@@ -165,6 +165,15 @@
       "derived_median_restart_margin_today": {
         "name": "Median restart margin today"
       },
+      "controller_comfort_mode": {
+        "name": "Comfort Mode",
+        "state": {
+          "utility_block": "Utility block",
+          "normal": "Normal",
+          "comfort": "Comfort",
+          "maximum": "Maximum"
+        }
+      },
       "derived_buffer_judgement": {
         "name": "Buffer judgement",
         "state": {

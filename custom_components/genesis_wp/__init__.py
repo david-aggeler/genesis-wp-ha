@@ -546,6 +546,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         ``store`` keeps the flow calibrations across restarts, ``calibrations`` is its loaded content.
         """
         self.thermia = create_entry_client(entry, connection)
+        self.labels = {}
         self.emulator = emulator
         self.kind = entry.data[CONF_MODEL]
         self.entry_id = entry.entry_id
@@ -723,6 +724,8 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         _LOGGER.debug(
             "Fetched %d registers in %.2f s", len(data), time.monotonic() - start_time
         )
+        # DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-198
+        self.labels = self.thermia.labels
         self._check_capabilities()
         self._store_seen()
         self._estimate_flows(data)

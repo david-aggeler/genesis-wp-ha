@@ -23,6 +23,15 @@
       "derived_median_restart_margin_today": {
         "name": "Mediane Neustartreserve heute"
       },
+      "controller_comfort_mode": {
+        "name": "Smart-Grid-Modus",
+        "state": {
+          "utility_block": "EVU-Sperre",
+          "normal": "Normal",
+          "comfort": "Komfort",
+          "maximum": "Maximum"
+        }
+      },
       "derived_buffer_judgement": {
         "name": "Pufferbewertung",
         "state": {
