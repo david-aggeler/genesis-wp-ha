@@ -3,6 +3,7 @@ import re
 from functools import lru_cache
 from numbers import Number
 
+from genesis_wp.const import ATTR_INPUT_COMFORT_MODE, KEY_ENUM
 from genesis_wp.const import KEY_KIND
 from genesis_wp.const import KEY_UNIT
 from genesis_wp.const import REG_INPUT
@@ -81,7 +82,9 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
     for register, spec in REGISTERS.items():
         if not spec[coordinator.kind] or register in coordinator.excluded or register in REGISTER_EXCLUSIONS:
             continue
-        if spec[KEY_REG_TYPE] == REG_INPUT:
+        if register == ATTR_INPUT_COMFORT_MODE and coordinator.kind in spec.get(KEY_ENUM, {}):
+            sensors.append(SmartGridModeSensor(coordinator, register))
+        elif spec[KEY_REG_TYPE] == REG_INPUT:
             sensors.append(ThermiaGenericSensor(coordinator, register))
         elif spec[KEY_REG_TYPE] == REG_HOLDING:
             sensors.append(ThermiaSettingSensor(coordinator, register))
@@ -276,6 +279,28 @@ class ThermiaHeatpumpSensor(RegisterSensor):
 
     def has_alarm(self):
         return any(self.coordinator.data.get(alarm) for alarm in HEATPUMP_ALARMS)
+
+
+# DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-198
+class SmartGridModeSensor(RegisterSensor):
+    """Keep the Comfort Mode register identity and expose its library label."""
+
+    _attr_translation_key = "controller_comfort_mode"
+
+    def __init__(self, coordinator, kind):
+        super().__init__(coordinator, kind)
+        self._attr_device_class = SensorDeviceClass.ENUM
+        self._attr_options = list(REGISTERS[kind][KEY_ENUM][coordinator.kind].values())
+
+    @property
+    def native_value(self):
+        mode = self.coordinator.labels.get(self.kind)
+        return mode.label if mode is not None else None
+
+    @property
+    def extra_state_attributes(self):
+        mode = self.coordinator.labels.get(self.kind)
+        return {"raw": mode.raw} if mode is not None else None
 
 
 class ThermiaGenericSensor(RegisterSensor):

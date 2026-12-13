@@ -105,6 +105,7 @@ const hass = {
         [50, 'on'], [140, 'off'], [150, 'on'], [190, 'off'], ...openRun]),
       entity('input_1', [[0, historyScenario === 'defrost' ? 'Defrost' : 'heating'], [150 + 0.2 / 60, 'Hot water']]),
       entity('dinput_209', [[0, 'off'], [5, 'on'], [80, 'off']]),
+      entity('input_82', [[0, 'normal'], [270, 'utility_block'], [330, 'normal']]),
       entity('input_41', [[0, 30, '°C'], [15, 84.2, '°F']]),
       entity('input_12', [[0, 33], [15, 34]]),
       entity('input_147', [[0, 32], [15, 31]]),
@@ -137,6 +138,26 @@ await new Promise(resolve => setImmediate(resolve));
 const html = () => card.shadowRoot.innerHTML;
 assert.match(html(), /Daily overview/);
 assert.doesNotMatch(html(), /<(input|button|ha-slider)\b/);
+// DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-198
+for (const [state, label] of [
+  ['utility_block', 'Utility block'], ['normal', 'Normal'], ['comfort', 'Comfort'],
+  ['maximum', 'Maximum'], ['unavailable', 'Unavailable locally'], ['unknown', 'Unknown locally'],
+  ['1', 'Unknown locally'],
+]) {
+  setState('input_82', state);
+  card.hass = hass;
+  const header = html().match(/<header[^>]*>(.*?)<\/header>/s)?.[1];
+  assert.ok(header?.includes(label), state);
+  assert.equal(header.includes('#d4a14d'), state === 'utility_block');
+}
+hass.formatEntityState = ({state}) => state === 'utility_block' ? 'Localized block' : state;
+setState('input_82', 'utility_block');
+card.hass = hass;
+assert.match(html(), /<header[^>]*>.*?Localized block.*?<\/header>/s);
+delete hass.formatEntityState;
+setState('input_82', 'normal');
+card.hass = hass;
+
 function tile(title) {
   const section = [...html().matchAll(/<section class="tile"[^>]*><h3>([^<]+)<\/h3>(.*?)<\/section>/gs)]
     .find(([, heading]) => heading === title);
@@ -216,7 +237,12 @@ for (const [i, [start, duration]] of [[10, 5], [20, 20], [50, 90], [150, 40]].en
 }
 const lanes = new Map([...html().matchAll(/<svg data-lane viewBox="0 0 (\d+) (\d+)"[^>]*aria-label="([^"]+)"[^>]*>(.*?)<\/svg>/gs)]
   .map(([, w, height, name, traces]) => [name, {width: Number(w), height: Number(height), traces}]));
-assert.deepEqual([...lanes.keys()], ['Compressor', 'FR2', 'Buffer [°C]', 'Heat to the rooms [kW]']);
+assert.deepEqual([...lanes.keys()], ['Compressor', 'FR2', 'Buffer [°C]', 'Heat to the rooms [kW]', 'Utility block']);
+// DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-199
+const blocks = [...lanes.get('Utility block').traces.matchAll(/<rect[^>]*x="([^"]+)"[^>]*width="([^"]+)"/g)];
+assert.equal(blocks.length, 1);
+assert.ok(Math.abs(Number(blocks[0][1]) / width - 270 / 1440) < 0.00001);
+assert.ok(Math.abs(Number(blocks[0][2]) / width - 60 / 1440) < 0.00001);
 for (const lane of lanes.values()) assert.equal(lane.width, width);
 function paths(name) {
   return [...lanes.get(name).traces.matchAll(/<path[^>]*d="([^"]+)"/g)].map(([, path]) => path);
@@ -238,14 +264,14 @@ assert.deepEqual([...axis.matchAll(/--tick:(\d+)%">([^<]+)/g)].map(([, x, label]
 ]);
 const legend = html().match(/<div class="legend">(.*?)<\/div>/s)?.[1];
 assert.deepEqual([...legend.matchAll(/aria-hidden="true">●<\/span> ([^<]+)/g)].map(match => match[1]), [
-  'short cycle', 'very short', 'short', 'acceptable', 'good', 'Hot water / unscored',
+  'short cycle', 'very short', 'short', 'acceptable', 'good', 'Hot water / unscored', 'Utility block',
 ]);
 const bounds = {left: 20, width: 1440};
 const lane = {getBoundingClientRect: () => bounds};
 card.pointermove({clientX: bounds.left + 15, target: {closest: selector => selector === '[data-lane]' ? lane : null}});
 const hoverMarkup = () => card.shadowRoot.output.innerHTML;
 const hover = () => hoverMarkup().replace(/<[^>]+>/g, '');
-assert.equal(hover(), '12:15 · Compressor off · FR2 on · T31 buffer 29.0 °C · T33 supply 34.0 °C · Circuit 2 set point 31.0 °C · Charge set point 36.0 °C · Heat to the rooms 3.0 kW');
+assert.equal(hover(), '12:15 · Compressor off · FR2 on · T31 buffer 29.0 °C · T33 supply 34.0 °C · Circuit 2 set point 31.0 °C · Charge set point 36.0 °C · Heat to the rooms 3.0 kW · Smart Grid Normal');
 
 // DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-152
 function renderedLinks(markup, root) {
@@ -277,7 +303,7 @@ for (const [key, name] of [
   assert.equal(trace?.getAttribute('aria-label'), name);
 }
 const readoutKeys = ['dinput_199', 'dinput_209', 'input_41', 'input_12', 'input_147', 'input_68',
-  'derived_heat_to_rooms'];
+  'derived_heat_to_rooms', 'input_82'];
 const hoverLinks = renderedLinks(hoverMarkup(), card.shadowRoot);
 assert.deepEqual(hoverLinks.map(node => node.dataset.entity), readoutKeys.map(key => byRegister[key]));
 const readoutStart = events.length;
