@@ -212,8 +212,8 @@ const plantAnchors = [
   // Controller and KSM
   'input_315', 'input_319', 'input_67', 'input_413',
   // HC1, buffer tank and HC2
-  'holding_5', 'coil_9', 'holding_4', 'holding_3', 'input_18', 'input_12', 'input_41',
-  'holding_107', 'holding_108', 'coil_11', 'input_43', 'input_147', 'input_40', 'derived_hc2_return',
+  'holding_5', 'coil_9', 'input_18', 'input_12', 'input_41',
+  'coil_11', 'input_43', 'input_147', 'input_40', 'derived_hc2_return',
 ];
 let card=render('internal_heat_pump');
 for (const key of plantAnchors) {
@@ -777,9 +777,9 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
   });
   // ac-94: settings chips sit in their circuit's region.
   const between = (register, lo, hi) => { const c = chips.find(c => c.register === register); assert.ok(c, register); assert.ok(c.box[0] >= lo && c.box[2] <= hi, `${register} ${c.box}`); };
-  for (const r of ['holding_5','holding_4','holding_3','coil_9']) between(r, 930, xs.t33 + 30);
+  for (const r of ['holding_5','coil_9']) between(r, 930, xs.t33 + 30);
   // HC2 settings run from TR9 to the end of the circuit, the rooms, at the right edge (ac-105).
-  for (const r of ['holding_107','holding_108','coil_11']) between(r, xs.tr9, vx + vw);
+  between('coil_11', xs.tr9, vx + vw);
   // ac-95: passive cooling and TR9 port A idle while heating; HC2 from the buffer through port B active.
   const flow = name => out.match(new RegExp(`data-path="${name}" data-flow="(\\w+)"`))[1];
   assert.equal(flow('passive-port-a'), 'idle');
@@ -1023,7 +1023,7 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
   }
   // ac-105: HC2 chips right of the TR12/13 mixer, inside the view, clear of the Rooms (HC2) box.
   const rooms = [1750, 270, 1880, 470];
-  for (const r of ['holding_107','holding_108','coil_11','input_147','input_43','input_40']) {
+  for (const r of ['coil_11','input_147','input_43','input_40']) {
     const c = chips.find(c => c.register === r); if (!c) continue;
     assert.ok(c.box[0] > xs.mixer, `${r} left edge ${c.box[0]} right of TR12/13 at ${xs.mixer}`);
     assert.ok(!hit(c.box, rooms), `${r} on the Rooms box`);

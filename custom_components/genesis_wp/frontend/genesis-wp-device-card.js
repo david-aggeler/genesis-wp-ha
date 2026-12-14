@@ -75,14 +75,16 @@ const POSITIONS = {
     [122,640,340],[129,640,386],[126,640,432],
     // Expansion valve opening centered right below the valve symbol at (630, 510) (ac-109).
     [315,555,530],[9,940,230],[67,965,306],[8,940,412],[39,940,458],
+    // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-202
+    // Both circuits keep supply limits on their settings tabs only.
     // Heating circuit 1: settings at the top of the circuit, T33 and its set point by the T-piece.
     // Side-by-side columns keep a 4-unit gap, rows a 2-unit gap (issue-21).
-    ['holding_5',940,60],['coil_9',1094,60],['holding_4',940,106],['holding_3',1094,106],[18,1095,186],[12,1095,232],
+    ['holding_5',940,60],['coil_9',1094,60],[18,1095,186],[12,1095,232],
     // Buffer tank: T31 reads the tank-bottom water, so its chip sits on the tank (issue-21).
     // Input 68 (charge target) has no chip: the owner dropped it from the drawing (ac-93).
     [41,1165,500],
     // Heating circuit 2: right of TR12/13, above FR2 and the rooms (ac-105).
-    ['holding_107',1565,56],['holding_108',1735,56],['coil_11',1565,102],[43,1565,216],[147,1735,170],[40,1735,216],['derived_hc2_return',1565,500]],
+    ['coil_11',1565,102],[43,1565,216],[147,1735,170],[40,1735,216],['derived_hc2_return',1565,500]],
   hot_water: [[9,10,20],[47,180,20],[15,410,130],[16,410,330],[17,410,380],[45,10,200],[117,10,430],[118,220,430]],
   cooling: [[11,10,20],[106,410,20],[103,410,380],[104,220,160],[105,220,290],[92,410,220]],
   pool: [[9,10,20],[119,410,20],[120,410,330],[94,220,150]],
