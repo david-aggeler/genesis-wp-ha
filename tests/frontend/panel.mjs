@@ -20,11 +20,31 @@ const device=c=>Object.entries(hass.devices).find(([,d])=>d.identifiers.some(([d
 const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['input_12','input_18'],additional_heating_circuits:['input_40','input_147'],buffer_tank:['input_41'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
 // DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-206
-const [heaterId]=device('external_heater');
-for (const [language,label] of [['en','External heater'],['de','Externer Zusatzheizer']]) {
+const heater=device('external_heater');
+assert.ok(heater,'missing External heater child device');
+const [heaterId]=heater;
+const signals=Object.keys(hass.entities).filter(id=>id.startsWith('binary_sensor.') &&
+  hass.entities[id].device_id===heaterId && hass.states[id]);
+assert.ok(signals.length,'missing External heater binary signals');
+for (const [language,label,missing,off,on] of [
+  ['en','External heater','Unavailable','Not active','1 on'],
+  ['de','Externer Zusatzheizer','Nicht verfügbar','Nicht aktiv','1 ein'],
+]) {
   const panel=new Panel();
   panel.hass={...hass,language};
-  assert.equal(panel.shadowRoot.innerHTML.match(/data-tab="external_heater"[^>]*>([^<]+)/)[1].trim(),label);
+  const tab=panel.shadowRoot.innerHTML.match(/data-tab="external_heater"[^>]*>([^<]+)/);
+  assert.ok(tab,`missing ${language} External heater tab`);
+  assert.equal(tab[1].trim(),label);
+  for (const [value,expected] of [['on',on],['unavailable',missing],['unknown',missing],['off',off],['disabled',missing]]) {
+    const entities={...hass.entities}, states={...hass.states};
+    for (const id of signals) {
+      entities[id]={...entities[id],disabled_by:value==='disabled'?'user':null};
+      states[id]={...states[id],state:value==='disabled'?'on':id===signals[0]?value:'unavailable'};
+    }
+    panel.hass={...hass,language,entities,states};
+    const tile=panel.shadowRoot.innerHTML.split('data-tile="external_heater"')[1]?.split('</ha-card>')[0];
+    assert.equal(tile?.match(/<div class="state">([^<]+)<\/div>/)?.[1],expected,`${language} heater ${value}`);
+  }
   const devices={...hass.devices};
   delete devices[heaterId];
   panel.hass={...hass,language,devices};
