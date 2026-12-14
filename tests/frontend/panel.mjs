@@ -19,6 +19,32 @@ const order=['internal_heat_pump','heating_system','additional_heating_circuits'
 const device=c=>Object.entries(hass.devices).find(([,d])=>d.identifiers.some(([dom,id])=>dom==='genesis_wp'&&id===`${hass.entry}_${c}`));
 const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['input_12','input_18'],additional_heating_circuits:['input_40','input_147'],buffer_tank:['input_41'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
+// DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-207
+{
+ const moved=['holding_26','holding_27','holding_61','input_131'];
+ for(const [category,registers] of Object.entries({
+  controller:[...moved,'input_319','holding_120'],ksm:['input_413'],
+  cooling:['input_36'],internal_heat_pump:['input_5','input_48','input_61'],
+ })) {
+  for(const reg of registers) assert.equal(hass.entities[entity(reg)]?.device_id,device(category)[0],reg);
+ }
+ const expected=Object.keys(hass.states).filter(id=>
+  hass.entities[id].device_id===device('controller')[0] && hass.states[id].attributes.group==='compressor');
+ for(const reg of ['holding_26','holding_27','holding_61','input_319','holding_120']) {
+  assert.ok(expected.includes(entity(reg)),reg);
+ }
+ for(const [language,title] of [['en','Compressor'],['de','Verdichter']]) {
+  const panel=new Panel();
+  panel.hass={...hass,language};
+  panel.route={path:'/genesis-wp/controller'};
+  const body=panel.shadowRoot.innerHTML;
+  const section=body.split('>'+title+'<')[1]?.split(/<h[23]|<details|<\/ha-card>/)[0];
+  assert.ok(section,title);
+  assert.deepEqual([...section.matchAll(/data-entity="([^"]+)"/g)].map(m=>m[1]).sort(),expected.sort());
+  panel.route={path:'/genesis-wp/heating_system'};
+  for(const reg of moved) assert.ok(!panel.shadowRoot.innerHTML.includes(`data-entity="${entity(reg)}"`),reg);
+ }
+}
 // DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-206
 const heater=device('external_heater');
 assert.ok(heater,'missing External heater child device');

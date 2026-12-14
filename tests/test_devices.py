@@ -9,6 +9,7 @@ import pytest
 from custom_components.genesis_wp.const import CORE_SETTINGS
 from custom_components.genesis_wp.const import DOMAIN
 from genesis_wp import register_category
+from genesis_wp import register_group
 from genesis_wp import register_role
 from genesis_wp import const as c
 from genesis_wp.groups import CATEGORIES
@@ -73,7 +74,10 @@ async def test_register_entities_sit_on_their_category_device(hass, start_emulat
         if name in exceptions:
             continue
         device = devices.async_get(entity.device_id)
-        assert (DOMAIN, f"{entry.entry_id}_{register_category(name)}") in device.identifiers, name
+        category = register_category(name)
+        if category == "heating_system" and register_group(name) in {"compressor", "system"}:
+            category = "controller"
+        assert (DOMAIN, f"{entry.entry_id}_{category}") in device.identifiers, name
         assert device.parent_device_id == main.id, name
 
     heatpump = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_heatpump")
