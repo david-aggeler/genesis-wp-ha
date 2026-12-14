@@ -64,7 +64,7 @@ export function toCelsius(raw, unit) {
   if (!convert || String(raw ?? '').trim()==='' || !Number.isFinite(value)) return null;
   return convert(value);
 }
-// [register, x, y] tag anchors in the source drawing's coordinate system.
+// [register, x, y, optional chip edge] tag anchors in the source drawing's coordinate system.
 // Diagram rows are 46 units apart: a 44-unit chip plus a 2-unit gap (requirement-24, ac-102).
 const POSITIONS = {
   internal_heat_pump: [[10,30,420],[44,245,188],
@@ -72,8 +72,9 @@ const POSITIONS = {
     // condenser below the condenser pump speed.
     ['derived_brine_flow',245,142],['derived_condenser_flow',940,504],[11,262,540],['coil_33',30,140],['holding_302',30,186],[130,425,218],[127,425,264],[124,425,310],[125,425,356],
     // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-203 genesis-wp-ha/ac-204
-    // Center the two rows above the compressor. The fan test stays on the KSM drawing.
-    [5,475,0],[61,635,0],[319,475,46],[48,635,46],
+    // Align chips to the bottom of each slot to keep the compressor gap fixed as
+    // theme-sized text takes up fewer drawing units. The fan test stays on KSM.
+    [5,475,0,'bottom'],[61,635,0,'bottom'],[319,475,46,'bottom'],[48,635,46,'bottom'],
     [7,640,218],[128,640,264],
     [122,640,340],[129,640,386],[126,640,432],
     // Expansion valve opening centered right below the valve symbol at (630, 510) (ac-109).
@@ -101,9 +102,9 @@ const POSITIONS = {
 // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-201
 function chipPositions(category, byRegister) {
   const positions=new Map();
-  for(const [r,x,y] of POSITIONS[category]) {
+  for(const [r,...anchor] of POSITIONS[category]) {
     const register=typeof r==='number'?key(r):r;
-    if(byRegister.has(register)) positions.set(register,[x,y]);
+    if(byRegister.has(register)) positions.set(register,anchor);
   }
   return positions;
 }
@@ -424,12 +425,12 @@ export class GenesisWpDeviceCard extends HTMLElement {
     const d=this._hass.devices?.[entity.deviceId];
     return shortLabel(this._hass, entity.register, entity.state.attributes.friendly_name||entity.id, d?.name_by_user||d?.name);
   }
-  _chip(entity, left, top, width, context) {
+  _chip(entity, left, edge, offset, width, context) {
     const {id,state,register}=entity;
     const source = valueSource(register);
     const border = source ? '<svg class="chip-border" aria-hidden="true"><rect rx="4"/></svg>' : '';
     const cls=`chip ${context?'context':'own'}${source}${register==='dinput_251'&&state.state==='on'?' fault':''}`;
-    return `<div class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" style="left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escapeText(state.attributes.friendly_name||id)}"><span class="label">${escapeText(this._short(entity))}</span><span class="value">${escapeText(this._value(state, register))}</span>${border}</div>`;
+    return `<div class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" style="left:${left.toFixed(2)}%;${edge}:${offset.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escapeText(state.attributes.friendly_name||id)}"><span class="label">${escapeText(this._short(entity))}</span><span class="value">${escapeText(this._value(state, register))}</span>${border}</div>`;
   }
   _panel(category, entities) {
     const setting=e=>/^(holding|coil)_/.test(e.register)||e.diagnostic;
@@ -564,9 +565,12 @@ export class GenesisWpDeviceCard extends HTMLElement {
       const positioned=chipPositions(category,byRegister);
       const diagram=this._config.layout==='diagram';
       const [vx,vy,vw,vh]=VIEWS[category].split(' ').map(Number);
-      const tags=Array.from(positioned,([register,[x,y]])=>{
+      const tags=Array.from(positioned,([register,[x,y,edge='top']])=>{
         const entity=byRegister.get(register);
-        return diagram?this._chip(entity,(x-vx)/vw*100,(y-vy)/vh*100,150/vw*100,!own.includes(entity)):this._tag(entity,x,y,!own.includes(entity));
+        const context=!own.includes(entity);
+        if(!diagram) return this._tag(entity,x,y,context);
+        const offset=edge==='bottom' ? vy+vh-(y+44) : y-vy;
+        return this._chip(entity,(x-vx)/vw*100,edge,offset/vh*100,150/vw*100,context);
       }).join('');
       const alarms=category==='ksm'?[]:own.filter(e=>e.id.startsWith('binary_sensor.')&&e.state.attributes.device_class==='problem');
       const panel=own.filter(e=>!positioned.has(e.register)).sort((a,b)=>{
