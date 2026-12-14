@@ -24,6 +24,18 @@ from .test_options import setup_with_options
 INTEGRATION = Path(__file__).parents[1] / "custom_components" / DOMAIN
 
 
+# DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-200
+@pytest.mark.parametrize(("path", "first", "second"), [
+    ("strings.json", "Heating circuit 1", "Heating circuit 2"),
+    ("translations/en.json", "Heating circuit 1", "Heating circuit 2"),
+    ("translations/de.json", "Heizkreis 1", "Heizkreis 2"),
+])
+def test_heating_circuit_device_names(path, first, second):
+    names = json.loads((INTEGRATION / path).read_text())["device"]
+    assert names["heating_system"]["name"] == first
+    assert names["additional_heating_circuits"]["name"] == second
+
+
 def register_entities(hass, entry) -> dict[str, er.RegistryEntry]:
     """The entry's register entities by register name; the operating-state sensor is not one."""
     by_unique_id = {
