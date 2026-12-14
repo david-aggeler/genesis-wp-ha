@@ -12,6 +12,14 @@
       }
     }
   },
+  "device": {
+    "heating_system": {
+      "name": "Heizkreis 1"
+    },
+    "additional_heating_circuits": {
+      "name": "Heizkreis 2"
+    }
+  },
   "entity": {
     "sensor": {
       "disabled_entities": {

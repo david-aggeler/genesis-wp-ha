@@ -19,6 +19,24 @@ const order=['internal_heat_pump','heating_system','additional_heating_circuits'
 const device=c=>Object.entries(hass.devices).find(([,d])=>d.identifiers.some(([dom,id])=>dom==='genesis_wp'&&id===`${hass.entry}_${c}`));
 const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['input_12','input_18'],additional_heating_circuits:['input_40','input_147'],buffer_tank:['input_41'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
+// DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-200
+for (const [language,first,second] of [['en','Circuit 1','Circuit 2'],['de','Heizkreis 1','Heizkreis 2']]) {
+  const [id,circuit]=device('heating_system');
+  for (const name_by_user of [null,'Upstairs']) {
+    const expected=name_by_user||first;
+    const panel=new Panel();
+    panel.hass={...hass,language,devices:{...hass.devices,[id]:{...circuit,name_by_user}}};
+    const overview=panel.shadowRoot.innerHTML;
+    assert.equal(overview.match(/data-tab="heating_system"[^>]*>([^<]+)/)[1].trim(),expected);
+    assert.equal(overview.match(/data-tab="additional_heating_circuits"[^>]*>([^<]+)/)[1].trim(),second);
+    const tile=overview.split('data-tile="heating_system"')[1].split('</ha-card>')[0];
+    assert.equal(tile.match(/<span>([^<]+)<\/span>/)[1],expected);
+    panel.route={path:'/genesis-wp/heating_system'};
+    const section=panel.shadowRoot.innerHTML;
+    assert.equal(section.match(/<h2>([^<]+)<\/h2>/)[1],expected);
+    assert.doesNotMatch(tile+section,/>(Heating|Heizung|Heating system)\s*</);
+  }
+}
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-82
 assert.deepEqual([...html().matchAll(/data-section="([^"]+)"/g)].map(m=>m[1]),order.filter(device));
 // Tiles carry only key readings the energy flow does not already show.

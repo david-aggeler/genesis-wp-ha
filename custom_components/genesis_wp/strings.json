@@ -225,10 +225,10 @@
   },
   "device": {
     "heating_system": {
-      "name": "Heating system"
+      "name": "Heating circuit 1"
     },
     "additional_heating_circuits": {
-      "name": "Additional heating circuits"
+      "name": "Heating circuit 2"
     },
     "buffer_tank": {
       "name": "Buffer tank"
