@@ -18,6 +18,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .harness import PROFILE_615
 from .harness import PROFILES
+from .harness import gates
 from .helpers import setup_entry
 from .test_options import setup_with_options
 
@@ -57,7 +58,7 @@ def sub_devices(hass, entry) -> dict[str, dr.ChildDeviceEntry]:
     return devices
 
 
-# DHF-REQ: genesis-wp-ha/requirement-15  DHF-TEST: genesis-wp-ha/ac-48
+# DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-48
 @pytest.mark.parametrize("profile", PROFILES)
 async def test_register_entities_sit_on_their_category_device(hass, start_emulator, profile):
     entry = await setup_entry(hass, await start_emulator(profile))
@@ -67,7 +68,10 @@ async def test_register_entities_sit_on_their_category_device(hass, start_emulat
 
     entities = register_entities(hass, entry)
     assert entities
+    exceptions = gates("external_heater") | {c.ATTR_COIL_ENABLE_ADDITIONAL_HEATER_ONLY}
     for name, entity in entities.items():
+        if name in exceptions:
+            continue
         device = devices.async_get(entity.device_id)
         assert (DOMAIN, f"{entry.entry_id}_{register_category(name)}") in device.identifiers, name
         assert device.parent_device_id == main.id, name
@@ -81,6 +85,8 @@ async def test_no_sub_device_for_a_category_without_entities(hass, start_emulato
     entry = await setup_with_options(hass, await start_emulator(PROFILE_615), {"pool": "absent"})
 
     categories = {register_category(name) for name in register_entities(hass, entry)}
+    if gates("external_heater") & register_entities(hass, entry).keys():
+        categories.add("external_heater")
     assert set(sub_devices(hass, entry)) == categories
     assert "pool" not in categories
 
@@ -105,7 +111,7 @@ async def test_entity_category_follows_the_register_role(hass, start_emulator, p
 def test_every_category_has_a_device_name():
     for path in (INTEGRATION / "strings.json", INTEGRATION / "translations" / "en.json"):
         names = json.loads(path.read_text())["device"]
-        assert set(names) == set(CATEGORIES), path
+        assert set(names) == set(CATEGORIES) | {"external_heater"}, path
         assert all(names[category]["name"] for category in CATEGORIES)
 
 
@@ -117,3 +123,37 @@ async def test_sub_devices_show_their_translated_name(hass, start_emulator):
     assert "additional_heating_circuits" in devices  # heating circuit 2
     for category, device in devices.items():
         assert device.name == names[category]["name"], category
+
+
+# DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-206
+@pytest.mark.parametrize("profile", PROFILES)
+@pytest.mark.parametrize("state", ["present", "absent"])
+async def test_external_heater_device(hass, start_emulator, profile, state):
+    entry = await setup_with_options(hass, await start_emulator(profile), {"external_heater": state})
+    devices = sub_devices(hass, entry)
+    entities = register_entities(hass, entry)
+    controller = devices["controller"]
+    assert entities[c.ATTR_INPUT_INTERNAL_ADDITIONAL_HEATER_CURRENT_STEP].device_id == controller.id
+    assert entities[c.ATTR_HOLDING_ENABLED_IMMERSION_HEATER].device_id == controller.id
+    only = entities[c.ATTR_COIL_ENABLE_ADDITIONAL_HEATER_ONLY]
+    gated = gates("external_heater")
+    assert gated
+    if state == "absent":
+        assert "external_heater" not in devices
+        assert gated.isdisjoint(entities)
+        assert only.device_id == controller.id
+    else:
+        heater = devices["external_heater"]
+        assert (DOMAIN, f"{entry.entry_id}_external_heater") in heater.identifiers
+        assert heater.name == "External heater"
+        assert only.device_id == heater.id
+        for name in gated:
+            assert entities[name].device_id == heater.id, name
+
+
+# DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-206
+def test_external_heater_translations():
+    for path, expected in (("strings.json", "External heater"),
+                           ("translations/en.json", "External heater"),
+                           ("translations/de.json", "Externer Zusatzheizer")):
+        assert json.loads((INTEGRATION / path).read_text())["device"]["external_heater"]["name"] == expected

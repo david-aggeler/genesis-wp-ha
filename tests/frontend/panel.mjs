@@ -15,10 +15,41 @@ assert.ok(Panel);
 const p=new Panel(); p.hass=hass;
 const html=()=>p.shadowRoot.innerHTML;
 const styles=()=>html().split('<style>')[1].split('</style>')[0];
-const order=['internal_heat_pump','heating_system','additional_heating_circuits','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
+const order=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
 const device=c=>Object.entries(hass.devices).find(([,d])=>d.identifiers.some(([dom,id])=>dom==='genesis_wp'&&id===`${hass.entry}_${c}`));
 const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['input_12','input_18'],additional_heating_circuits:['input_40','input_147'],buffer_tank:['input_41'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
+// DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-206
+const heater=device('external_heater');
+assert.ok(heater,'missing External heater child device');
+const [heaterId]=heater;
+const signals=Object.keys(hass.entities).filter(id=>id.startsWith('binary_sensor.') &&
+  hass.entities[id].device_id===heaterId && hass.states[id]);
+assert.ok(signals.length,'missing External heater binary signals');
+for (const [language,label,missing,off,on] of [
+  ['en','External heater','Unavailable','Not active','1 on'],
+  ['de','Externer Zusatzheizer','Nicht verfügbar','Nicht aktiv','1 ein'],
+]) {
+  const panel=new Panel();
+  panel.hass={...hass,language};
+  const tab=panel.shadowRoot.innerHTML.match(/data-tab="external_heater"[^>]*>([^<]+)/);
+  assert.ok(tab,`missing ${language} External heater tab`);
+  assert.equal(tab[1].trim(),label);
+  for (const [value,expected] of [['on',on],['unavailable',missing],['unknown',missing],['off',off],['disabled',missing]]) {
+    const entities={...hass.entities}, states={...hass.states};
+    for (const id of signals) {
+      entities[id]={...entities[id],disabled_by:value==='disabled'?'user':null};
+      states[id]={...states[id],state:value==='disabled'?'on':id===signals[0]?value:'unavailable'};
+    }
+    panel.hass={...hass,language,entities,states};
+    const tile=panel.shadowRoot.innerHTML.split('data-tile="external_heater"')[1]?.split('</ha-card>')[0];
+    assert.equal(tile?.match(/<div class="state">([^<]+)<\/div>/)?.[1],expected,`${language} heater ${value}`);
+  }
+  const devices={...hass.devices};
+  delete devices[heaterId];
+  panel.hass={...hass,language,devices};
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-tab="external_heater"/);
+}
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-200
 for (const [language,first,second] of [['en','Circuit 1','Circuit 2'],['de','Heizkreis 1','Heizkreis 2']]) {
   const [id,circuit]=device('heating_system');

@@ -555,6 +555,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         # Capability states the entities were created for, set after the first refresh (requirement-12).
         self.setup_capabilities: dict[str, str] | None = None
         self.setup_retained_entity_ids: set[str] = set()
+        self.external_heater_registers: tuple[str, ...] = ()
         self.excluded: frozenset[str] = frozenset()
         self._reload_scheduled = False
         # Device registry ID of the heat pump, the parent of the category devices; set during setup.
@@ -846,6 +847,8 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         capabilities = self.thermia.capabilities
         self.setup_capabilities = {name: cap.state for name, cap in capabilities.items()}
         self.excluded = frozenset(r for cap in capabilities.values() if cap.state == ABSENT for r in cap.gates)
+        heater = capabilities.get("external_heater")
+        self.external_heater_registers = heater.gates if heater and heater.state != ABSENT else ()
         self.setup_retained_entity_ids = self._uncertain_entity_ids(capabilities)
         for name, cap in capabilities.items():
             _LOGGER.debug("Capability %s: %s (%s)", name, cap.state, "; ".join(cap.evidence))
@@ -968,9 +971,16 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
             hw_version=self._version(self.hw_version_registers),
         )
 
+    # DHF-REQ: genesis-wp-ha/requirement-15
     def device_info_for(self, register) -> ChildDeviceInfo:
-        """The child device of the register's category under the heat pump (requirement-15)."""
-        category = register_category(register)
+        """Group external heater registers separately from their library categories."""
+        if register == genesis_const.ATTR_COIL_ENABLE_ADDITIONAL_HEATER_ONLY:
+            # This mode also applies to the internal heater, so it survives module removal.
+            category = "external_heater" if self.external_heater_registers else "controller"
+        elif register in self.external_heater_registers:
+            category = "external_heater"
+        else:
+            category = register_category(register)
         return ChildDeviceInfo(
             identifiers={(DOMAIN, f"{self.entry_id}_{category}")},
             parent_device_id=self.device_id,

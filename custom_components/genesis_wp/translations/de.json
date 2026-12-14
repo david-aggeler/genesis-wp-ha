@@ -16,6 +16,9 @@
     "heating_system": {
       "name": "Heizkreis 1"
     },
+    "external_heater": {
+      "name": "Externer Zusatzheizer"
+    },
     "additional_heating_circuits": {
       "name": "Heizkreis 2"
     }
