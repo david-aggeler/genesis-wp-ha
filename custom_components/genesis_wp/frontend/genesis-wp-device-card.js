@@ -92,6 +92,20 @@ const POSITIONS = {
     [78,10,230],[79,195,230],[80,380,230]],
   controller: [],
 };
+
+// DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-201
+function chipPositions(category, byRegister) {
+  const positions=new Map();
+  for(const [r,x,y] of POSITIONS[category]) {
+    const register=typeof r==='number'?key(r):r;
+    if(byRegister.has(register)) positions.set(register,[x,y]);
+  }
+  return positions;
+}
+
+export function diagramRegisters(category, entities) {
+  return new Set(chipPositions(category,new Set(entities.map(e=>e.register))).keys());
+}
 const VIEWS = {hot_water:'0 0 590 500',cooling:'0 0 590 450',pool:'0 0 590 400',ksm:'0 0 550 100',electric_meter_and_energy:'0 0 550 290',controller:'0 0 550 40',internal_heat_pump:'0 -40 1900 670'};
 const rect = (x,y,w,h,label) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor"/><text x="${x+6}" y="${y+22}">${label}</text>`;
 // The triangle points along the pipe in the flow direction; the label sits right, left or above the symbol.
@@ -542,13 +556,11 @@ export class GenesisWpDeviceCard extends HTMLElement {
       ).join('');
       // Keep optional geometry inside fixed siblings so the motion wrapper keeps its index.
       const pipes = `<g>${pipesSvg}${junctions}${corners}</g><g class="flow-motion" aria-hidden="true" pointer-events="none">${markers}</g>`;
-      const positioned=new Set();
+      const positioned=chipPositions(category,byRegister);
       const diagram=this._config.layout==='diagram';
       const [vx,vy,vw,vh]=VIEWS[category].split(' ').map(Number);
-      const tags=POSITIONS[category].map(([r,x,y])=>{
-        const register=typeof r==='number'?key(r):r, entity=byRegister.get(register);
-        if(!entity) return '';
-        positioned.add(register);
+      const tags=Array.from(positioned,([register,[x,y]])=>{
+        const entity=byRegister.get(register);
         return diagram?this._chip(entity,(x-vx)/vw*100,(y-vy)/vh*100,150/vw*100,!own.includes(entity)):this._tag(entity,x,y,!own.includes(entity));
       }).join('');
       const alarms=category==='ksm'?[]:own.filter(e=>e.id.startsWith('binary_sensor.')&&e.state.attributes.device_class==='problem');

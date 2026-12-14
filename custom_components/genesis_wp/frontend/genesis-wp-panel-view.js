@@ -4,7 +4,7 @@
 // theme tokens (--ha-font-size-*, --ha-space-*, theme color variables), never fixed values.
 import { patch, debug } from './patch.js';
 import { shortLabel } from './labels.js';
-import { FLOW_SPEED, GenesisWpDeviceCard, normalizeFlowSpeed, temperatureColor, toCelsius } from './genesis-wp-device-card.js';
+import { diagramRegisters, FLOW_SPEED, GenesisWpDeviceCard, normalizeFlowSpeed, temperatureColor, toCelsius } from './genesis-wp-device-card.js';
 import { GenesisWpHeatingCurveCard } from './genesis-wp-heating-curve-card.js';
 
 const SECTIONS=['internal_heat_pump','heating_system','additional_heating_circuits','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
@@ -190,12 +190,16 @@ export class GenesisWpPanel extends HTMLElement {
   const rows=own.filter(e=>!curves.length||!curvePoint(e));const alarms=rows.filter(alarm);
   // Derived values (requirement-26) are measurements too: estimated from input registers.
   const measured=e=>/^(input|derived)_/.test(e.register)&&e.state.attributes.unit_of_measurement;
-  const groups=[['measurements',rows.filter(e=>!alarm(e)&&measured(e))],
-   ['status',rows.filter(e=>!alarm(e)&&(e.register.startsWith('dinput_')||(e.register.startsWith('input_')&&!measured(e))))],
+  // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-201
+  const hasDiagram=DIAGRAMS.includes(selected.category);
+  const positioned=hasDiagram?diagramRegisters(selected.category,entities):new Set();
+  const readings=rows.filter(e=>!alarm(e)&&!positioned.has(e.register));
+  const groups=[['measurements',readings.filter(measured)],
+   ['status',readings.filter(e=>e.register.startsWith('dinput_')||(e.register.startsWith('input_')&&!measured(e)))],
    ['alarms',alarms.filter(e=>e.state.state!=='off')],
    ['settings',rows.filter(e=>!alarm(e)&&/^(holding|coil)_/.test(e.register))]];
   const keys=this._keys(KEYS[selected.category]||[],entities,true);
-  const diagram=DIAGRAMS.includes(selected.category)?`<ha-card class="diagram"><div class="hint">${esc(this._t('scroll'))} \u2192</div><genesis-wp-device-card data-diagram="${selected.category}" data-entry="${esc(entry)}"></genesis-wp-device-card></ha-card>`:'';
+  const diagram=hasDiagram?`<ha-card class="diagram"><div class="hint">${esc(this._t('scroll'))} \u2192</div><genesis-wp-device-card data-diagram="${selected.category}" data-entry="${esc(entry)}"></genesis-wp-device-card></ha-card>`:'';
   const head=`<ha-card class="keys"><h2>${esc(this._sectionName(selected))}</h2>${keys?`<div class="readings">${keys}</div>`:''}${this._state(own)}</ha-card>`;
   // An extra whose entity does not exist (not fitted, disabled) gets no attribute and is not drawn.
   const extras=Object.entries(CURVE_EXTRAS[selected.category]||{}).flatMap(([k,r])=>{const e=entities.find(e=>e.register===r);return e?[` data-${k}="${esc(e.id)}"`]:[];}).join('');
