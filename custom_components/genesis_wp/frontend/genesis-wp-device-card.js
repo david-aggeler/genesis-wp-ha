@@ -71,7 +71,10 @@ const POSITIONS = {
     // Estimated flows beside their circulation pumps (ac-108): brine above the brine pump speed,
     // condenser below the condenser pump speed.
     ['derived_brine_flow',245,142],['derived_condenser_flow',940,504],[11,262,540],['coil_33',30,140],['holding_302',30,186],[130,425,218],[127,425,264],[124,425,310],[125,425,356],
-    [5,250,0],[61,410,0],[319,250,46],[48,410,46],[413,250,92],[7,640,218],[128,640,264],
+    // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-203 genesis-wp-ha/ac-204
+    // Center the two rows above the compressor. The fan test stays on the KSM drawing.
+    [5,475,0],[61,635,0],[319,475,46],[48,635,46],
+    [7,640,218],[128,640,264],
     [122,640,340],[129,640,386],[126,640,432],
     // Expansion valve opening centered right below the valve symbol at (630, 510) (ac-109).
     [315,555,530],[9,940,230],[67,965,306],[8,940,412],[39,940,458],

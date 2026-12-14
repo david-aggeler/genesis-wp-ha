@@ -29,7 +29,7 @@ const LABELS = {
     input_9: 'Kondensator aus', input_10: 'Von Erdsonde', input_11: 'Zur Erdsonde', input_12: 'Vorlauf Kreis 1',
     input_13: 'Aussen', input_15: 'Oben', input_16: 'Unten', input_17: 'Gewichtet', input_18: 'Soll Kreis 1',
     input_39: 'Kond.-Pumpe', input_40: 'Vorlauf Kreis 2', input_41: 'Speicher', input_43: 'Mischer-Stellsignal',
-    input_44: 'Solepumpe', input_45: 'Heissgas-Vorlauf', input_47: 'Umschaltventil', input_48: 'Betriebsstunden',
+    input_44: 'Solepumpe', input_45: 'Heissgas-Vorlauf', input_47: 'Umschaltventil', input_48: 'Laufzeit',
     input_54: 'Verdichter', input_61: 'Stufe', input_67: 'Heizstab-Stufe', input_68: 'Ladesoll',
     input_92: 'Mischventil', input_94: 'Mischventil', input_103: 'R\u00fccklauf', input_104: 'Speicher',
     input_105: 'Speicher-R\u00fccklauf', input_106: 'Vorlauf', input_117: 'R\u00fccklauf', input_118: 'Vorlauf',

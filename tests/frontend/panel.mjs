@@ -84,6 +84,16 @@ assert.ok(chips.has(entity('input_9')));
  assert.match(status,/data-entity="binary_sensor\.extra"/);
  for(const id of chips) assert.ok(!groups.includes(`data-entity="${id}"`),id);
 }
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-204
+{
+ const fan=entity('input_413');
+ assert.ok(fan);
+ assert.ok(!chips.has(fan));
+ const panel=new Panel();
+ panel.hass=hass;
+ panel.route={path:'/genesis-wp/ksm'};
+ assert.ok(panel.shadowRoot.innerHTML.includes(`data-entity="${fan}"`));
+}
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-202
 for(const register of ['holding_5','coil_9','coil_11']) {
  assert.ok(chips.has(entity(register)),register);
