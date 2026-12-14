@@ -227,6 +227,9 @@
     "heating_system": {
       "name": "Heating circuit 1"
     },
+    "external_heater": {
+      "name": "External heater"
+    },
     "additional_heating_circuits": {
       "name": "Heating circuit 2"
     },
