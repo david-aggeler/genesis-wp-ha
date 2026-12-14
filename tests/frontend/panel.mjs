@@ -61,6 +61,29 @@ assert.match(html().split(`data-entity="${speed}"`)[1],/unavailable/);
 const alarms=Object.keys(hass.states).filter(id=>id.startsWith('binary_sensor.')&&hass.states[id].attributes.device_class==='problem');
 for(const id of alarms) hass.states[id].state='off'; p.hass=hass; assert.doesNotMatch(html(),/\d+ active/);
 hass.states[alarms[0]].state='on'; p.hass=hass; assert.match(html(),/1 active/);
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-201
+const pump='internal_heat_pump';
+const diagram=new (customElements.get('genesis-wp-device-card'))();
+diagram.setConfig({device:pump,entry:hass.entry,layout:'diagram'});
+diagram.hass=hass;
+const chips=new Set([...diagram.shadowRoot.innerHTML.matchAll(/<div class="chip [^"]*"[^>]*data-entity="([^"]+)"/g)].map(m=>m[1]));
+assert.ok(chips.has(entity('input_9')));
+{
+ const panel=new Panel();
+ const [device_id]=device(pump);
+ const sample={...hass,entities:{...hass.entities},states:{...hass.states}};
+ for(const [id,register,state] of [['sensor.extra','input_998','23'],['binary_sensor.extra','dinput_998','on']]) {
+  sample.entities[id]={device_id,disabled_by:null};
+  sample.states[id]={state,attributes:{register,friendly_name:id,unit_of_measurement:id.startsWith('sensor.')?'°C':undefined}};
+ }
+ panel.hass=sample;
+ panel.route={path:'/genesis-wp/'+pump};
+ const groups=panel.shadowRoot.innerHTML.split('>Measurements<')[1].split('>Alarms<')[0];
+ const [measurements,status]=groups.split('>Status<');
+ assert.match(measurements,/data-entity="sensor\.extra"/);
+ assert.match(status,/data-entity="binary_sensor\.extra"/);
+ for(const id of chips) assert.ok(!groups.includes(`data-entity="${id}"`),id);
+}
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-84
 for(const c of order.filter(device)) {
  p.route={path:'/genesis-wp/'+c};
@@ -74,6 +97,8 @@ for(const c of order.filter(device)) {
   const count=body.split(`data-entity="${id}"`).length-1;
   if(id.startsWith('binary_sensor.')&&s.attributes.device_class==='problem'&&s.state==='off') assert.equal(count,0);
   else if(s.attributes.register==='derived_buffer_judgement') assert.equal(count,0);
+  else if(c===pump&&chips.has(id)&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
+   assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
   else if(!/curve at|heat curve x coordinate/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(keyRegs[c]||[]).includes(s.attributes.register),id);
  }
  if(['heating_system','additional_heating_circuits'].includes(c)) assert.match(body,/<genesis-wp-heating-curve-card/);
