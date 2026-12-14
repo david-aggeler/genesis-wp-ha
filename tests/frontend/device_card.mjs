@@ -209,8 +209,8 @@ const plantAnchors = [
   // Heat pump and passive cooling
   ...[10,11,130,127,124,125,5,61,48,7,128,122,129,126,9,8,39,44].map(address => `input_${address}`),
   'derived_brine_flow', 'derived_condenser_flow', 'coil_33', 'holding_302',
-  // Controller and KSM
-  'input_315', 'input_319', 'input_67', 'input_413',
+  // Controller
+  'input_315', 'input_319', 'input_67',
   // HC1, buffer tank and HC2
   'holding_5', 'coil_9', 'input_18', 'input_12', 'input_41',
   'coil_11', 'input_43', 'input_147', 'input_40', 'derived_hc2_return',
@@ -429,6 +429,8 @@ card=render('controller');
 for(const group of ['Operation','Plant','Gears','Versions']) assert.ok(html(card).includes('>'+group+'</text>'));
 const leak=byRegister('dinput_251');
 hass.states[leak].state='on'; card=render('ksm');
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-204
+assert.ok(tag(card,'input_413'), 'fan test stays on the KSM drawing');
 assert.match(tag(card,'dinput_251'),/class="fault own chip"/);
 assert.doesNotMatch(html(card),/class="alarms"/);
 hass.states[leak].state='off'; card.hass=hass;
@@ -694,10 +696,10 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
   assert.doesNotMatch(out, /<ha-card/, 'the panel wraps the diagram in its own card');
   assert.doesNotMatch(out, /<svg class="values"/, 'the panel lists the values itself');
   assert.doesNotMatch(out, /<g class="[^"]*" role="button"/, 'tags are HTML chips, not scaled SVG text');
-  const chips = [...out.matchAll(/<div class="chip [^"]*"[^>]*data-entity="([^"]+)" style="left:([\d.]+)%;top:([\d.]+)%;width:([\d.]+)%"[^>]*><span class="label">([^<]*)<\/span>/g)];
+  const chips = [...out.matchAll(/<div class="chip [^"]*"[^>]*data-entity="([^"]+)" style="left:([\d.]+)%;(?:top|bottom):([\d.]+)%;width:([\d.]+)%"[^>]*><span class="label">([^<]*)<\/span>/g)];
   assert.ok(chips.length > 5, String(chips.length));
-  for (const [, id, left, top, width, label] of chips) {
-    for (const v of [left, top]) assert.ok(Number(v) >= -1 && Number(v) <= 100, `${id}: ${v}`);
+  for (const [, id, left, offset, width, label] of chips) {
+    for (const v of [left, offset]) assert.ok(Number(v) >= -1 && Number(v) <= 100, `${id}: ${v}`);
     assert.ok(Math.abs(Number(width) - 150/1900*100) < 0.01);
     assert.doesNotMatch(label, / Temperature$/, label);
     const device = hass.devices[hass.entities[id].device_id];
@@ -751,9 +753,13 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
   const order = ['t33','buffer','tr9','mixer','fr2','rooms'];
   for (const n of order) assert.ok(n in xs, n);
   order.reduce((prev, n) => { assert.ok(xs[n] > prev, `${n} ${xs[n]} after ${prev}`); return xs[n]; }, 930);
-  // Chip boxes in drawing units; a chip is at most 44 units tall at the stage min-width.
-  const chips = [...out.matchAll(/<div class="chip [^"]*" role="button" tabindex="0" data-register="([^"]+)" data-entity="([^"]+)" style="left:([\d.]+)%;top:([\d.]+)%;width:([\d.]+)%"/g)]
-    .map(([, register, id, l, t, w]) => { const x = vx + l/100*vw, y = vy + t/100*vh; return {register, id, box:[x, y, x + w/100*vw, y + 44]}; });
+  const anchors = [...out.matchAll(/<div class="chip [^"]*" role="button" tabindex="0" data-register="([^"]+)" data-entity="([^"]+)" style="left:([\d.]+)%;(top|bottom):([\d.]+)%;width:([\d.]+)%"/g)];
+  const chipBoxes = height => anchors.map(([, register, id, l, edge, offset, w]) => {
+    const x = vx + l/100*vw;
+    const y = vy + (edge === 'top' ? offset/100*vh : (1-offset/100)*vh - height);
+    return {register, id, box:[x, y, x + w/100*vw, y + height]};
+  });
+  const chips = chipBoxes(44); // Maximum height in drawing units at minimum width.
   const segments = [...out.matchAll(/data-path="([^"]+)"[^>]* d="([^"]+)"/g)].flatMap(([, name, d]) => {
     const pts = [...d.matchAll(/(-?\d+),(-?\d+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
     return pts.slice(1).map((b, i) => ({name, box:[Math.min(pts[i][0], b[0]) - 2.5, Math.min(pts[i][1], b[1]) - 2.5, Math.max(pts[i][0], b[0]) + 2.5, Math.max(pts[i][1], b[1]) + 2.5]}));
@@ -775,6 +781,29 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
     for (const s of segments) assert.ok(!hit(a.box, s.box), `${a.register} on pipe ${s.name}`);
     assert.ok(a.box[0] >= vx && a.box[2] <= vx + vw && a.box[1] >= vy && a.box[3] <= vy + vh, `${a.register} inside the view`);
   });
+  // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-203
+  const compressor = [5, 61, 319, 48].map(reg);
+  // At wider stages a 29 CSS pixel chip occupies fewer drawing units.
+  for (const width of [1273, 1900, 2850]) {
+    const layout = width === 1273 ? chips : chipBoxes(29 * vw / width);
+    const boxes = compressor.map(register => {
+      const matches = layout.filter(c => c.register === register);
+      assert.equal(matches.length, 1, register);
+      return matches[0].box.map(Math.round);
+    });
+    const columns = [...new Set(boxes.map(b => b[0]))].sort((a,b) => a-b);
+    const rows = [...new Set(boxes.map(b => b[1]))].sort((a,b) => a-b);
+    assert.equal(columns.length, 2);
+    assert.equal(rows.length, 2);
+    assert.ok(columns[1] - columns[0] <= 160);
+    assert.equal(rows[1] - rows[0], 46);
+    const block = [columns[0], rows[0], Math.max(...boxes.map(b => b[2])), Math.max(...boxes.map(b => b[3]))];
+    const gap = Math.hypot(Math.max(block[0]-630, 630-block[2], 0), Math.max(block[1]-172, 172-block[3], 0)) - 38;
+    assert.ok(gap >= 0 && gap <= 46, `compressor gap at ${width}px: ${gap}`);
+    assert.ok(!hit(block, [550, 100, 710, 130]), 'clear of Compressor label');
+    for (const s of segments) assert.ok(!hit(block, s.box), s.name);
+    for (const c of layout) if (!compressor.includes(c.register)) assert.ok(!hit(block, c.box), c.register);
+  }
   // ac-94: settings chips sit in their circuit's region.
   const between = (register, lo, hi) => { const c = chips.find(c => c.register === register); assert.ok(c, register); assert.ok(c.box[0] >= lo && c.box[2] <= hi, `${register} ${c.box}`); };
   for (const r of ['holding_5','coil_9']) between(r, 930, xs.t33 + 30);
@@ -976,9 +1005,8 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
     const tag = out.match(/<path data-path="buffer-return"[^>]*>/)[0];
     if (Number.isFinite(c8)) assert.match(tag, new RegExp(`stroke="${temperatureColor(c8)}"`));
   }
-  // ac-103 (gate proxy; the browser check at 1600 px is the system rung): the two labels that
-  // were cut off are now no longer than 11 characters in every language.
-  for (const register of ['input_5','input_39']) {
+  // ac-103 label length proxy including the compressor block. Browser measurement is system-level.
+  for (const register of [...compressor,'input_39']) {
     const label = out.match(new RegExp(`data-register="${register}"[^>]*><span class="label">([^<]*)<`))?.[1];
     assert.ok(label && label.length <= 11, `${register}: ${label}`);
     const de = html((() => { const c = new Card(); c.setConfig({device:'internal_heat_pump',entry:fixture.entry,layout:'diagram'}); c.hass = {...heat, language:'de'}; return c; })())
