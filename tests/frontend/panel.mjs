@@ -84,6 +84,25 @@ assert.ok(chips.has(entity('input_9')));
  assert.match(status,/data-entity="binary_sensor\.extra"/);
  for(const id of chips) assert.ok(!groups.includes(`data-entity="${id}"`),id);
 }
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-202
+for(const register of ['holding_5','coil_9','coil_11']) {
+ assert.ok(chips.has(entity(register)),register);
+}
+for(const [circuit,limits] of [
+ ['heating_system',['holding_4','holding_3']],
+ ['additional_heating_circuits',['holding_107','holding_108']],
+]) {
+ const panel=new Panel();
+ panel.hass=hass;
+ panel.route={path:'/genesis-wp/'+circuit};
+ const settings=panel.shadowRoot.innerHTML.split('<summary>Limits and settings')[1].split('</details>')[0];
+ for(const register of limits) {
+  const id=entity(register);
+  assert.ok(id,register);
+  assert.ok(!chips.has(id),register);
+  assert.ok(settings.includes(`data-entity="${id}"`),circuit+': '+register);
+ }
+}
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-84
 for(const c of order.filter(device)) {
  p.route={path:'/genesis-wp/'+c};
