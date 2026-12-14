@@ -275,6 +275,8 @@ function active(group, mode, passiveEnabled) {
 // DHF-REQ: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-119 genesis-wp-ha/ac-120
 // Whole-circuit flow sources.
 const LEG_SOURCE = new Map([
+  ['suction','refrigerant'], ['discharge','refrigerant'],
+  ['liquid','refrigerant'], ['expansion','refrigerant'],
   ['condenser-out','condenser'], ['condenser-in','condenser'], ['buffer-return','condenser'],
   ['brine-in','brine'], ['brine-hx','brine'], ['brine-out','brine'],
   ['hc2-supply','hc2'], ['room-return','hc2'],
@@ -506,6 +508,9 @@ export class GenesisWpDeviceCard extends HTMLElement {
       const readState = register => byRegister.get(register)?.state;
       const fr2 = readState('dinput_209')?.state;
       const returnAttributes = readState('derived_hc2_return')?.attributes;
+      // DHF-REQ: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-205
+      // Compressor speed indicates motion only. Refrigerant flow is unmeasured.
+      const refrigerantShare = nonnegativeNumber(readState('input_5')?.state) > 0 ? 1 : null;
       const flows = {
         condenser: flowInLitersPerMinute(readState('derived_condenser_flow')),
         brine: flowInLitersPerMinute(readState('derived_brine_flow')),
@@ -521,11 +526,12 @@ export class GenesisWpDeviceCard extends HTMLElement {
         const state=sensor===null?null:byRegister.get(typeof sensor==='number'?key(sensor):sensor)?.state;
         const celsius=state ? toCelsius(state.state, state.attributes.unit_of_measurement) : null;
         const mixerAttribute = MIXER_LEG_SOURCE.get(id);
+        const source = LEG_SOURCE.get(id);
         const estimate = returnAttributes?.[mixerAttribute];
         const legFlow = mixerAttribute
           ? (Number.isFinite(estimate) ? estimate : null)
-          : flows[LEG_SOURCE.get(id)];
-        const share = legShare(legFlow, flows.condenser);
+          : flows[source];
+        const share = source === 'refrigerant' ? refrigerantShare : legShare(legFlow, flows.condenser);
         const flow = active(group,mode,passiveEnabled) && share !== 0;
         if (flow && share > 0 && !reduced) {
           const path = id === 'either-way' && legFlow < 0

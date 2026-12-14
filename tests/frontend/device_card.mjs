@@ -458,9 +458,9 @@ assert.equal(services,0); assert.equal(ws,0);
   const returnState = states[byRegister('derived_hc2_return')];
   assert.equal(returnState.state, 'unavailable');
   set('dinput_209', 'on');
-  const renderFlow = (flow_speed, darkMode = false) => {
+  const renderFlow = (flow_speed, darkMode = false, layout = undefined) => {
     const card = new Card();
-    card.setConfig({device:'internal_heat_pump', entry:fixture.entry, flow_speed});
+    card.setConfig({device:'internal_heat_pump', entry:fixture.entry, flow_speed, layout});
     card.hass = {...hass, states, entities, themes:{darkMode}};
     return card;
   };
@@ -468,7 +468,51 @@ assert.equal(services,0); assert.equal(ws,0);
     `<g data-chevrons="${leg}"[^>]*>([\\s\\S]*?)</g>`,
   ))?.[1] || '';
   const duration = (card, leg) => Number(markers(card, leg).match(/dur="([0-9.]+)s"/)?.[1]);
+  // DHF-TEST: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-205
+  const renderDiagram = () => renderFlow(0.5, false, 'diagram');
+  // Ordered equipment ports and distances in drawing units.
+  const refrigerant = [
+    ['suction',   '12 6', 'M380,290', 'L592,172', 330],
+    ['discharge', '12 6', 'M668,172', 'L840,290', 290],
+    ['liquid',    null,   'M840,390', 'L652,510', 308],
+    ['expansion', '3 5',  'M608,510', 'L380,390', 348],
+  ];
+  const checkRefrigerant = (drawing, running) => {
+    for (const [leg, dash, start, end, length] of refrigerant) {
+      const line = pipe(drawing, leg);
+      assert.equal(line.match(/stroke-dasharray="([^"]+)"/)?.[1] ?? null, dash, leg);
+      if (!running) {
+        assert.equal(markers(drawing, leg), '', leg);
+        continue;
+      }
+      const path = line.match(/ d="([^"]+)"/)[1];
+      const motions = markers(drawing, leg).match(/<animateMotion\b[^>]*>/g);
+      assert.ok(motions, leg);
+      for (const motion of motions) {
+        const route = motion.match(/path="([^"]+)"/)[1];
+        assert.equal(route, path, leg);
+        assert.match(motion, /rotate="auto"/, leg);
+        const ports = route.split(' ');
+        assert.deepEqual([ports[0], ports.at(-1)], [start, end], leg);
+      }
+      // At half speed, a full share travels 30 drawing units per second.
+      assert.ok(Math.abs(duration(drawing, leg) * 30 - length) < 0.01, leg);
+    }
+  };
+  for (const speed of ['0', 'unavailable', '-1']) {
+    set('input_5', speed);
+    checkRefrigerant(renderDiagram(), false);
+  }
+  set('input_5', '1200');
+  set('input_1', 'Standby');
+  checkRefrigerant(renderDiagram(), false);
+  for (const mode of ['Defrost', 'Hot water', 'Anti legionella', 'Pool', 'Heat']) {
+    set('input_1', mode);
+    checkRefrigerant(renderDiagram(), true);
+  }
+  set('input_5', '2400');
   const card = renderFlow(0.5);
+  checkRefrigerant(card, true);
   assert.equal(duration(card, 'condenser-out'), 10);
   assert.ok(Math.abs(duration(card, 'brine-hx') - 67.7777777778) < 0.0001);
   assert.ok(Math.abs(duration(card, 'hc2-supply') - 7.20130932897) < 0.0001);
@@ -491,6 +535,7 @@ assert.equal(services,0); assert.equal(ws,0);
   converted.unit_of_measurement = 'L/min';
   set('derived_condenser_flow', 'unavailable');
   const unknown = renderFlow(0.5);
+  checkRefrigerant(unknown, true);
   assert.equal(markers(unknown, 'condenser-out'), '');
   assert.equal(markers(unknown, 'hc2-supply'), '');
   assert.match(pipe(unknown, 'condenser-out'), /data-flow="active"/);
@@ -499,7 +544,7 @@ assert.equal(services,0); assert.equal(ws,0);
   assert.equal(markers(renderFlow(), 'hc2-supply'), '');
   set('dinput_209', 'on');
   assert.match(markers(card, 'condenser-out'), /path="M920,290 L1220,290" rotate="auto"/);
-  for (const leg of ['either-way', 'hc2-port-b', 'tr9-mixer', 'bypass', 'room-return-buffer', 'suction']) {
+  for (const leg of ['either-way', 'hc2-port-b', 'tr9-mixer', 'bypass', 'room-return-buffer']) {
     assert.equal(markers(card, leg), '', leg);
   }
   assert.match(pipe(card, 'bypass'), /data-flow="active"[^>]*stroke="currentColor" stroke-opacity="0.75"/);
@@ -542,14 +587,16 @@ assert.equal(services,0); assert.equal(ws,0);
     assert.equal(query, '(prefers-reduced-motion: reduce)');
     return preference;
   };
-  const reduced = renderFlow(0.5);
+  const reduced = renderDiagram();
   reduced.connectedCallback();
+  checkRefrigerant(reduced, false);
   const pipeTags = () => html(reduced).match(/<path data-path[^>]*>/g);
   assert.doesNotMatch(html(reduced), /<animateMotion/);
   assert.deepEqual(pipeTags(), html(card).match(/<path data-path[^>]*>/g));
   for (const matches of [false, true]) {
     preference.matches = matches;
     listener({matches});
+    checkRefrigerant(reduced, !matches);
     assert.equal(duration(reduced, 'condenser-out'), matches ? NaN : 10);
     assert.deepEqual(pipeTags(), html(card).match(/<path data-path[^>]*>/g));
   }
