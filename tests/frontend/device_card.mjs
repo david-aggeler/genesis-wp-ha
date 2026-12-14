@@ -458,9 +458,9 @@ assert.equal(services,0); assert.equal(ws,0);
   const returnState = states[byRegister('derived_hc2_return')];
   assert.equal(returnState.state, 'unavailable');
   set('dinput_209', 'on');
-  const renderFlow = (flow_speed, darkMode = false) => {
+  const renderFlow = (flow_speed, darkMode = false, layout = undefined) => {
     const card = new Card();
-    card.setConfig({device:'internal_heat_pump', entry:fixture.entry, flow_speed});
+    card.setConfig({device:'internal_heat_pump', entry:fixture.entry, flow_speed, layout});
     card.hass = {...hass, states, entities, themes:{darkMode}};
     return card;
   };
@@ -469,9 +469,16 @@ assert.equal(services,0); assert.equal(ws,0);
   ))?.[1] || '';
   const duration = (card, leg) => Number(markers(card, leg).match(/dur="([0-9.]+)s"/)?.[1]);
   // DHF-TEST: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-205
-  const refrigerant = {suction:'12 6', discharge:'12 6', liquid:null, expansion:'3 5'};
+  const renderDiagram = () => renderFlow(0.5, false, 'diagram');
+  // Ordered equipment ports and distances in drawing units.
+  const refrigerant = [
+    ['suction',   '12 6', 'M380,290', 'L592,172', 330],
+    ['discharge', '12 6', 'M668,172', 'L840,290', 290],
+    ['liquid',    null,   'M840,390', 'L652,510', 308],
+    ['expansion', '3 5',  'M608,510', 'L380,390', 348],
+  ];
   const checkRefrigerant = (drawing, running) => {
-    for (const [leg, dash] of Object.entries(refrigerant)) {
+    for (const [leg, dash, start, end, length] of refrigerant) {
       const line = pipe(drawing, leg);
       assert.equal(line.match(/stroke-dasharray="([^"]+)"/)?.[1] ?? null, dash, leg);
       if (!running) {
@@ -479,11 +486,14 @@ assert.equal(services,0); assert.equal(ws,0);
         continue;
       }
       const path = line.match(/ d="([^"]+)"/)[1];
-      assert.ok(markers(drawing, leg).includes(`path="${path}" rotate="auto"`), leg);
-      const points = path.match(/-?[\d.]+/g).map(Number);
-      let length = 0;
-      for (let i = 2; i < points.length; i += 2) {
-        length += Math.hypot(points[i] - points[i-2], points[i+1] - points[i-1]);
+      const motions = markers(drawing, leg).match(/<animateMotion\b[^>]*>/g);
+      assert.ok(motions, leg);
+      for (const motion of motions) {
+        const route = motion.match(/path="([^"]+)"/)[1];
+        assert.equal(route, path, leg);
+        assert.match(motion, /rotate="auto"/, leg);
+        const ports = route.split(' ');
+        assert.deepEqual([ports[0], ports.at(-1)], [start, end], leg);
       }
       // At half speed, a full share travels 30 drawing units per second.
       assert.ok(Math.abs(duration(drawing, leg) * 30 - length) < 0.01, leg);
@@ -491,14 +501,14 @@ assert.equal(services,0); assert.equal(ws,0);
   };
   for (const speed of ['0', 'unavailable', '-1']) {
     set('input_5', speed);
-    checkRefrigerant(renderFlow(0.5), false);
+    checkRefrigerant(renderDiagram(), false);
   }
   set('input_5', '1200');
   set('input_1', 'Standby');
-  checkRefrigerant(renderFlow(0.5), false);
+  checkRefrigerant(renderDiagram(), false);
   for (const mode of ['Defrost', 'Hot water', 'Anti legionella', 'Pool', 'Heat']) {
     set('input_1', mode);
-    checkRefrigerant(renderFlow(0.5), true);
+    checkRefrigerant(renderDiagram(), true);
   }
   set('input_5', '2400');
   const card = renderFlow(0.5);
@@ -525,6 +535,7 @@ assert.equal(services,0); assert.equal(ws,0);
   converted.unit_of_measurement = 'L/min';
   set('derived_condenser_flow', 'unavailable');
   const unknown = renderFlow(0.5);
+  checkRefrigerant(unknown, true);
   assert.equal(markers(unknown, 'condenser-out'), '');
   assert.equal(markers(unknown, 'hc2-supply'), '');
   assert.match(pipe(unknown, 'condenser-out'), /data-flow="active"/);
@@ -576,7 +587,7 @@ assert.equal(services,0); assert.equal(ws,0);
     assert.equal(query, '(prefers-reduced-motion: reduce)');
     return preference;
   };
-  const reduced = renderFlow(0.5);
+  const reduced = renderDiagram();
   reduced.connectedCallback();
   checkRefrigerant(reduced, false);
   const pipeTags = () => html(reduced).match(/<path data-path[^>]*>/g);
