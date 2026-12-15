@@ -357,6 +357,27 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
         """Initialize; the first page's choices wait for the optional detected-absent page."""
         self._options: dict[str, object] = {}
         self._page_names: list[str] = []
+        self._displayed_set_point: float | None = None
+
+    # DHF-REQ: genesis-wp-ha/requirement-36
+    def _prepare_calibration(self) -> bool:
+        """Snapshot the latest complete curve only when the final page is submitted."""
+        if self._displayed_set_point is None:
+            if HC2_REFERENCE in self.config_entry.options:
+                self._options[HC2_REFERENCE] = self.config_entry.options[HC2_REFERENCE]
+            return True
+
+        coordinator = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        if coordinator is None or not coordinator.last_update_success:
+            return False
+        try:
+            reference = hc2_room_set_point_reference(coordinator.hc2_curve or {}, self._displayed_set_point)
+        except ValueError:
+            return False
+        self._options[HC2_REFERENCE] = {
+            "room_set_point": reference.room_set_point, "curve": list(reference.curve),
+        }
+        return True
 
     def _states(self) -> tuple[dict[str, str], frozenset[str]]:
         """Capability states of the running entry and the names the user set; empty when not loaded."""
@@ -381,31 +402,19 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
             offset = user_input.get(BUFFER_REFERENCE_OFFSET)
             if offset is not None and (not 0 <= offset <= 10 or offset * 2 % 1):
                 errors[BUFFER_REFERENCE_OFFSET] = "invalid_buffer_reference_offset"
-            # DHF-REQ: genesis-wp-ha/requirement-36
             displayed = user_input.get(HC2_ROOM_SET_POINT)
-            if displayed is None:
-                if HC2_REFERENCE in self.config_entry.options:
-                    constants[HC2_REFERENCE] = self.config_entry.options[HC2_REFERENCE]
-            elif not math.isfinite(displayed) or displayed % 0.5:
+            if displayed is not None and (not math.isfinite(displayed) or displayed % 0.5):
                 errors[HC2_ROOM_SET_POINT] = "invalid_room_set_point"
-            else:
-                coordinator = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
-                curve = coordinator.hc2_curve if coordinator and coordinator.last_update_success else None
-                try:
-                    reference = hc2_room_set_point_reference(curve or {}, displayed)
-                except ValueError:
-                    errors[HC2_ROOM_SET_POINT] = "missing_curve"
-                else:
-                    constants[HC2_REFERENCE] = {
-                        "room_set_point": reference.room_set_point, "curve": list(reference.curve),
-                    }
             if not errors:
+                self._displayed_set_point = displayed
                 constants[BUFFER_REFERENCE_OFFSET] = offset
                 self._options = module_choices(user_input, self._page_names)
                 self._options.update(constants)
                 if user_input.get(SHOW_ABSENT):
                     return await self.async_step_absent_modules()
-                return self.async_create_entry(data=self._options)
+                if self._prepare_calibration():
+                    return self.async_create_entry(data=self._options)
+                errors[HC2_ROOM_SET_POINT] = "missing_curve"
 
         states, overridden = self._states()
         options = self.config_entry.options
@@ -444,5 +453,11 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
             _, absent = split_modules(self.config_entry.data[CONF_MODEL], states, self.config_entry.options)
             # Submit against the displayed fields even if live detection changes meanwhile.
             self._page_names = absent
-            return self.async_show_form(step_id="absent_modules", data_schema=module_schema(absent, {}, False))
-        return self.async_create_entry(data={**self._options, **module_choices(user_input, self._page_names)})
+        elif self._prepare_calibration():
+            return self.async_create_entry(data={**self._options, **module_choices(user_input, self._page_names)})
+
+        return self.async_show_form(
+            step_id="absent_modules",
+            data_schema=module_schema(self._page_names, {}, False),
+            errors={"base": "missing_curve"} if user_input is not None else {},
+        )

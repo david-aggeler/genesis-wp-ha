@@ -64,6 +64,48 @@ async def test_display_calibration_survives_reload(hass, start_emulator):
     assert emu.requests and not emu.writes
 
 
+async def open_module_page(hass, entry):
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    page = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**HC2_RETURN_DEFAULTS, FIELD: 21.0, "show_absent": True}
+    )
+    assert page["step_id"] == "absent_modules"
+    return page["flow_id"]
+
+
+# DHF-TEST: genesis-wp-ha/requirement-36 genesis-wp-ha/ac-209
+async def test_module_page_saves_latest_curve(hass, start_emulator):
+    emu = await start_emulator()
+    entry = await setup_entry(hass, emu)
+    flow_id = await open_module_page(hass, entry)
+    emu.set_room_set_point_hc2(23.0)
+    await hass.data[DOMAIN][entry.entry_id].async_refresh()
+    curve = [emu.heating.holding[i] for i in range(109, 116)]
+    result = await hass.config_entries.options.async_configure(flow_id, {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options[REFERENCE] == {"room_set_point": 21.0, "curve": curve}
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert float(sensor(hass, entry).state) == 21.0
+    assert not emu.writes
+
+
+# DHF-TEST: genesis-wp-ha/requirement-36 genesis-wp-ha/ac-209
+async def test_module_page_rejects_unread_curve(hass, start_emulator):
+    emu = await start_emulator()
+    entry = await setup_entry(hass, emu)
+    await calibrate(hass, entry, 20.0)
+    previous = entry.options[REFERENCE]
+    flow_id = await open_module_page(hass, entry)
+    emu.inject_fault("holding_registers", 109)
+    await hass.data[DOMAIN][entry.entry_id].async_refresh()
+    result = await hass.config_entries.options.async_configure(flow_id, {})
+    assert result["type"] is FlowResultType.FORM and result["errors"]
+    assert entry.options[REFERENCE] == previous
+    assert not emu.writes
+
+
 # DHF-TEST: genesis-wp-ha/requirement-36 genesis-wp-ha/ac-210
 async def test_repair_until_in_sync_or_recalibrated(hass, start_emulator, caplog):
     emu = await start_emulator()
@@ -83,6 +125,8 @@ async def test_repair_until_in_sync_or_recalibrated(hass, start_emulator, caplog
             assert state.state == "unknown"
             assert "shift not uniform" in state.attributes["reason"]
             assert repairs(hass) == ["recalibrate_hc2_room_set_point"]
+        assert sum(r.name == "genesis_wp.derived" and r.levelno == logging.WARNING
+                   and "shift not uniform" in r.message for r in caplog.records) == 1
         assert not [r for r in caplog.records if r.name.startswith("custom_components.genesis_wp")
                     and r.levelno >= logging.WARNING]
         if recalibrate:
