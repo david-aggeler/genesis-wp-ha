@@ -43,14 +43,14 @@ const TEXT={
  en:{title:'Heat pump',overview:'Overview',energy_flow:'Energy flow',ground:'Ground loop',heat_pump:'Heat pump',buffer_tank:'Buffer tank',house:'House',
   supply_hc1:'Circuit 1 supply',supply_hc2:'Circuit 2 supply',heating_curve:'Heating curve',
   room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
-  compressor:'Compressor',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
+  compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
   alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_alarms:'No alarms',values:'{n} values',entry:'Plant',language:'Language',
   section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',buffer_tank:'Buffer tank',
    hot_water:'Hot water',cooling:'Cooling',pool:'Pool',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
  de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
   supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve',
   room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
-  compressor:'Verdichter',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
+  compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
   alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',no_alarms:'Keine Alarme',values:'{n} Werte',entry:'Anlage',language:'Sprache',
   section:{internal_heat_pump:'W\u00e4rmepumpe',heating_system:'Heizkreis 1',additional_heating_circuits:'Heizkreis 2',external_heater:'Externer Zusatzheizer',buffer_tank:'Pufferspeicher',
    hot_water:'Warmwasser',cooling:'K\u00fchlung',pool:'Pool',ksm:'Kältemittel-Sicherheitsmodul (KSM)',electric_meter_and_energy:'Energie',controller:'Regler'}},
@@ -221,7 +221,13 @@ export class GenesisWpPanel extends HTMLElement {
   // DHF-REQ: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-207
   const isCompressor=e=>selected.category==='controller'&&e.state.attributes.group==='compressor';
   const compressor=own.filter(isCompressor);
-  const rows=own.filter(e=>!isCompressor(e)&&(!curves.length||!curvePoint(e)));
+  // DHF-REQ: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
+  // Shared heating registers span devices. Only parameter placement follows the group.
+  const isShared=e=>e.state.attributes.group==='heating_system';
+  const shared=selected.category==='controller'?entities.filter(isShared):[];
+  const rows=own.filter(e=>!isCompressor(e)&&!isShared(e)
+   &&(selected.category!=='heating_system'||e.state.attributes.group==='heating_circuit_1')
+   &&(!curves.length||!curvePoint(e)));
   const alarms=rows.filter(alarm);
   // Derived values (requirement-26) are measurements too: estimated from input registers.
   const measured=e=>/^(input|derived)_/.test(e.register)&&e.state.attributes.unit_of_measurement;
@@ -234,6 +240,7 @@ export class GenesisWpPanel extends HTMLElement {
    ['alarms',alarms.filter(e=>e.state.state!=='off')],
    ['settings',rows.filter(e=>!alarm(e)&&/^(holding|coil)_/.test(e.register))]];
   if(compressor.length)groups.unshift(['compressor',compressor]);
+  if(shared.length)groups.unshift(['heating_system',shared]);
   const keys=this._keys(KEYS[selected.category]||[],entities,true);
   const diagram=hasDiagram?`<ha-card class="diagram"><div class="hint">${esc(this._t('scroll'))} \u2192</div><genesis-wp-device-card data-diagram="${selected.category}" data-entry="${esc(entry)}"></genesis-wp-device-card></ha-card>`:'';
   const head=`<ha-card class="keys"><h2>${esc(this._sectionName(selected))}</h2>${keys?`<div class="readings">${keys}</div>`:''}${this._state(own)}</ha-card>`;
