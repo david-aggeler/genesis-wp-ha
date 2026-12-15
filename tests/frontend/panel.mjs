@@ -76,6 +76,17 @@ for (const [language,label,missing,off,on] of [
   panel.hass={...hass,language,devices};
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-tab="external_heater"/);
 }
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-208
+for (const [language,label] of [['en','Refrigerant safety (KSM)'],['de','Kältemittel-Sicherheitsmodul (KSM)']]) {
+  const panel=new Panel();
+  panel.hass={...hass,language};
+  const overview=panel.shadowRoot.innerHTML;
+  assert.equal(overview.match(/data-tab="ksm"[^>]*>([^<]+)/)[1].trim(),label);
+  const tile=overview.split('data-tile="ksm"')[1].split('</ha-card>')[0];
+  assert.equal(tile.match(/<span>([^<]+)<\/span>/)[1],label);
+  panel.route={path:'/genesis-wp/ksm'};
+  assert.equal(panel.shadowRoot.innerHTML.match(/<h2>([^<]+)<\/h2>/)[1],label);
+}
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-200
 for (const [language,first,second] of [['en','Circuit 1','Circuit 2'],['de','Heizkreis 1','Heizkreis 2']]) {
   const [id,circuit]=device('heating_system');

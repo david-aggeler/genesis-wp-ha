@@ -21,6 +21,9 @@
     },
     "additional_heating_circuits": {
       "name": "Heizkreis 2"
+    },
+    "ksm": {
+      "name": "Kältemittel-Sicherheitsmodul (KSM)"
     }
   },
   "entity": {

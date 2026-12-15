@@ -26,6 +26,17 @@ from .test_options import setup_with_options
 INTEGRATION = Path(__file__).parents[1] / "custom_components" / DOMAIN
 
 
+# DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-208
+def test_ksm_device_names():
+    for path, expected in [
+        ("strings.json", "Refrigerant safety module (KSM)"),
+        ("translations/en.json", "Refrigerant safety module (KSM)"),
+        ("translations/de.json", "Kältemittel-Sicherheitsmodul (KSM)"),
+    ]:
+        names = json.loads((INTEGRATION / path).read_text())["device"]
+        assert names["ksm"]["name"] == expected, path
+
+
 # DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-200
 @pytest.mark.parametrize(("path", "first", "second"), [
     ("strings.json", "Heating circuit 1", "Heating circuit 2"),
