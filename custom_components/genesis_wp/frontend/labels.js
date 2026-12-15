@@ -43,7 +43,8 @@ const LABELS = {
     holding_3: 'Max. Vorlauf', holding_4: 'Min. Vorlauf', holding_5: 'Raum-Soll', coil_9: 'Heizen ein',
     holding_107: 'Min. Vorlauf', holding_108: 'Max. Vorlauf', coil_11: 'Kreis 2 ein',
     coil_33: 'Passivk\u00fchlung', holding_302: 'Passiv-Soll',
-    derived_condenser_flow: 'Kond.-Fluss', derived_brine_flow: 'Sole-Fluss',
+    // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
+    derived_hc2_return: 'HK2 R\u00fccklauf', derived_condenser_flow: 'Kond.-Fluss', derived_brine_flow: 'Sole-Fluss',
   },
 };
 

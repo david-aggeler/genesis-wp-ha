@@ -419,6 +419,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  assert.match(root.innerHTML, />Verdichter</);
  const restored = new Panel();
  restored.hass = profile;
+ assert.match(restored.shadowRoot.innerHTML, /value="de" selected/);
  assert.match(restored.shadowRoot.innerHTML, /data-tab="heating_system"[^>]*>Heizkreis 1</);
  panel.route = {path:'/genesis-wp/heating_system'};
  assert.match(root.innerHTML, /<h2>Heizkreis 1<\/h2>/);
@@ -426,16 +427,44 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  card.dataset = {diagram:'internal_heat_pump', entry:hass.entry};
  root.querySelectorAll = selector => selector === '[data-diagram]' ? [card] : [];
  panel.route = {path:'/genesis-wp/internal_heat_pump'};
- const speedLabel = () => card.shadowRoot.innerHTML.match(/data-register="input_5"[^>]*><span class="label">([^<]+)/)?.[1];
- assert.equal(speedLabel(), 'Drehzahl');
+ const chipLabel = register => card.shadowRoot.innerHTML.split(`data-register="${register}"`)[1]
+   ?.match(/^[^>]*><span class="label">([^<]+)/)?.[1];
+ assert.equal(chipLabel('input_5'), 'Drehzahl');
+ assert.equal(chipLabel('derived_hc2_return'), 'HK2 Rücklauf');
  assert.deepEqual(profile, original);
  choose('profile');
- assert.equal(speedLabel(), 'Speed');
+ assert.equal(stored.get(key), 'profile');
+ assert.equal(chipLabel('input_5'), 'Speed');
+ assert.equal(chipLabel('derived_hc2_return'), 'HC2 return');
+ const reset = new Panel();
+ reset.hass = profile;
+ assert.match(reset.shadowRoot.innerHTML, /value="profile" selected/);
  assert.match(root.innerHTML, /data-tab="heating_system"[^>]*>Circuit 1</);
  panel.hass = {...profile, locale:{language:'de'}};
- assert.equal(speedLabel(), 'Drehzahl');
+ assert.equal(chipLabel('input_5'), 'Drehzahl');
  choose('en');
- assert.equal(speedLabel(), 'Speed');
+ assert.equal(chipLabel('input_5'), 'Speed');
+ const messages = [];
+ const debug = console.debug;
+ try {
+   console.debug = (...args) => messages.push(args.join(' '));
+   globalThis.localStorage = {
+     getItem(k) {
+       if (k === key) throw new Error('denied');
+       return k === 'genesis_wp_debug' ? '1' : null;
+     },
+     setItem() { throw new Error('denied'); },
+   };
+   const fallback = new Panel();
+   fallback.hass = profile;
+   assert.match(fallback.shadowRoot.innerHTML, /value="profile" selected/);
+   fallback.shadowRoot.listeners.change({target:{dataset:{language:''}, value:'de'}});
+   assert.match(fallback.shadowRoot.innerHTML, />Heizkreis 1</);
+   assert.ok(messages.some(message => message.includes('Cannot read panel language')));
+   assert.ok(messages.some(message => message.includes('Cannot save panel language')));
+ } finally {
+   console.debug = debug;
+ }
  delete globalThis.localStorage;
 }
 // DHF-TEST: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-122

@@ -116,12 +116,16 @@ export class GenesisWpPanel extends HTMLElement {
   this.shadowRoot.addEventListener('click',e=>this._activate(e));
   // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
   try { this._language = panelLanguage(globalThis.localStorage?.getItem(LANGUAGE_STORAGE)); }
-  catch { this._language = 'profile'; }
+  catch {
+   this._language = 'profile';
+   debug('Cannot read panel language, using Profile');
+  }
   this.shadowRoot.addEventListener('change', ({target}) => {
    if (target?.dataset?.entry !== undefined) this._selectEntry(target.value);
    if (target?.dataset?.language !== undefined) {
     this._language = panelLanguage(target.value);
-    try { globalThis.localStorage?.setItem(LANGUAGE_STORAGE, this._language); } catch {}
+    try { globalThis.localStorage?.setItem(LANGUAGE_STORAGE, this._language); }
+    catch { debug('Cannot save panel language, using in-memory selection'); }
     this._render();
    }
   });
