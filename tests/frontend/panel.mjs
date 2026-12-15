@@ -397,6 +397,47 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
    assert.equal(p._curveConfig({curve:'sensor.x'}).max,undefined);
    p.hass=hass;}
 }
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
+{
+ const key = 'genesis_wp.panel_language';
+ const stored = new Map([[key, 'invalid']]);
+ globalThis.localStorage = {getItem:k=>stored.get(k), setItem:(k,v)=>stored.set(k,v)};
+ const profile = {...hass, locale:{language:'en'}, language:'en'};
+ const original = structuredClone(profile);
+ const panel = new Panel();
+ panel.hass = profile;
+ const root = panel.shadowRoot;
+ const choose = language => root.listeners.change({target:{dataset:{language:''}, value:language}});
+ const control = root.innerHTML.match(/<select data-language[^>]*>(.*?)<\/select>/s)?.[1] || '';
+ assert.deepEqual([...control.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)/g)].map(m=>m.slice(1)),
+   [['profile','Profile'],['en','English'],['de','Deutsch']]);
+ assert.match(control, /value="profile" selected/);
+ choose('de');
+ assert.equal(stored.get(key), 'de');
+ assert.match(root.innerHTML, /data-tab="heating_system"[^>]*>Heizkreis 1</);
+ assert.match(root.innerHTML.split('data-tile="internal_heat_pump"')[1].split('</ha-card>')[0], />Wärmepumpe</);
+ assert.match(root.innerHTML, />Verdichter</);
+ const restored = new Panel();
+ restored.hass = profile;
+ assert.match(restored.shadowRoot.innerHTML, /data-tab="heating_system"[^>]*>Heizkreis 1</);
+ panel.route = {path:'/genesis-wp/heating_system'};
+ assert.match(root.innerHTML, /<h2>Heizkreis 1<\/h2>/);
+ const card = new (customElements.get('genesis-wp-device-card'))();
+ card.dataset = {diagram:'internal_heat_pump', entry:hass.entry};
+ root.querySelectorAll = selector => selector === '[data-diagram]' ? [card] : [];
+ panel.route = {path:'/genesis-wp/internal_heat_pump'};
+ const speedLabel = () => card.shadowRoot.innerHTML.match(/data-register="input_5"[^>]*><span class="label">([^<]+)/)?.[1];
+ assert.equal(speedLabel(), 'Drehzahl');
+ assert.deepEqual(profile, original);
+ choose('profile');
+ assert.equal(speedLabel(), 'Speed');
+ assert.match(root.innerHTML, /data-tab="heating_system"[^>]*>Circuit 1</);
+ panel.hass = {...profile, locale:{language:'de'}};
+ assert.equal(speedLabel(), 'Drehzahl');
+ choose('en');
+ assert.equal(speedLabel(), 'Speed');
+ delete globalThis.localStorage;
+}
 // DHF-TEST: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-122
 {
  const stored = new Map();

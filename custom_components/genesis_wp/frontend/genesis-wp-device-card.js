@@ -425,7 +425,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
   // Short tag label: the name without its device's prefix and without a trailing "Temperature".
   _short(entity) {
     const d=this._hass.devices?.[entity.deviceId];
-    return shortLabel(this._hass, entity.register, entity.state.attributes.friendly_name||entity.id, d?.name_by_user||d?.name);
+    return shortLabel(this._hass, entity.register, entity.state.attributes.friendly_name||entity.id, d?.name_by_user||d?.name, this._config.panel_language);
   }
   _chip(entity, left, edge, offset, width, context) {
     const {id,state,register}=entity;
@@ -470,7 +470,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
       && states[id]?.attributes.genesis_wp_diagnostic === 'disabled_entities');
     const count = Number(diagnostic && states[diagnostic[0]].state);
     if (!Number.isSafeInteger(count) || count < 1) return '';
-    const notice = language(this._hass) === 'de'
+    const notice = language(this._hass, this._config.panel_language) === 'de'
       ? `${count} Entit\u00e4ten deaktiviert \u2014 unter Einstellungen \u2192 Entit\u00e4ten aktivieren`
       : `${count} entities disabled \u2014 enable them in Settings \u2192 Entities`;
     return `<p>${notice}</p>`;
