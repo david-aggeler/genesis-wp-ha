@@ -43,19 +43,22 @@ const LABELS = {
     holding_3: 'Max. Vorlauf', holding_4: 'Min. Vorlauf', holding_5: 'Raum-Soll', coil_9: 'Heizen ein',
     holding_107: 'Min. Vorlauf', holding_108: 'Max. Vorlauf', coil_11: 'Kreis 2 ein',
     coil_33: 'Passivk\u00fchlung', holding_302: 'Passiv-Soll',
-    derived_condenser_flow: 'Kond.-Fluss', derived_brine_flow: 'Sole-Fluss',
+    // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
+    derived_hc2_return: 'HK2 R\u00fccklauf', derived_condenser_flow: 'Kond.-Fluss', derived_brine_flow: 'Sole-Fluss',
   },
 };
 
-export function language(hass) {
+// DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
+export function language(hass, override) {
+  if (override === 'en' || override === 'de') return override;
   const lang = hass?.locale?.language || hass?.language || 'en';
   return LABELS[lang] ? lang : (LABELS[lang.split('-')[0]] ? lang.split('-')[0] : 'en');
 }
 
 // The short label of a register, or the entity name without its device prefix and without a
 // trailing "Temperature" when the register has none.
-export function shortLabel(hass, register, friendlyName, deviceName) {
-  const short = LABELS[language(hass)][register] ?? LABELS.en[register];
+export function shortLabel(hass, register, friendlyName, deviceName, override) {
+  const short = LABELS[language(hass, override)][register] ?? LABELS.en[register];
   if (short) return short;
   let name = (friendlyName || '').trim();
   if (deviceName && name.startsWith(deviceName + ' ')) name = name.slice(deviceName.length + 1).trim();

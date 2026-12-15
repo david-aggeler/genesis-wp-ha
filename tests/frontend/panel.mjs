@@ -272,6 +272,45 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   assert.equal(live.childNodes[1].nodeName,'SPAN'); assert.equal(live.childNodes[2].nodeName,'P');
   assert.equal(morph(live,{childNodes:[el('DIV',{'data-entity':'sensor.a',class:'x'},[text('2 C')])]}),2,'surplus nodes removed');
   assert.equal(live.childNodes.length,1); assert.equal(live.childNodes[0],target);
+
+  // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
+  // Reconcile the rendered toolbar selects. After manual selection the live
+  // index survives changes to the selected attributes on reused options.
+  const panel = new Panel();
+  const profile = {...hass, locale:{language:'de'}};
+  panel.hass = {...profile, devices:{...hass.devices,
+    other_dev:{identifiers:[['genesis_wp','other_controller']], name:'Controller'}}};
+  const root = panel.shadowRoot;
+  function toolbar() {
+    return parent([...root.innerHTML.matchAll(/<select data-(entry|language)[^>]*>(.*?)<\/select>/gs)]
+      .map(([,role,body]) => {
+        const options = [...body.matchAll(/<option value="([^"]+)"( selected)?>/g)]
+          .map(([,value,selected]) => el('OPTION', selected ? {value,selected:''} : {value}));
+        return Object.assign(el('SELECT',{[role]:''}), parent(options), {
+          selectedIndex:options.findIndex(o=>o.hasAttribute('selected')),
+          value(){return this.childNodes[this.selectedIndex]?.attrs.value;},
+        });
+      }));
+  }
+  const controls = toolbar();
+  const control = role => controls.childNodes.find(n=>n.hasAttribute(role));
+  function choose(role,value) {
+    const select = control(role);
+    assert.notEqual(select.value(),value);
+    select.selectedIndex = select.childNodes.findIndex(o=>o.attrs.value===value);
+    root.listeners.change({target:{dataset:select.attrs,value:select.value()}});
+    morph(controls,toolbar());
+  }
+  choose('language','en');
+  choose('entry','other');
+  choose('entry',hass.entry);
+  panel.hass = profile;
+  morph(controls,toolbar());
+  assert.equal(control('entry'),undefined);
+  assert.equal(control('language').value(),'en');
+  assert.match(root.innerHTML,/>Circuit 1</);
+  choose('language','profile');
+  assert.match(root.innerHTML,/>Heizkreis 1</);
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-88
 {
@@ -396,6 +435,76 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
    assert.doesNotMatch(html().match(/<genesis-wp-heating-curve-card[^>]*>/)[0],/data-max=/);
    assert.equal(p._curveConfig({curve:'sensor.x'}).max,undefined);
    p.hass=hass;}
+}
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
+{
+ const key = 'genesis_wp.panel_language';
+ const stored = new Map([[key, 'invalid']]);
+ globalThis.localStorage = {getItem:k=>stored.get(k), setItem:(k,v)=>stored.set(k,v)};
+ const profile = {...hass, locale:{language:'en'}, language:'en'};
+ const original = structuredClone(profile);
+ const panel = new Panel();
+ panel.hass = profile;
+ const root = panel.shadowRoot;
+ const choose = language => root.listeners.change({target:{dataset:{language:''}, value:language}});
+ const control = root.innerHTML.match(/<select data-language[^>]*>(.*?)<\/select>/s)?.[1] || '';
+ assert.deepEqual([...control.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)/g)].map(m=>m.slice(1)),
+   [['profile','Profile'],['en','English'],['de','Deutsch']]);
+ assert.match(control, /value="profile" selected/);
+ choose('de');
+ assert.equal(stored.get(key), 'de');
+ assert.match(root.innerHTML, /data-tab="heating_system"[^>]*>Heizkreis 1</);
+ assert.match(root.innerHTML.split('data-tile="internal_heat_pump"')[1].split('</ha-card>')[0], />Wärmepumpe</);
+ assert.match(root.innerHTML, />Verdichter</);
+ const restored = new Panel();
+ restored.hass = profile;
+ assert.match(restored.shadowRoot.innerHTML, /value="de" selected/);
+ assert.match(restored.shadowRoot.innerHTML, /data-tab="heating_system"[^>]*>Heizkreis 1</);
+ panel.route = {path:'/genesis-wp/heating_system'};
+ assert.match(root.innerHTML, /<h2>Heizkreis 1<\/h2>/);
+ const card = new (customElements.get('genesis-wp-device-card'))();
+ card.dataset = {diagram:'internal_heat_pump', entry:hass.entry};
+ root.querySelectorAll = selector => selector === '[data-diagram]' ? [card] : [];
+ panel.route = {path:'/genesis-wp/internal_heat_pump'};
+ const chipLabel = register => card.shadowRoot.innerHTML.split(`data-register="${register}"`)[1]
+   ?.match(/^[^>]*><span class="label">([^<]+)/)?.[1];
+ assert.equal(chipLabel('input_5'), 'Drehzahl');
+ assert.equal(chipLabel('derived_hc2_return'), 'HK2 Rücklauf');
+ assert.deepEqual(profile, original);
+ choose('profile');
+ assert.equal(stored.get(key), 'profile');
+ assert.equal(chipLabel('input_5'), 'Speed');
+ assert.equal(chipLabel('derived_hc2_return'), 'HC2 return');
+ const reset = new Panel();
+ reset.hass = profile;
+ assert.match(reset.shadowRoot.innerHTML, /value="profile" selected/);
+ assert.match(root.innerHTML, /data-tab="heating_system"[^>]*>Circuit 1</);
+ panel.hass = {...profile, locale:{language:'de'}};
+ assert.equal(chipLabel('input_5'), 'Drehzahl');
+ choose('en');
+ assert.equal(chipLabel('input_5'), 'Speed');
+ const messages = [];
+ const debug = console.debug;
+ try {
+   console.debug = (...args) => messages.push(args.join(' '));
+   globalThis.localStorage = {
+     getItem(k) {
+       if (k === key) throw new Error('denied');
+       return k === 'genesis_wp_debug' ? '1' : null;
+     },
+     setItem() { throw new Error('denied'); },
+   };
+   const fallback = new Panel();
+   fallback.hass = profile;
+   assert.match(fallback.shadowRoot.innerHTML, /value="profile" selected/);
+   fallback.shadowRoot.listeners.change({target:{dataset:{language:''}, value:'de'}});
+   assert.match(fallback.shadowRoot.innerHTML, />Heizkreis 1</);
+   assert.ok(messages.some(message => message.includes('Cannot read panel language')));
+   assert.ok(messages.some(message => message.includes('Cannot save panel language')));
+ } finally {
+   console.debug = debug;
+ }
+ delete globalThis.localStorage;
 }
 // DHF-TEST: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-122
 {
