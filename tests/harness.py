@@ -23,6 +23,7 @@ DERIVED_SENSOR_KEYS = (
     "condenser_flow",
     "brine_flow",
     "hc2_return",
+    "hc2_room_set_point",
     "heat_to_rooms",
     "heat_produced_today",
     "heat_to_rooms_today",

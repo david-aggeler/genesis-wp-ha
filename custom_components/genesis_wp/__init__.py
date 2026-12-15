@@ -20,6 +20,9 @@ from genesis_wp.derived import BRINE
 from genesis_wp.derived import CONDENSER
 from genesis_wp.derived import FlowEstimate
 from genesis_wp.derived import FlowEstimator
+from genesis_wp.derived import HC2_CURVE
+from genesis_wp.derived import Hc2RoomSetPointReference
+from genesis_wp.derived import derive_hc2_room_set_point
 from genesis_wp.derived import HC2_BUFFER
 from genesis_wp.derived import HC2_COMPRESSOR
 from genesis_wp.derived import HC2_CONDENSER_PUMP
@@ -58,6 +61,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import ChildDeviceInfo
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -77,7 +81,7 @@ from .const import CORE_SETTINGS
 from .const import DOMAIN
 from .const import FRONTEND_URL
 from .const import PANEL_MODULE
-from .const import HC2_RETURN_DEFAULTS
+from .const import HC2_REFERENCE, HC2_RETURN_DEFAULTS
 from .const import EMULATOR_DYNAMICS_INTERVAL
 from .const import EMULATOR_HOST
 from .const import MODE_EMULATED
@@ -132,7 +136,7 @@ def capability_overrides(options) -> dict[str, str]:
     """The entry's module choices as library overrides; anything this library version rejects is dropped."""
     overrides = {}
     for name, state in options.items():
-        if name == BUFFER_REFERENCE_OFFSET or name in HC2_RETURN_DEFAULTS:
+        if name in (BUFFER_REFERENCE_OFFSET, HC2_REFERENCE) or name in HC2_RETURN_DEFAULTS:
             continue
         if name in CAPABILITY_NAMES and state in (PRESENT, ABSENT):
             overrides[name] = state
@@ -381,6 +385,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry):
     """Discard observations and calibration owned by the removed entry."""
+    ir.async_delete_issue(hass, DOMAIN, f"hc2_room_set_point_{entry.entry_id}")
     if (coordinator := hass.data.get(DOMAIN, {}).get(entry.entry_id)) is not None:
         # A failed unload skipped the coordinator's teardown; stop its daily rollover here.
         coordinator.cancel_buffer_rollover()
@@ -597,6 +602,16 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         # Read the estimators' inputs every update, whether or not their own entities are enabled.
         self.registerAttribute(sorted({r for e in self.flow_estimators.values() for r in flow_registers(e.loop)}))
 
+        self.registerAttribute([key for key in HC2_CURVE if REGISTERS[key][self.kind]])
+        self.hc2_curve = None
+        self.hc2_reference = None
+        if HC2_REFERENCE in entry.options:
+            stored = entry.options[HC2_REFERENCE]
+            try:
+                self.hc2_reference = Hc2RoomSetPointReference(stored["room_set_point"], stored["curve"])
+            except (KeyError, TypeError, ValueError, OverflowError):
+                _LOGGER.warning("Ignoring invalid HC2 room set point reference for entry %s", self.entry_id)
+
         self.hc2_return = NO_RETURN
         self.hc2_estimator = None
         self.circuit_flow = entry.options.get("circuit_flow", HC2_RETURN_DEFAULTS["circuit_flow"])
@@ -730,6 +745,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         self.labels = self.thermia.labels
         self._check_capabilities()
         self._store_seen()
+        self._update_room_set_point(data)
         self._estimate_flows(data)
         unread = self.thermia.unread
         # DHF-REQ: genesis-wp-ha/requirement-29 genesis-wp-ha/ac-174
@@ -812,6 +828,23 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
     def rooms_heat_estimable(self) -> bool:
         """False once heating circuit 2 or its buffer tank is confirmed absent."""
         return self.hc2_estimator is not None and not self.hc2_modules_absent
+
+    # DHF-REQ: genesis-wp-ha/requirement-36
+    def _update_room_set_point(self, data):
+        """Derive once per changed snapshot. The library warns on each out-of-sync call."""
+        curve = {key: data.get(key) for key in HC2_CURVE if key not in self.thermia.unread}
+        if curve == self.hc2_curve:
+            return
+        self.hc2_curve = curve
+        self.room_set_point = derive_hc2_room_set_point(curve, self.hc2_reference)
+        issue_id = f"hc2_room_set_point_{self.entry_id}"
+        if self.hc2_reference is None or self.room_set_point.value is not None:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        elif (self.room_set_point.reason or "").startswith("shift "):
+            ir.async_create_issue(
+                self.hass, DOMAIN, issue_id, is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                translation_key="recalibrate_hc2_room_set_point",
+            )
 
     def _estimate_flows(self, data):
         """Feed each loop's estimator; registers not read this update count as missing, never as 0."""

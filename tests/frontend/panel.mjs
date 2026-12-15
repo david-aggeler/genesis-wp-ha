@@ -17,8 +17,25 @@ const html=()=>p.shadowRoot.innerHTML;
 const styles=()=>html().split('<style>')[1].split('</style>')[0];
 const order=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
 const device=c=>Object.entries(hass.devices).find(([,d])=>d.identifiers.some(([dom,id])=>dom==='genesis_wp'&&id===`${hass.entry}_${c}`));
-const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['input_12','input_18'],additional_heating_circuits:['input_40','input_147'],buffer_tank:['input_41'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
+const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['holding_5','input_12','input_18'],additional_heating_circuits:['derived_hc2_room_set_point','input_40','input_147'],buffer_tank:['input_41'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
+// DHF-TEST: genesis-wp-ha/requirement-36 genesis-wp-ha/ac-211
+for (const [circuit,reg] of [['heating_system','holding_5'],['additional_heating_circuits','derived_hc2_room_set_point']]) {
+ const id=entity(reg);
+ assert.ok(id,reg);
+ for (const state of ['21.5','unknown']) {
+  const panel=new Panel();
+  panel.hass={...hass,language:'en',states:{...hass.states,[id]:{...hass.states[id],state}}};
+  const tile=panel.shadowRoot.innerHTML.split(`data-tile="${circuit}"`)[1].split('</ha-card>')[0];
+  panel.route={path:'/genesis-wp/'+circuit};
+  for (const section of [tile,panel.shadowRoot.innerHTML.split('>Measurements<')[0]]) {
+   const reading=section.split(`data-entity="${id}"`)[1]?.split('</div>')[0];
+   assert.ok(reading,reg);
+   if (reg.startsWith('derived')) assert.match(reading,/estimated.*±1 K/i);
+   assert.match(reading,state==='unknown'?/unavailable/i:/21\.5/);
+  }
+ }
+}
 // DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-207
 {
  const moved=['holding_26','holding_27','holding_61','input_131'];

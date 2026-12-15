@@ -4,6 +4,7 @@ import math
 
 import voluptuous as vol
 from genesis_wp import ThermiaException
+from genesis_wp.derived import hc2_room_set_point_reference
 from genesis_wp.capabilities import ABSENT
 from genesis_wp.capabilities import CAPABILITY_NAMES
 from genesis_wp.capabilities import CAPABILITY_RULES
@@ -41,7 +42,7 @@ from .const import DEFAULT_MODEL
 from .const import DEFAULT_PORT
 from .const import DEFAULT_UNIT
 from .const import DOMAIN
-from .const import HC2_RETURN_DEFAULTS
+from .const import HC2_REFERENCE, HC2_RETURN_DEFAULTS, HC2_ROOM_SET_POINT
 from .const import HEATPUMP_SENSOR
 from .const import MODE_EMULATED
 from .const import MODULE_AUTOMATIC
@@ -354,7 +355,7 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
 
     def __init__(self):
         """Initialize; the first page's choices wait for the optional detected-absent page."""
-        self._options: dict[str, str | float | None] = {}
+        self._options: dict[str, object] = {}
         self._page_names: list[str] = []
 
     def _states(self) -> tuple[dict[str, str], frozenset[str]]:
@@ -380,6 +381,24 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
             offset = user_input.get(BUFFER_REFERENCE_OFFSET)
             if offset is not None and (not 0 <= offset <= 10 or offset * 2 % 1):
                 errors[BUFFER_REFERENCE_OFFSET] = "invalid_buffer_reference_offset"
+            # DHF-REQ: genesis-wp-ha/requirement-36
+            displayed = user_input.get(HC2_ROOM_SET_POINT)
+            if displayed is None:
+                if HC2_REFERENCE in self.config_entry.options:
+                    constants[HC2_REFERENCE] = self.config_entry.options[HC2_REFERENCE]
+            elif not math.isfinite(displayed) or displayed % 0.5:
+                errors[HC2_ROOM_SET_POINT] = "invalid_room_set_point"
+            else:
+                coordinator = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+                curve = coordinator.hc2_curve if coordinator and coordinator.last_update_success else None
+                try:
+                    reference = hc2_room_set_point_reference(curve or {}, displayed)
+                except ValueError:
+                    errors[HC2_ROOM_SET_POINT] = "missing_curve"
+                else:
+                    constants[HC2_REFERENCE] = {
+                        "room_set_point": reference.room_set_point, "curve": list(reference.curve),
+                    }
             if not errors:
                 constants[BUFFER_REFERENCE_OFFSET] = offset
                 self._options = module_choices(user_input, self._page_names)
@@ -405,6 +424,10 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
             "suggested_value": options.get(BUFFER_REFERENCE_OFFSET, DEFAULT_BUFFER_REFERENCE_OFFSET),
         })] = NumberSelector(NumberSelectorConfig(
             min=0, max=10, step=0.5, mode=NumberSelectorMode.BOX, unit_of_measurement="K",
+        ))
+        # Leave blank so changing another option never silently recalibrates.
+        fields[vol.Optional(HC2_ROOM_SET_POINT)] = NumberSelector(NumberSelectorConfig(
+            step=0.5, mode=NumberSelectorMode.BOX, unit_of_measurement="°C",
         ))
         schema = schema.extend(fields)
         return self.async_show_form(
