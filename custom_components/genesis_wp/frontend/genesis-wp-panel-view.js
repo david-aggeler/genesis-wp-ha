@@ -11,8 +11,10 @@ import { GenesisWpHeatingCurveCard } from './genesis-wp-heating-curve-card.js';
 const SECTIONS=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
 const ICONS={internal_heat_pump:'heat-pump',heating_system:'radiator',additional_heating_circuits:'radiator',external_heater:'water-boiler',buffer_tank:'storage-tank',hot_water:'water-boiler',cooling:'snowflake',pool:'pool',ksm:'shield-check',electric_meter_and_energy:'meter-electric',controller:'chip'};
 // Key readings per section, as [register, tone]. Tone picks a theme state color.
+// DHF-REQ: genesis-wp-ha/requirement-36
 const KEYS={internal_heat_pump:[['input_54'],['input_9','heat'],['input_10','cool'],['input_11','cool']],
- heating_system:[['input_12','heat'],['input_18']],additional_heating_circuits:[['input_40','heat'],['input_147']],
+ heating_system:[['holding_5','','room_set_point'],['input_12','heat'],['input_18']],
+ additional_heating_circuits:[['derived_hc2_room_set_point','','estimated_room'],['input_40','heat'],['input_147']],
  buffer_tank:[['input_41','heat']],hot_water:[['input_15','heat'],['input_17']],cooling:[['input_106','cool']],
  pool:[['input_119','heat'],['input_120']],controller:[['input_13','cool'],['input_157'],['input_158']]};
 // DHF-REQ: genesis-wp-ha/requirement-25
@@ -37,12 +39,14 @@ const FLOW_SPEED_STORAGE = 'genesis_wp_flow_speed';
 const TEXT={
  en:{title:'Heat pump',overview:'Overview',energy_flow:'Energy flow',ground:'Ground loop',heat_pump:'Heat pump',buffer_tank:'Buffer tank',house:'House',
   supply_hc1:'Circuit 1 supply',supply_hc2:'Circuit 2 supply',heating_curve:'Heating curve',
+  room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
   compressor:'Compressor',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
   alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_alarms:'No alarms',values:'{n} values',entry:'Plant',
   section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',buffer_tank:'Buffer tank',
    hot_water:'Hot water',cooling:'Cooling',pool:'Pool',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
  de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
   supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve',
+  room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
   compressor:'Verdichter',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
   alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',no_alarms:'Keine Alarme',values:'{n} Werte',entry:'Anlage',
   section:{internal_heat_pump:'W\u00e4rmepumpe',heating_system:'Heizkreis 1',additional_heating_circuits:'Heizkreis 2',external_heater:'Externer Zusatzheizer',buffer_tank:'Pufferspeicher',
@@ -159,7 +163,9 @@ export class GenesisWpPanel extends HTMLElement {
   return {entries,entry,sections,entities};
  }
  _name(e){const d=this._hass.devices[e.deviceId];return shortLabel(this._hass,e.register,e.state.attributes.friendly_name||e.id,d?.name_by_user||d?.name);}
- _value(e){const s=e.state;if(['unavailable','unknown'].includes(s.state))return this._hass.localize?.(`state.default.${s.state}`)||s.state;
+ _value(e){const s=e.state;
+  if(['holding_5','derived_hc2_room_set_point'].includes(e.register)&&['unknown','unavailable'].includes(s.state))return this._t('unavailable');
+  if(['unavailable','unknown'].includes(s.state))return this._hass.localize?.(`state.default.${s.state}`)||s.state;
   return this._hass.formatEntityState?.(s)??[s.state,s.attributes.unit_of_measurement].filter(Boolean).join(' ');}
  _row(e,tone='',key=false,label){return `<div class="reading${key?' key':''}${tone?' '+tone:''}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span class="label" title="${esc(e.state.attributes.friendly_name||e.id)}">${esc(label?this._t(label):this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`;}
  _keys(list,entities,key=false){return list.flatMap(([r,tone,label])=>{const e=entities.find(e=>e.register===r);return e?[this._row(e,tone,key,label)]:[];}).join('');}

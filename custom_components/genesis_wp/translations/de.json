@@ -2,12 +2,15 @@
   "title": "Genesis WP",
   "options": {
     "error": {
-      "invalid_buffer_reference_offset": "Gib einen Wert von 0 bis 10 K in Schritten von 0,5 K ein."
+      "invalid_buffer_reference_offset": "Gib einen Wert von 0 bis 10 K in Schritten von 0,5 K ein.",
+      "invalid_room_set_point": "Einen Wert in Schritten von 0,5 °C eingeben.",
+      "missing_curve": "Die Heizkurve für Heizkreis 2 ist unvollständig. Nach der nächsten Aktualisierung erneut versuchen."
     },
     "step": {
       "init": {
         "data": {
-          "buffer_reference_offset": "Puffer-Referenzoffset"
+          "buffer_reference_offset": "Puffer-Referenzoffset",
+          "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]"
         }
       }
     }
@@ -92,7 +95,16 @@
       },
       "derived_last_run_length": {
         "name": "Letzte Laufdauer"
+      },
+      "derived_hc2_room_set_point": {
+        "name": "Geschätzte Raumsolltemperatur"
       }
+    }
+  },
+  "issues": {
+    "recalibrate_hc2_room_set_point": {
+      "title": "Raumsolltemperatur für Heizkreis 2 neu kalibrieren",
+      "description": "Die Heizkurve stimmt nicht mehr mit der Kalibrierung überein. In den Integrationsoptionen die am Display angezeigte Raumsolltemperatur für Heizkreis 2 eingeben und speichern."
     }
   }
 }

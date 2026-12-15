@@ -98,7 +98,9 @@
   "options": {
     "error": {
       "nonfinite_number": "Enter a finite number.",
-      "invalid_buffer_reference_offset": "Enter a value from 0 to 10 K in increments of 0.5 K."
+      "invalid_buffer_reference_offset": "Enter a value from 0 to 10 K in increments of 0.5 K.",
+      "invalid_room_set_point": "Enter a value in steps of 0.5 °C.",
+      "missing_curve": "The Circuit 2 heating curve is incomplete. Try again after the next update."
     },
     "step": {
       "init": {
@@ -121,7 +123,8 @@
           "buffer_volume": "Buffer volume",
           "buffer_reference_offset": "Buffer reference offset",
           "circuit_flow": "Heating circuit 2 flow",
-          "show_absent": "Show modules detected as not installed"
+          "show_absent": "Show modules detected as not installed",
+          "hc2_room_set_point": "HC2 room set point as shown on the display [°C]"
         }
       },
       "absent_modules": {
@@ -220,6 +223,9 @@
       },
       "derived_last_run_length": {
         "name": "Last run length"
+      },
+      "derived_hc2_room_set_point": {
+        "name": "Estimated room set point"
       }
     }
   },
@@ -256,6 +262,12 @@
     },
     "controller": {
       "name": "Controller"
+    }
+  },
+  "issues": {
+    "recalibrate_hc2_room_set_point": {
+      "title": "Recalibrate HC2 room set point",
+      "description": "The heating curve no longer matches the calibration. Open the integration options, enter the Circuit 2 room set point shown on the controller display, and save."
     }
   }
 }

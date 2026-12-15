@@ -3,6 +3,7 @@ import re
 from functools import lru_cache
 from numbers import Number
 
+from genesis_wp.derived import HC2_SUPPLY
 from genesis_wp.const import ATTR_INPUT_COMFORT_MODE, KEY_ENUM
 from genesis_wp.const import KEY_KIND
 from genesis_wp.const import KEY_UNIT
@@ -78,6 +79,7 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
     sensors = [
         ThermiaHeatpumpSensor(coordinator, HEATPUMP_SENSOR),
         DisabledEntitiesSensor(coordinator),
+        HC2RoomSetPointSensor(coordinator),
     ]
     for register, spec in REGISTERS.items():
         if not spec[coordinator.kind] or register in coordinator.excluded or register in REGISTER_EXCLUSIONS:
@@ -426,6 +428,39 @@ class FlowSensor(SensorEntity):
         """Follow coordinator updates."""
         await super().async_added_to_hass()
         self.async_on_remove(self.coordinator.async_add_listener(self.async_write_ha_state))
+
+
+# DHF-REQ: genesis-wp-ha/requirement-36
+class HC2RoomSetPointSensor(CoordinatorEntity, SensorEntity):
+    """The calibrated estimate stays unknown until the library has a value."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "derived_hc2_room_set_point"
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_suggested_display_precision = 1
+    _unrecorded_attributes = frozenset({"register"})
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry_id}_{self._attr_translation_key}"
+        self._attr_device_info = coordinator.device_info_for(HC2_SUPPLY)
+
+    @property
+    def native_value(self):
+        return self.coordinator.room_set_point.value
+
+    @property
+    def extra_state_attributes(self):
+        estimate = self.coordinator.room_set_point
+        return {
+            "register": self._attr_translation_key,
+            "low": estimate.low,
+            "high": estimate.high,
+            "resolution": estimate.resolution,
+            "reason": estimate.reason,
+        }
+
 
 # DHF-REQ: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-118
 class HC2ReturnSensor(CoordinatorEntity, SensorEntity):

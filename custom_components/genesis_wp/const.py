@@ -27,6 +27,8 @@ CONF_CAPABILITIES = "capabilities"  # emulated: modules switched against the pro
 CONF_CAPABILITIES_SEEN = "capabilities_seen"  # modules the library has seen running, kept across reloads
 BUFFER_REFERENCE_OFFSET = "buffer_reference_offset"
 DEFAULT_BUFFER_REFERENCE_OFFSET = 2.0
+HC2_ROOM_SET_POINT = "hc2_room_set_point"
+HC2_REFERENCE = "hc2_room_set_point_reference"
 HC2_RETURN_DEFAULTS = {"buffer_volume": 300, "circuit_flow": 18.33}
 MODE_EMULATED = "emulated"
 
