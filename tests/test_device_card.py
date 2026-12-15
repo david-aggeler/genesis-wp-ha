@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from urllib.parse import urljoin
 
+from genesis_wp import register_group
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -33,6 +34,7 @@ async def test_device_card_delivery(hass, hass_client, start_emulator):
 
 
 # DHF-TEST: genesis-wp-ha/requirement-18 genesis-wp-ha/ac-67
+# DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-207
 async def test_register_anchors_and_render(hass, start_emulator):
     entry = await setup_entry(hass, await start_emulator(
         PROFILE_615, capabilities={name: True for name in (
@@ -48,6 +50,8 @@ async def test_register_anchors_and_render(hass, start_emulator):
     await hass.async_block_till_done()
     entities = register_entities(hass, entry)
     assert entities
+    for name, entity in entities.items():
+        assert hass.states.get(entity.entity_id).attributes["group"] == register_group(name), name
     # Derived sensors carry a frontend anchor like the register entities.
     for e in er.async_entries_for_config_entry(registry, entry.entry_id):
         if e.unique_id.startswith(f"{entry.entry_id}_derived_"):

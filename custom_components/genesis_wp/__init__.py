@@ -9,6 +9,7 @@ from genesis_wp import ThermiaException
 from genesis_wp import ThermiaGenesis
 from genesis_wp import const as genesis_const
 from genesis_wp import register_category
+from genesis_wp import register_group
 from genesis_wp import register_role
 from genesis_wp.capabilities import ABSENT
 from genesis_wp.capabilities import CAPABILITY_NAMES
@@ -973,7 +974,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
 
     # DHF-REQ: genesis-wp-ha/requirement-15
     def device_info_for(self, register) -> ChildDeviceInfo:
-        """Group external heater registers separately from their library categories."""
+        """Apply child device placement exceptions without changing library categories."""
         if register == genesis_const.ATTR_COIL_ENABLE_ADDITIONAL_HEATER_ONLY:
             # This mode also applies to the internal heater, so it survives module removal.
             category = "external_heater" if self.external_heater_registers else "controller"
@@ -981,6 +982,8 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
             category = "external_heater"
         else:
             category = register_category(register)
+            if category == "heating_system" and register_group(register) in {"compressor", "system"}:
+                category = "controller"
         return ChildDeviceInfo(
             identifiers={(DOMAIN, f"{self.entry_id}_{category}")},
             parent_device_id=self.device_id,
