@@ -260,7 +260,8 @@ export class GenesisWpPanel extends HTMLElement {
   const options = Object.entries(LANGUAGES).map(([value, label]) =>
    `<option value="${value}"${value === this._language ? ' selected' : ''}>${label}</option>`).join('');
   const languages = `<select data-language aria-label="${esc(this._t('language'))}">${options}</select>`;
-  const toolbar=`<div class="toolbar"><ha-menu-button></ha-menu-button><div class="name">${esc(this._t('title'))}</div>${select}${languages}</div>`;
+  // Keep language first so positional patching never reuses a plant's live selection.
+  const toolbar=`<div class="toolbar"><ha-menu-button></ha-menu-button><div class="name">${esc(this._t('title'))}</div>${languages}${select}</div>`;
   const tabs=`<nav class="tabs" role="tablist"><button role="tab" data-tab="" aria-selected="${!selected}">${esc(this._t('overview'))}</button>${sections.map(s=>{const n=badge(s);return `<button role="tab" data-tab="${s.category}" aria-selected="${selected?.category===s.category}">${esc(this._sectionName(s))}${n?` <span class="badge">${n}</span>`:''}</button>`;}).join('')}</nav>`;
   const body=selected?this._detail(selected,entities,entry):this._overview(sections,entities);
   const result=patch(this.shadowRoot,`<style>${CSS}</style>${toolbar}${tabs}<main${selected&&DIAGRAMS.includes(selected.category)?' class="wide"':''}>${body}</main>`);

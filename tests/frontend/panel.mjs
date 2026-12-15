@@ -272,6 +272,45 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   assert.equal(live.childNodes[1].nodeName,'SPAN'); assert.equal(live.childNodes[2].nodeName,'P');
   assert.equal(morph(live,{childNodes:[el('DIV',{'data-entity':'sensor.a',class:'x'},[text('2 C')])]}),2,'surplus nodes removed');
   assert.equal(live.childNodes.length,1); assert.equal(live.childNodes[0],target);
+
+  // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
+  // Reconcile the rendered toolbar selects. After manual selection the live
+  // index survives changes to the selected attributes on reused options.
+  const panel = new Panel();
+  const profile = {...hass, locale:{language:'de'}};
+  panel.hass = {...profile, devices:{...hass.devices,
+    other_dev:{identifiers:[['genesis_wp','other_controller']], name:'Controller'}}};
+  const root = panel.shadowRoot;
+  function toolbar() {
+    return parent([...root.innerHTML.matchAll(/<select data-(entry|language)[^>]*>(.*?)<\/select>/gs)]
+      .map(([,role,body]) => {
+        const options = [...body.matchAll(/<option value="([^"]+)"( selected)?>/g)]
+          .map(([,value,selected]) => el('OPTION', selected ? {value,selected:''} : {value}));
+        return Object.assign(el('SELECT',{[role]:''}), parent(options), {
+          selectedIndex:options.findIndex(o=>o.hasAttribute('selected')),
+          value(){return this.childNodes[this.selectedIndex]?.attrs.value;},
+        });
+      }));
+  }
+  const controls = toolbar();
+  const control = role => controls.childNodes.find(n=>n.hasAttribute(role));
+  function choose(role,value) {
+    const select = control(role);
+    assert.notEqual(select.value(),value);
+    select.selectedIndex = select.childNodes.findIndex(o=>o.attrs.value===value);
+    root.listeners.change({target:{dataset:select.attrs,value:select.value()}});
+    morph(controls,toolbar());
+  }
+  choose('language','en');
+  choose('entry','other');
+  choose('entry',hass.entry);
+  panel.hass = profile;
+  morph(controls,toolbar());
+  assert.equal(control('entry'),undefined);
+  assert.equal(control('language').value(),'en');
+  assert.match(root.innerHTML,/>Circuit 1</);
+  choose('language','profile');
+  assert.match(root.innerHTML,/>Heizkreis 1</);
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-88
 {
