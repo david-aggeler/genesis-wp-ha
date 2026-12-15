@@ -140,6 +140,33 @@ async def test_sub_devices_show_their_translated_name(hass, start_emulator):
         assert device.name == names[category]["name"], category
 
 
+# DHF-TEST: genesis-wp-ha/requirement-12 genesis-wp-ha/ac-213
+@pytest.mark.parametrize("profile", PROFILES)
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_external_heater_enable_coil(hass, start_emulator, profile, enabled):
+    emu = await start_emulator(profile, capabilities={"external_heater": enabled})
+    entry = await setup_entry(hass, emu)
+    gated = gates("external_heater")
+    assert gated
+    entities = register_entities(hass, entry)
+    assert c.ATTR_INPUT_INTERNAL_ADDITIONAL_HEATER_CURRENT_STEP in entities
+    assert c.ATTR_HOLDING_ENABLED_IMMERSION_HEATER in entities
+    if not enabled:
+        assert gated.isdisjoint(entities)
+        assert "external_heater" not in sub_devices(hass, entry)
+
+        options = hass.config_entries.options
+        result = await options.async_init(entry.entry_id)
+        result = await options.async_configure(result["flow_id"], {"show_absent": True})
+        assert result["step_id"] == "absent_modules"
+        await options.async_configure(result["flow_id"], {"external_heater": "installed"})
+        await hass.async_block_till_done()
+        assert entry.options["external_heater"] == "present"
+
+    assert gated <= register_entities(hass, entry).keys()
+    assert "external_heater" in sub_devices(hass, entry)
+
+
 # DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-206
 @pytest.mark.parametrize("profile", PROFILES)
 @pytest.mark.parametrize("state", ["present", "absent"])

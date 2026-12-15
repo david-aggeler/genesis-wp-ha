@@ -59,10 +59,12 @@ MODULE_CHOICES = {state: choice for choice, state in MODULE_STATES.items()}
 SHOW_ABSENT = "show_absent"
 
 
+# DHF-REQ: genesis-wp-ha/requirement-12
 def model_capabilities(kind) -> list[str]:
     """Capabilities that gate registers on model ``kind``: the modules the options step offers.
 
     Built-in modules cannot be missing and combined ones follow their members, so neither is offered.
+    RULE_ENABLE_COIL modules remain selectable so an owner can override an off coil.
     """
     return [
         rule.name

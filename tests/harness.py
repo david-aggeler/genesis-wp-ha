@@ -43,7 +43,7 @@ DERIVED_SENSOR_KEYS = (
 
 # Capabilities the library detects as absent on the 6.1.5 capture, the owner's plant (requirement-12).
 # Hot gas recovery reads input 45 = not fitted since genesis-wp 41d57be (change_request-52).
-ABSENT_615 = ("hot_water", "pool", "active_cooling", "room_sensor", "electric_meter", "hot_gas_recovery")
+ABSENT_615 = ("hot_water", "pool", "active_cooling", "room_sensor", "electric_meter", "hot_gas_recovery", "external_heater")
 _RULES = {rule.name: rule for rule in CAPABILITY_RULES}
 
 

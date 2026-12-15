@@ -38,7 +38,7 @@ async def test_device_card_delivery(hass, hass_client, start_emulator):
 async def test_register_anchors_and_render(hass, start_emulator):
     entry = await setup_entry(hass, await start_emulator(
         PROFILE_615, capabilities={name: True for name in (
-            "hot_water", "pool", "active_cooling", "passive_cooling", "electric_meter"
+            "hot_water", "pool", "active_cooling", "passive_cooling", "electric_meter", "external_heater"
         )},
     ))
     assert {"hot_water", "cooling", "pool", "ksm", "electric_meter_and_energy", "controller"} <= set(sub_devices(hass, entry))
