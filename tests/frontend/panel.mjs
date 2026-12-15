@@ -19,6 +19,27 @@ const order=['internal_heat_pump','heating_system','additional_heating_circuits'
 const device=c=>Object.entries(hass.devices).find(([,d])=>d.identifiers.some(([dom,id])=>dom==='genesis_wp'&&id===`${hass.entry}_${c}`));
 const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['holding_5','input_12','input_18'],additional_heating_circuits:['derived_hc2_room_set_point','input_40','input_147'],buffer_tank:['input_41'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
+// DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
+{
+ const moved=['coil_22','dinput_211','dinput_220','input_19','input_20','input_21',
+  'input_22','input_23','input_24','input_25','input_26','input_30','input_140','holding_16'];
+ const expected=moved.map(entity).filter(Boolean).sort();
+ assert.ok(expected.includes(entity('holding_16')));
+ const rows=body=>[...body.matchAll(/data-entity="([^"]+)"/g)].map(m=>m[1]);
+ for(const [language,title] of [['en','Heating system'],['de','Heizungsanlage']]) {
+  const panel=new Panel();
+  panel.hass={...hass,language};
+  panel.route={path:'/genesis-wp/heating_system'};
+  const parameters=rows(panel.shadowRoot.innerHTML.split('<div class="groups">')[1]);
+  for(const reg of ['input_12','input_18','holding_3','holding_4','coil_9'])
+   assert.ok(parameters.includes(entity(reg)),reg);
+  for(const id of parameters) assert.equal(hass.states[id].attributes.group,'heating_circuit_1',id);
+  panel.route={path:'/genesis-wp/controller'};
+  const section=panel.shadowRoot.innerHTML.split('>'+title+'<')[1]?.split(/<h[23]|<details|<\/ha-card>/)[0];
+  assert.ok(section,title);
+  assert.deepEqual(rows(section).sort(),expected);
+ }
+}
 // DHF-TEST: genesis-wp-ha/requirement-36 genesis-wp-ha/ac-211
 for (const [circuit,reg] of [['heating_system','holding_5'],['additional_heating_circuits','derived_hc2_room_set_point']]) {
  const id=entity(reg);
@@ -209,7 +230,8 @@ for(const c of order.filter(device)) {
  for(const [id,e] of Object.entries(hass.entities).filter(([,e])=>e.device_id===did&&!e.disabled_by)) {
   const s=hass.states[id]; if(!s) continue;
   const count=body.split(`data-entity="${id}"`).length-1;
-  if(id.startsWith('binary_sensor.')&&s.attributes.device_class==='problem'&&s.state==='off') assert.equal(count,0);
+  if(s.attributes.group==='heating_system') assert.equal(count,0,id);
+  else if(id.startsWith('binary_sensor.')&&s.attributes.device_class==='problem'&&s.state==='off') assert.equal(count,0);
   else if(s.attributes.register==='derived_buffer_judgement') assert.equal(count,0);
   else if(c===pump&&chips.has(id)&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
    assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
@@ -423,6 +445,12 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
     const config=p._curveConfig(data);
     assert.equal(config.entity,data.curve);
     for(const k of Object.keys(want)) assert.equal(config[k],entity(want[k]),c+': config '+k);
+    // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
+    const chart=new (customElements.get('genesis-wp-heating-curve-card'))();
+    chart.setConfig(config);
+    chart.hass=hass;
+    assert.match(chart.shadowRoot.innerHTML,/<line class="stop"/,c);
+    assert.equal(chart.shadowRoot.innerHTML.match(/<circle class="dot"/g)?.length,7,c);
     // ac-101: parameters after the curve, no curve-point rows.
     const body=html();
     assert.ok(body.indexOf('<genesis-wp-heating-curve-card')<body.indexOf('>Measurements<'),c);
