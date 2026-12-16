@@ -543,7 +543,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  diagram.dataset = {diagram:'internal_heat_pump',entry:hass.entry};
  const states = structuredClone(hass.states);
  const entities = structuredClone(hass.entities);
- for (const [register, state] of [['input_1', 'Heat'], ['derived_condenser_flow', '20']]) {
+ for (const [register, state] of [['input_1', 'heat'], ['derived_condenser_flow', '20']]) {
    const id = entity(register);
    states[id].state = state;
    entities[id].disabled_by = null;
@@ -604,4 +604,20 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  assert.match(early.shadowRoot.innerHTML, /data-section="internal_heat_pump"/);
 }
 
+
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
+{
+ const states = structuredClone(hass.states);
+ states[entity('input_1')].state = 'hot_water';
+ states[entity('input_413')].state = 'no_test_recorded';
+ const panel = new Panel();
+ panel.hass = {...hass, states, language:'de', formatEntityState:s =>
+   ({hot_water:'Warmwasser', no_test_recorded:'Kein Test erfasst'})[s.state] ?? s.state};
+ for (const [route, label] of [['controller','Warmwasser'], ['ksm','Kein Test erfasst']]) {
+   panel.route = {path:'/genesis-wp/'+route};
+   const output = panel.shadowRoot.innerHTML;
+   assert.ok(output.includes('>'+label+'<'), route);
+   assert.doesNotMatch(output, />(Hot water|Passive cooling|hot_water|no_test_recorded)</);
+ }
+}
 console.log("HARNESS-COMPLETE");

@@ -98,6 +98,183 @@
       },
       "derived_hc2_room_set_point": {
         "name": "Geschätzte Raumsolltemperatur"
+      },
+      "input_first_prioritised_demand": {
+        "name": "Erste priorisierte Anforderung",
+        "state": {
+          "manual_operation": "Handbetrieb",
+          "defrost": "Abtauen",
+          "hot_water": "Warmwasser",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "pool": "Schwimmbad",
+          "anti_legionella": "Legionellenschutz",
+          "passive_cooling": "Passive Kühlung",
+          "standby": "Bereitschaft",
+          "no_demand": "Keine Anforderung",
+          "off": "Aus"
+        }
+      },
+      "input_second_prioritised_demand": {
+        "name": "Zweite priorisierte Anforderung",
+        "state": {
+          "manual_operation": "Handbetrieb",
+          "defrost": "Abtauen",
+          "hot_water": "Warmwasser",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "pool": "Schwimmbad",
+          "anti_legionella": "Legionellenschutz",
+          "passive_cooling": "Passive Kühlung",
+          "standby": "Bereitschaft",
+          "no_demand": "Keine Anforderung",
+          "off": "Aus"
+        }
+      },
+      "input_third_prioritised_demand": {
+        "name": "Dritte priorisierte Anforderung",
+        "state": {
+          "manual_operation": "Handbetrieb",
+          "defrost": "Abtauen",
+          "hot_water": "Warmwasser",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "pool": "Schwimmbad",
+          "anti_legionella": "Legionellenschutz",
+          "passive_cooling": "Passive Kühlung",
+          "standby": "Bereitschaft",
+          "no_demand": "Keine Anforderung",
+          "off": "Aus"
+        }
+      },
+      "input_queued_demand_first_priority": {
+        "name": "Wartende Anforderung mit Priorität 1",
+        "state": {
+          "manual_operation": "Handbetrieb",
+          "defrost": "Abtauen",
+          "hot_water": "Warmwasser",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "pool": "Schwimmbad",
+          "anti_legionella": "Legionellenschutz",
+          "passive_cooling": "Passive Kühlung",
+          "standby": "Bereitschaft",
+          "no_demand": "Keine Anforderung",
+          "off": "Aus"
+        }
+      },
+      "input_queued_demand_second_priority": {
+        "name": "Wartende Anforderung mit Priorität 2",
+        "state": {
+          "manual_operation": "Handbetrieb",
+          "defrost": "Abtauen",
+          "hot_water": "Warmwasser",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "pool": "Schwimmbad",
+          "anti_legionella": "Legionellenschutz",
+          "passive_cooling": "Passive Kühlung",
+          "standby": "Bereitschaft",
+          "no_demand": "Keine Anforderung",
+          "off": "Aus"
+        }
+      },
+      "input_queued_demand_third_priority": {
+        "name": "Wartende Anforderung mit Priorität 3",
+        "state": {
+          "manual_operation": "Handbetrieb",
+          "defrost": "Abtauen",
+          "hot_water": "Warmwasser",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "pool": "Schwimmbad",
+          "anti_legionella": "Legionellenschutz",
+          "passive_cooling": "Passive Kühlung",
+          "standby": "Bereitschaft",
+          "no_demand": "Keine Anforderung",
+          "off": "Aus"
+        }
+      },
+      "input_queued_demand_fourth_priority": {
+        "name": "Wartende Anforderung mit Priorität 4",
+        "state": {
+          "manual_operation": "Handbetrieb",
+          "defrost": "Abtauen",
+          "hot_water": "Warmwasser",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "pool": "Schwimmbad",
+          "anti_legionella": "Legionellenschutz",
+          "passive_cooling": "Passive Kühlung",
+          "standby": "Bereitschaft",
+          "no_demand": "Keine Anforderung",
+          "off": "Aus"
+        }
+      },
+      "input_queued_demand_fifth_priority": {
+        "name": "Wartende Anforderung mit Priorität 5",
+        "state": {
+          "manual_operation": "Handbetrieb",
+          "defrost": "Abtauen",
+          "hot_water": "Warmwasser",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "pool": "Schwimmbad",
+          "anti_legionella": "Legionellenschutz",
+          "passive_cooling": "Passive Kühlung",
+          "standby": "Bereitschaft",
+          "no_demand": "Keine Anforderung",
+          "off": "Aus"
+        }
+      },
+      "holding_operational_mode": {
+        "name": "Betriebsart",
+        "state": {
+          "off": "Aus",
+          "standby": "Bereitschaft",
+          "on_auto": "Ein (Automatik)"
+        }
+      },
+      "input_ksm_fan_test_status": {
+        "name": "KSM-Lüftertest",
+        "state": {
+          "no_test_recorded": "Kein Test erfasst",
+          "not_initialized": "Nicht initialisiert",
+          "running": "Läuft",
+          "passed": "Bestanden",
+          "failed": "Fehlgeschlagen"
+        }
+      },
+      "holding_outdoor_temperature_source": {
+        "name": "Quelle der Außentemperatur",
+        "state": {
+          "sensor": "Sensor",
+          "bms": "Gebäudeleittechnik"
+        }
+      },
+      "holding_power_consumption_control": {
+        "name": "Leistungssteuerung",
+        "state": {
+          "normal": "Normal",
+          "load_up": "Erhöhte Last",
+          "utility_block": "EVU-Sperre",
+          "maximum": "Maximum"
+        }
+      },
+      "holding_selected_mode_mixing_valve_1": {
+        "name": "Betriebsart Mischventil 1",
+        "state": {
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "auto": "Automatik"
+        }
+      },
+      "holding_enabled_immersion_heater": {
+        "name": "Heizstab",
+        "state": {
+          "disabled": "Deaktiviert",
+          "internal": "Intern"
+        }
       }
     }
   },

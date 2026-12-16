@@ -226,6 +226,183 @@
       },
       "derived_hc2_room_set_point": {
         "name": "Estimated room set point"
+      },
+      "input_first_prioritised_demand": {
+        "name": "First prioritized demand",
+        "state": {
+          "manual_operation": "Manual operation",
+          "defrost": "Defrost",
+          "hot_water": "Hot water",
+          "heat": "Heat",
+          "cool": "Cool",
+          "pool": "Pool",
+          "anti_legionella": "Legionella protection",
+          "passive_cooling": "Passive cooling",
+          "standby": "Standby",
+          "no_demand": "No demand",
+          "off": "Off"
+        }
+      },
+      "input_second_prioritised_demand": {
+        "name": "Second prioritized demand",
+        "state": {
+          "manual_operation": "Manual operation",
+          "defrost": "Defrost",
+          "hot_water": "Hot water",
+          "heat": "Heat",
+          "cool": "Cool",
+          "pool": "Pool",
+          "anti_legionella": "Legionella protection",
+          "passive_cooling": "Passive cooling",
+          "standby": "Standby",
+          "no_demand": "No demand",
+          "off": "Off"
+        }
+      },
+      "input_third_prioritised_demand": {
+        "name": "Third prioritized demand",
+        "state": {
+          "manual_operation": "Manual operation",
+          "defrost": "Defrost",
+          "hot_water": "Hot water",
+          "heat": "Heat",
+          "cool": "Cool",
+          "pool": "Pool",
+          "anti_legionella": "Legionella protection",
+          "passive_cooling": "Passive cooling",
+          "standby": "Standby",
+          "no_demand": "No demand",
+          "off": "Off"
+        }
+      },
+      "input_queued_demand_first_priority": {
+        "name": "Queued demand priority 1",
+        "state": {
+          "manual_operation": "Manual operation",
+          "defrost": "Defrost",
+          "hot_water": "Hot water",
+          "heat": "Heat",
+          "cool": "Cool",
+          "pool": "Pool",
+          "anti_legionella": "Legionella protection",
+          "passive_cooling": "Passive cooling",
+          "standby": "Standby",
+          "no_demand": "No demand",
+          "off": "Off"
+        }
+      },
+      "input_queued_demand_second_priority": {
+        "name": "Queued demand priority 2",
+        "state": {
+          "manual_operation": "Manual operation",
+          "defrost": "Defrost",
+          "hot_water": "Hot water",
+          "heat": "Heat",
+          "cool": "Cool",
+          "pool": "Pool",
+          "anti_legionella": "Legionella protection",
+          "passive_cooling": "Passive cooling",
+          "standby": "Standby",
+          "no_demand": "No demand",
+          "off": "Off"
+        }
+      },
+      "input_queued_demand_third_priority": {
+        "name": "Queued demand priority 3",
+        "state": {
+          "manual_operation": "Manual operation",
+          "defrost": "Defrost",
+          "hot_water": "Hot water",
+          "heat": "Heat",
+          "cool": "Cool",
+          "pool": "Pool",
+          "anti_legionella": "Legionella protection",
+          "passive_cooling": "Passive cooling",
+          "standby": "Standby",
+          "no_demand": "No demand",
+          "off": "Off"
+        }
+      },
+      "input_queued_demand_fourth_priority": {
+        "name": "Queued demand priority 4",
+        "state": {
+          "manual_operation": "Manual operation",
+          "defrost": "Defrost",
+          "hot_water": "Hot water",
+          "heat": "Heat",
+          "cool": "Cool",
+          "pool": "Pool",
+          "anti_legionella": "Legionella protection",
+          "passive_cooling": "Passive cooling",
+          "standby": "Standby",
+          "no_demand": "No demand",
+          "off": "Off"
+        }
+      },
+      "input_queued_demand_fifth_priority": {
+        "name": "Queued demand priority 5",
+        "state": {
+          "manual_operation": "Manual operation",
+          "defrost": "Defrost",
+          "hot_water": "Hot water",
+          "heat": "Heat",
+          "cool": "Cool",
+          "pool": "Pool",
+          "anti_legionella": "Legionella protection",
+          "passive_cooling": "Passive cooling",
+          "standby": "Standby",
+          "no_demand": "No demand",
+          "off": "Off"
+        }
+      },
+      "holding_operational_mode": {
+        "name": "Operating mode",
+        "state": {
+          "off": "Off",
+          "standby": "Standby",
+          "on_auto": "On (automatic)"
+        }
+      },
+      "input_ksm_fan_test_status": {
+        "name": "KSM fan test",
+        "state": {
+          "no_test_recorded": "No test recorded",
+          "not_initialized": "Not initialized",
+          "running": "Running",
+          "passed": "Passed",
+          "failed": "Failed"
+        }
+      },
+      "holding_outdoor_temperature_source": {
+        "name": "Outdoor temperature source",
+        "state": {
+          "sensor": "Sensor",
+          "bms": "Building management system"
+        }
+      },
+      "holding_power_consumption_control": {
+        "name": "Power consumption control",
+        "state": {
+          "normal": "Normal",
+          "load_up": "Load up",
+          "utility_block": "Utility block",
+          "maximum": "Maximum"
+        }
+      },
+      "holding_selected_mode_mixing_valve_1": {
+        "name": "Mixing valve 1 mode",
+        "state": {
+          "heat": "Heat",
+          "cool": "Cool",
+          "auto": "Auto"
+        }
+      },
+      "holding_enabled_immersion_heater": {
+        "name": "Immersion heater",
+        "state": {
+          "disabled": "Disabled",
+          "internal": "Internal"
+        }
       }
     }
   },

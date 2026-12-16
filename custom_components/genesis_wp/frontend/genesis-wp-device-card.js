@@ -1,6 +1,6 @@
 import { registerCard } from './register-card.js';
 import { patch } from './patch.js';
-import { language, shortLabel } from './labels.js';
+import { enumLabel, language, shortLabel } from './labels.js';
 // DHF-REQ: genesis-wp-ha/requirement-18
 // Read-only entity presentation. Register keys are anchors, never wire reads or decoding.
 // Geometry redrawn from genesis-wp interface_spec-6, process control room editions.
@@ -265,12 +265,13 @@ function joinedPipeStyle(ids, styles) {
   return drawn.find(style => style.flow) || drawn[0];
 }
 
+// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
 function active(group, mode, passiveEnabled) {
-  const passive = mode === 'Passive cooling' && passiveEnabled;
-  const compressor = ['Heat','Defrost','Hot water','Anti legionella','Pool'].includes(mode);
+  const passive = mode === 'passive_cooling' && passiveEnabled;
+  const compressor = ['heat','defrost','hot_water','anti_legionella','pool'].includes(mode);
   return ({brine:compressor||passive, compressor,
-    hot_water:['Hot water','Anti legionella'].includes(mode), cooling:mode==='Cool', pool:mode==='Pool',
-    buffer:['Heat','Defrost'].includes(mode), hc2:!passive, passive, rooms:true})[group];
+    hot_water:['hot_water','anti_legionella'].includes(mode), cooling:mode==='cool', pool:mode==='pool',
+    buffer:['heat','defrost'].includes(mode), hc2:!passive, passive, rooms:true})[group];
 }
 // DHF-REQ: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-119 genesis-wp-ha/ac-120
 // Whole-circuit flow sources.
@@ -407,6 +408,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
   _value(state, register) {
     const value=state?.state || 'unavailable';
     if(['unknown','unavailable'].includes(value)) return this._hass.localize?.(`state.default.${value}`)||value;
+    if(state.attributes.device_class==='enum') return enumLabel(this._hass,state);
     const prefix = estimated.has(register) && value.trim() && Number.isFinite(Number(value)) ? '\u2248 ' : '';
     if(typeof this._hass.formatEntityState==='function') {
       try { const text=this._hass.formatEntityState(state); if(typeof text==='string' && text) return prefix + text; } catch { /* raw fallback */ }
@@ -478,7 +480,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
   _render() {
     if(!this._config || !this._hass || !this.shadowRoot) return;
     const category=this._config.device, resolved=this._resolve();
-    let body='', mode='unavailable', title=this._config.title||resolved?.device.name_by_user||resolved?.device.name||category;
+    let body='', modeLabel='', title=this._config.title||resolved?.device.name_by_user||resolved?.device.name||category;
     if(!resolved) body='<p>Device not found</p>';
     else {
       const byRegister=new Map(), own=[];
@@ -497,7 +499,9 @@ export class GenesisWpDeviceCard extends HTMLElement {
         byRegister.set(entity.register,entity);
         if(e.device_id===resolved.id) own.push(entity);
       }
-      mode=byRegister.get('input_1')?.state.state||'unavailable';
+      const demand=byRegister.get('input_1')?.state;
+      const mode=demand?.state;
+      modeLabel=this._value(demand,'input_1');
       const passiveEnabled=byRegister.get('coil_33')?.state.state==='on';
       const exists = r => byRegister.has(typeof r==='number'?key(r):r);
       const drawn=PARTS[category].filter(([sensors])=>sensors.some(exists)).map(([,svg])=>svg);
@@ -607,7 +611,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
       }
     }
     const diagram=this._config.layout==='diagram';
-    patch(this.shadowRoot, `<style>@media (prefers-reduced-motion:reduce){.flow-motion{display:none}}[role=button]{cursor:pointer}[role=button]:focus-visible{outline:2px solid var(--primary-color)}:host{display:block;color:var(--primary-text-color)}ha-card{padding:16px}h2{font-size:var(--ha-font-size-xl);font-weight:var(--ha-font-weight-normal)}.mode{color:var(--secondary-text-color)}svg{display:block;width:100%;height:auto}text{fill:currentColor;font-family:inherit;font-size:11px}.tag-label{font-size:11px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.own rect,.context rect{fill:var(--card-background-color);stroke:var(--tag-color);stroke-width:1.5}.context{opacity:.75}.calculated rect,.estimated rect{stroke-dasharray:6 3}.style-legend{font-size:8px}.alarms{color:var(--error-color,#d46161);padding:8px}.value{font-size:13px;font-weight:bold}.chip rect{rx:10px}.stage{position:relative}.stage .drawing{position:absolute;inset:0;width:100%;height:100%}.stage .drawing text{font-size:12px}div.chip{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;padding:0 var(--ha-space-1);border:1.5px solid var(--tag-color);border-radius:var(--ha-border-radius-sm,4px);background:var(--card-background-color);overflow:hidden;cursor:pointer;line-height:1.1}.part-label{position:absolute;white-space:nowrap;line-height:1;font-size:var(--ha-font-size-s);color:var(--primary-text-color);pointer-events:none}div.chip.calculated,div.chip.estimated{border-color:transparent;overflow:visible}.chip-border{position:absolute;inset:-1.5px;width:calc(100% + 3px);height:calc(100% + 3px);pointer-events:none}.chip-border rect{x:.75px;y:.75px;width:calc(100% - 1.5px);height:calc(100% - 1.5px);fill:none}div.chip .label{font-size:var(--ha-font-size-s);color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}div.chip .value{font-size:var(--ha-font-size-s);font-weight:var(--ha-font-weight-medium);white-space:nowrap;overflow:hidden}.legend{display:flex;flex-wrap:wrap;gap:var(--ha-space-1) var(--ha-space-4);margin-top:var(--ha-space-2);font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}.scale{display:inline-flex;align-items:center;gap:var(--ha-space-1)}.bar{display:inline-block;width:160px;height:8px;border-radius:4px}.fault{color:var(--error-color,#d46161)}.fault rect{stroke:var(--error-color,#d46161)}</style>${diagram?'<div class="diagram"':'<ha-card'} style="--tag-color:${CATEGORY_COLORS[category]}">${diagram?'':`<h2>${escapeText(title)}</h2><div class="mode">${escapeText(mode)}</div>`}${resolved ? this._disabledEntitiesNotice(resolved) : ''}${body}${diagram?'</div>':'</ha-card>'}`);
+    patch(this.shadowRoot, `<style>@media (prefers-reduced-motion:reduce){.flow-motion{display:none}}[role=button]{cursor:pointer}[role=button]:focus-visible{outline:2px solid var(--primary-color)}:host{display:block;color:var(--primary-text-color)}ha-card{padding:16px}h2{font-size:var(--ha-font-size-xl);font-weight:var(--ha-font-weight-normal)}.mode{color:var(--secondary-text-color)}svg{display:block;width:100%;height:auto}text{fill:currentColor;font-family:inherit;font-size:11px}.tag-label{font-size:11px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.own rect,.context rect{fill:var(--card-background-color);stroke:var(--tag-color);stroke-width:1.5}.context{opacity:.75}.calculated rect,.estimated rect{stroke-dasharray:6 3}.style-legend{font-size:8px}.alarms{color:var(--error-color,#d46161);padding:8px}.value{font-size:13px;font-weight:bold}.chip rect{rx:10px}.stage{position:relative}.stage .drawing{position:absolute;inset:0;width:100%;height:100%}.stage .drawing text{font-size:12px}div.chip{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;padding:0 var(--ha-space-1);border:1.5px solid var(--tag-color);border-radius:var(--ha-border-radius-sm,4px);background:var(--card-background-color);overflow:hidden;cursor:pointer;line-height:1.1}.part-label{position:absolute;white-space:nowrap;line-height:1;font-size:var(--ha-font-size-s);color:var(--primary-text-color);pointer-events:none}div.chip.calculated,div.chip.estimated{border-color:transparent;overflow:visible}.chip-border{position:absolute;inset:-1.5px;width:calc(100% + 3px);height:calc(100% + 3px);pointer-events:none}.chip-border rect{x:.75px;y:.75px;width:calc(100% - 1.5px);height:calc(100% - 1.5px);fill:none}div.chip .label{font-size:var(--ha-font-size-s);color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}div.chip .value{font-size:var(--ha-font-size-s);font-weight:var(--ha-font-weight-medium);white-space:nowrap;overflow:hidden}.legend{display:flex;flex-wrap:wrap;gap:var(--ha-space-1) var(--ha-space-4);margin-top:var(--ha-space-2);font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}.scale{display:inline-flex;align-items:center;gap:var(--ha-space-1)}.bar{display:inline-block;width:160px;height:8px;border-radius:4px}.fault{color:var(--error-color,#d46161)}.fault rect{stroke:var(--error-color,#d46161)}</style>${diagram?'<div class="diagram"':'<ha-card'} style="--tag-color:${CATEGORY_COLORS[category]}">${diagram?'':`<h2>${escapeText(title)}</h2><div class="mode">${escapeText(modeLabel)}</div>`}${resolved ? this._disabledEntitiesNotice(resolved) : ''}${body}${diagram?'</div>':'</ha-card>'}`);
   }
 }
 registerCard('genesis-wp-device-card', GenesisWpDeviceCard, {

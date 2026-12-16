@@ -3,7 +3,7 @@
 // Styling follows the Home Assistant design guidelines: type, spacing and color come from
 // theme tokens (--ha-font-size-*, --ha-space-*, theme color variables), never fixed values.
 import { patch, debug } from './patch.js';
-import { language, shortLabel } from './labels.js';
+import { enumLabel, language, shortLabel } from './labels.js';
 import { diagramRegisters, FLOW_SPEED, GenesisWpDeviceCard, normalizeFlowSpeed, temperatureColor, toCelsius } from './genesis-wp-device-card.js';
 import { GenesisWpHeatingCurveCard } from './genesis-wp-heating-curve-card.js';
 
@@ -183,6 +183,7 @@ export class GenesisWpPanel extends HTMLElement {
  _value(e){const s=e.state;
   if(['holding_5','derived_hc2_room_set_point'].includes(e.register)&&['unknown','unavailable'].includes(s.state))return this._t('unavailable');
   if(['unavailable','unknown'].includes(s.state))return this._hass.localize?.(`state.default.${s.state}`)||s.state;
+  if(s.attributes.device_class==='enum')return enumLabel(this._hass,s);
   return this._hass.formatEntityState?.(s)??[s.state,s.attributes.unit_of_measurement].filter(Boolean).join(' ');}
  _row(e,tone='',key=false,label){return `<div class="reading${key?' key':''}${tone?' '+tone:''}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span class="label" title="${esc(e.state.attributes.friendly_name||e.id)}">${esc(label?this._t(label):this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`;}
  _keys(list,entities,key=false){return list.flatMap(([r,tone,label])=>{const e=entities.find(e=>e.register===r);return e?[this._row(e,tone,key,label)]:[];}).join('');}

@@ -72,7 +72,7 @@ async def test_register_metadata_and_coverage(hass, start_emulator, profile):
         unit = override.get('unit', spec[c.KEY_UNIT][WPE_I_KIND])
         assert entity.native_unit_of_measurement == unit, name
         expected = CLASSES[override.get('kind', spec[c.KEY_KIND][WPE_I_KIND])]
-        if name == c.ATTR_INPUT_COMFORT_MODE:
+        if WPE_I_KIND in spec.get(c.KEY_ENUM, {}):
             expected = ('enum', None)
         assert (entity.device_class, entity.state_class) == expected, name
     from custom_components.genesis_wp.const import REGISTER_EXCLUSIONS

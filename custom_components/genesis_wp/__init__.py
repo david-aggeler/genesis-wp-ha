@@ -750,7 +750,9 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         unread = self.thermia.unread
         # DHF-REQ: genesis-wp-ha/requirement-29 genesis-wp-ha/ac-174
         # Hot-water hours count as FR2 time but are never covered (requirement-29).
-        hot_water = OPERATING_MODE not in unread and data.get(OPERATING_MODE) == "Hot water"
+        demand = self.labels.get(OPERATING_MODE)
+        mode = demand.label if demand is not None and OPERATING_MODE not in unread else None
+        hot_water = mode == "hot_water"
         self._track_heat(
             None if POWER_OUTPUT in unread else data.get(POWER_OUTPUT),
             None if hot_water else self.hc2_return.heat,
@@ -758,13 +760,13 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         )
         if self.run_tracker is not None:
             signal = None if COMPRESSOR_SIGNAL in unread else data.get(COMPRESSOR_SIGNAL)
-            mode = None if OPERATING_MODE in unread else data.get(OPERATING_MODE)
             self._track_run(signal, mode)
         if self.buffer_use is not None:
             previous_phase = self.buffer_use.last
             # An absent buffer tank or circuit 2 yields no phase observations (requirement-30).
             self.buffer_use.add(dt_util.now(), {} if self.hc2_modules_absent else {
-                key: data[key] for key in PHASE_INPUTS if key in data and key not in unread
+                key: mode if key == OPERATING_MODE else data[key]
+                for key in PHASE_INPUTS if key in data and key not in unread
             })
             if self.buffer_use.last is not previous_phase:
                 self._buffer_store.async_delay_save(self.buffer_use.snapshot)
@@ -971,6 +973,14 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         self.setup_retained_entity_ids = self.setup_retained_entity_ids - removable
         if self.device_id is not None:
             _remove_empty_child_devices(self.hass, self.entry_id, self.device_id)
+
+    # DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-216
+    def register_value(self, register):
+        """Keep raw data for availability checks, even for an undocumented enum code."""
+        if self.kind in REGISTERS[register].get(genesis_const.KEY_ENUM, {}):
+            value = self.labels.get(register)
+            return value.label if value is not None else None
+        return self.data.get(register)
 
     def has_value(self, register) -> bool:
         """True when the last update read this register and it is fitted (not None)."""

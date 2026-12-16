@@ -75,7 +75,11 @@ globalThis.setInterval = (callback, delay) => {
   return timerId;
 };
 globalThis.clearInterval = id => { timers.delete(id); };
+const englishState = ({state}) => ({
+  utility_block:'Utility block', normal:'Normal', comfort:'Comfort', maximum:'Maximum', hot_water:'Hot water',
+})[state] ?? state;
 const hass = {
+  formatEntityState: englishState,
   ...fixture,
   locale: {language: 'en-GB'},
   config: {time_zone: 'UTC'},
@@ -103,7 +107,7 @@ const hass = {
     return Object.fromEntries([
       entity('dinput_199', [[0, 'off'], [10, 'on'], [15, 'off'], [20, 'on'], [40, 'off'],
         [50, 'on'], [140, 'off'], [150, 'on'], [190, 'off'], ...openRun]),
-      entity('input_1', [[0, historyScenario === 'defrost' ? 'Defrost' : 'heating'], [150 + 0.2 / 60, 'Hot water']]),
+      entity('input_1', [[0, historyScenario === 'defrost' ? 'defrost' : 'heat'], [150 + 0.2 / 60, 'hot_water']]),
       entity('dinput_209', [[0, 'off'], [5, 'on'], [80, 'off']]),
       entity('input_82', [[0, 'normal'], [270, 'utility_block'], [330, 'normal']]),
       entity('input_41', [[0, 30, '°C'], [15, 84.2, '°F']]),
@@ -154,7 +158,13 @@ hass.formatEntityState = ({state}) => state === 'utility_block' ? 'Localized blo
 setState('input_82', 'utility_block');
 card.hass = hass;
 assert.match(html(), /<header[^>]*>.*?Localized block.*?<\/header>/s);
-delete hass.formatEntityState;
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
+card.hass = {...hass, language:'de', locale:{language:'de'}, formatEntityState:({state}) =>
+  ({hot_water:'Warmwasser', utility_block:'EVU-Sperre'})[state] ?? state};
+assert.match(html(), /<title>Warmwasser · 40\.0 min<\/title>/);
+assert.match(html(), /Smart Grid · EVU-Sperre/);
+assert.doesNotMatch(html(), /Hot water|Passive cooling|Utility block/);
+hass.formatEntityState = englishState;
 setState('input_82', 'normal');
 card.hass = hass;
 
@@ -227,6 +237,7 @@ display('Buffer', 'Judgement', 'Unknown locally', undefined, undefined, true);
 const segments = [...html().matchAll(/<rect[^>]*class="run"[^>]*x="([^"]+)"[^>]*width="([^"]+)"[^>]*fill="([^"]+)"/g)];
 assert.equal(segments.length, 4);
 assert.deepEqual(segments.map(match => match[3]), ['#d46161', '#d4a14d', '#5fb88a', 'currentColor']);
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
 assert.match(html(), /<title>Hot water · 40\.0 min<\/title>/);
 const timeAxis = html().match(/viewBox="0 0 (\d+) \d+"/);
 assert.ok(timeAxis);
