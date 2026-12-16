@@ -750,8 +750,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         unread = self.thermia.unread
         # DHF-REQ: genesis-wp-ha/requirement-29 genesis-wp-ha/ac-174
         # Hot-water hours count as FR2 time but are never covered (requirement-29).
-        demand = self.labels.get(OPERATING_MODE)
-        mode = demand.label if demand is not None and OPERATING_MODE not in unread else None
+        mode = self._demand_key(data, unread)
         hot_water = mode == "hot_water"
         self._track_heat(
             None if POWER_OUTPUT in unread else data.get(POWER_OUTPUT),
@@ -771,6 +770,16 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
             if self.buffer_use.last is not previous_phase:
                 self._buffer_store.async_delay_save(self.buffer_use.snapshot)
         return data
+
+    # DHF-REQ: genesis-wp-ha/requirement-37
+    def _demand_key(self, data, unread) -> str | None:
+        """Use only labels on enum models. Mega and Inverter supply text."""
+        if OPERATING_MODE in unread:
+            return None
+        if self.kind in REGISTERS[OPERATING_MODE].get(genesis_const.KEY_ENUM, {}):
+            return self.register_value(OPERATING_MODE)
+        text = data.get(OPERATING_MODE)
+        return text.lower().replace(" ", "_") if isinstance(text, str) else None
 
     @callback
     def schedule_buffer_rollover(self, now=None):

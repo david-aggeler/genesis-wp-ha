@@ -1,4 +1,4 @@
-import {enumLabel} from './labels.js';
+import {demandKey, enumLabel} from './labels.js';
 import {registerCard} from './register-card.js';
 import {morph, patch} from './patch.js';
 import {BAND_COLORS, MEAN_BANDS, RUN_BANDS, bandFor} from './overview-bands.js';
@@ -94,7 +94,7 @@ function runs(points, demand, start, end) {
     if (state === 'on' && previous !== 'on') {
       const completeStart = previous === 'off' && time > start;
       const modeTime = time === start ? time : time + DEMAND_SKEW;
-      open = {time, completeStart, mode: atTime(demand, modeTime)};
+      open = {time, completeStart, mode: demandKey(atTime(demand, modeTime))};
     } else if (state !== 'on' && open) {
       result.push(segment(open, time, state === 'off'));
       open = undefined;
@@ -347,6 +347,13 @@ class OverviewCard extends HTMLElement {
     return entity ? enumLabel(this._hass, {...entity.state, entity_id:entity.id}, state) : this.stateWord();
   }
 
+  // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
+  hotWaterLabel() {
+    // The metric and legend remain meaningful when demand is disabled.
+    return this._hass.localize?.('component.genesis_wp.entity.sensor.input_first_prioritised_demand.state.hot_water')
+      || this.enumState(DEMAND, 'hot_water');
+  }
+
   stateWord(state) {
     const key = state === 'unknown' ? 'unknown' : 'unavailable';
     return this._hass.localize?.(`state.default.${key}`) || (key === 'unknown' ? 'Unknown' : 'Unavailable');
@@ -392,7 +399,7 @@ class OverviewCard extends HTMLElement {
     ]);
     const [marker, color] = markers.get(judgement?.state) ?? [this.stateWord(judgement?.state)];
     return [
-      tile('Starts today', metric('starts_today', 'Total') + metric('hot_water_starts_today', this.enumState(DEMAND, 'hot_water')),
+      tile('Starts today', metric('starts_today', 'Total') + metric('hot_water_starts_today', this.hotWaterLabel()),
         'derived_starts_today'),
       tile('Short heating runs', metric('short_heating_runs_today', 'Today', '', {alert: true}),
         'derived_short_heating_runs_today'),
@@ -452,7 +459,7 @@ class OverviewCard extends HTMLElement {
     const compressorPoints = series.get(COMPRESSOR);
     const compressorStatus = compressorPoints.some(({state}) => binaryValue(state) !== null)
       ? undefined : this.stateWord();
-    const hotWater = escape(this.enumState(DEMAND, 'hot_water'));
+    const hotWater = escape(this.hotWaterLabel());
     const compressor = runs(compressorPoints, series.get(DEMAND), start, end).map(run =>
       `<rect class="run" x="${x(run.start)}" width="${x(start + run.end - run.start)}"
         fill="${run.color}" fill-opacity="${run.color === 'currentColor' ? 0.35 : 1}"

@@ -79,3 +79,9 @@ export function enumLabel(hass, entity, value = entity?.state) {
   }
   return hass.localize?.('state.default.unknown') || 'unknown';
 }
+
+// DHF-REQ: genesis-wp-ha/requirement-37
+// Mega, Inverter and older recorder samples use spaced demand text.
+export function demandKey(value) {
+  return value?.toLowerCase().replaceAll(' ', '_');
+}

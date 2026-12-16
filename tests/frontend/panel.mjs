@@ -1,7 +1,9 @@
+import {germanEnums} from './enums.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const hass=JSON.parse(readFileSync(0,'utf8'));
+const german = germanEnums(hass);
 globalThis.window=globalThis;
 // Upgrade emulation: properties Home Assistant assigned before define are own data properties
 // on the element when the class constructor runs (issue-30).
@@ -607,17 +609,13 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
 
 // DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
 {
- const states = structuredClone(hass.states);
- states[entity('input_1')].state = 'hot_water';
- states[entity('input_413')].state = 'no_test_recorded';
  const panel = new Panel();
- panel.hass = {...hass, states, language:'de', formatEntityState:s =>
-   ({hot_water:'Warmwasser', no_test_recorded:'Kein Test erfasst'})[s.state] ?? s.state};
- for (const [route, label] of [['controller','Warmwasser'], ['ksm','Kein Test erfasst']]) {
+ panel.hass = german.hass;
+ assert.match(panel.shadowRoot.innerHTML, /class="state">Warmwasser/);
+ for (const route of order) {
    panel.route = {path:'/genesis-wp/'+route};
-   const output = panel.shadowRoot.innerHTML;
-   assert.ok(output.includes('>'+label+'<'), route);
-   assert.doesNotMatch(output, />(Hot water|Passive cooling|hot_water|no_test_recorded)</);
+   german.check(panel.shadowRoot.innerHTML);
  }
+ assert.equal(german.seen.size, 15, [...german.seen].join(', '));
 }
 console.log("HARNESS-COMPLETE");

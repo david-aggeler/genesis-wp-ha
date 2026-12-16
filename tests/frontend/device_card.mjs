@@ -1,7 +1,9 @@
+import {germanEnums} from './enums.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const fixture = JSON.parse(readFileSync(0, 'utf8'));
+const german = germanEnums(fixture);
 class Registry { constructor() { this.items = new Map(); } get(k) { return this.items.get(k); } define(k, v) { assert.ok(!this.get(k)); this.items.set(k,v); } }
 globalThis.window = globalThis;
 globalThis.HTMLElement = class { attachShadow() { this.shadowRoot = {innerHTML:''}; } };
@@ -1153,19 +1155,23 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
 
 
 // DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
-for (const [device, register, state, label] of [
-  ['controller', 'input_55', 'hot_water', 'Warmwasser'],
-  ['ksm', 'input_413', 'no_test_recorded', 'Kein Test erfasst'],
-]) {
-  const states = structuredClone(fixture.states);
-  states[byRegister(register)].state = state;
-  states[byRegister('input_1')].state = 'hot_water';
+for (const device of categories) {
   const localized = new Card();
   localized.setConfig({device, entry:fixture.entry});
-  localized.hass = {...hass, states, language:'de', formatEntityState:s => s.state === state ? label : s.state};
-  if (device === 'controller') assert.match(html(localized), /class="mode">Warmwasser</);
-  const chip = tag(localized, register);
-  assert.ok(chip.includes('>'+label+'<'), chip);
-  assert.doesNotMatch(chip, />(Hot water|Passive cooling|hot_water|no_test_recorded|-1|3)</);
+  localized.hass = german.hass;
+  assert.match(html(localized), /class="mode">Warmwasser</);
+  german.check(html(localized));
+}
+for (const register of ['input_55','input_413','holding_0']) assert.ok(german.seen.has(register), register);
+for (const [text, device, path] of [['Heat','internal_heat_pump','condenser-out'], ['Hot water','hot_water','tank-top']]) {
+  const legacy = new Card();
+  legacy.setConfig({device, entry:fixture.entry});
+  const states = structuredClone(german.hass.states);
+  const demand = states[byRegister('input_1')];
+  demand.state = text;
+  delete demand.attributes.device_class;
+  delete demand.attributes.options;
+  legacy.hass = {...german.hass, states};
+  assert.match(pipe(legacy, path), /data-flow="active"/);
 }
 console.log("HARNESS-COMPLETE");

@@ -1,6 +1,6 @@
 import { registerCard } from './register-card.js';
 import { patch } from './patch.js';
-import { enumLabel, language, shortLabel } from './labels.js';
+import { demandKey, enumLabel, language, shortLabel } from './labels.js';
 // DHF-REQ: genesis-wp-ha/requirement-18
 // Read-only entity presentation. Register keys are anchors, never wire reads or decoding.
 // Geometry redrawn from genesis-wp interface_spec-6, process control room editions.
@@ -500,7 +500,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
         if(e.device_id===resolved.id) own.push(entity);
       }
       const demand=byRegister.get('input_1')?.state;
-      const mode=demand?.state;
+      const mode=demand?.attributes.device_class==='enum' ? demand.state : demandKey(demand?.state);
       modeLabel=this._value(demand,'input_1');
       const passiveEnabled=byRegister.get('coil_33')?.state.state==='on';
       const exists = r => byRegister.has(typeof r==='number'?key(r):r);

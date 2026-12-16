@@ -41,7 +41,7 @@ async def test_overview_delivery(hass, hass_client, start_emulator):
     ]
     fixture = {
         "entry": entry.entry_id,
-        "entities": {e.entity_id: {"device_id": e.device_id, "disabled_by": e.disabled_by} for e in entities},
+        "entities": {e.entity_id: {"device_id": e.device_id, "disabled_by": e.disabled_by, "translation_key": e.translation_key} for e in entities},
         "devices": {d.id: {"identifiers": list(d.identifiers)} for d in devices},
         "states": {
             e.entity_id: {"state": state.state, "attributes": dict(state.attributes)}

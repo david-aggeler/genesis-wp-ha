@@ -80,3 +80,32 @@ async def test_register_enums(hass, start_emulator, profile):
             assert german[state.state] == "Warmwasser"
         if attrs["register"] == "input_55":
             assert (attrs["raw"], state.state) == (123, "unknown")
+
+
+# DHF-TEST: genesis-wp-ha/requirement-37
+@pytest.mark.parametrize("model", [c.MODEL_MEGA, c.MODEL_INVERTER])
+async def test_text_demand_runs(hass, monkeypatch, model):
+    """Models without emulator profiles supply demand text and no labels."""
+    from unittest.mock import AsyncMock
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from custom_components import genesis_wp as integration
+
+    client = MagicMock(labels={}, unread=set(), capabilities_seen=set(), capabilities={})
+    client.async_update = AsyncMock()
+    monkeypatch.setattr(integration, "create_entry_client", lambda *_: client)
+    entry = MockConfigEntry(domain=DOMAIN, data={integration.CONF_MODEL: model})
+    entry.add_to_hass(hass)
+    coordinator = integration.GenesisDataUpdateCoordinator(hass, entry, None)
+    try:
+        for signal, demand in [(False, "Heat"), (True, "Hot water"), (False, "Heat"),
+                               (True, "Heat"), (False, "Heat")]:
+            client.async_update.return_value = {
+                integration.COMPRESSOR_SIGNAL: signal, integration.OPERATING_MODE: demand,
+            }
+            await coordinator.async_refresh()
+            assert coordinator.last_update_success
+        daily = coordinator.run_tracker.daily
+        assert (daily.starts, daily.hot_water_starts) == (2, 1)
+        assert [kind for kind, _ in daily.runs] == ["hot_water", "heating"]
+    finally:
+        coordinator.discard_pending_runs()
