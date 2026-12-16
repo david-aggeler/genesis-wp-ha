@@ -28,7 +28,7 @@ async def test_overview_delivery(hass, hass_client, start_emulator):
     assert any(url.endswith(f"/{CARD.name}") for url in urls)
     url = next(url for url in urls if url.endswith(f"/{CARD.name}"))
     client = await hass_client()
-    for name in (CARD.name, "overview-bands.js", "patch.js", "register-card.js"):
+    for name in (CARD.name, "overview-bands.js", "labels.js", "patch.js", "register-card.js"):
         response = await client.get(urljoin(url, name))
         assert response.status == 200
         assert await response.read() == (CARD.parent / name).read_bytes()
@@ -41,7 +41,7 @@ async def test_overview_delivery(hass, hass_client, start_emulator):
     ]
     fixture = {
         "entry": entry.entry_id,
-        "entities": {e.entity_id: {"device_id": e.device_id, "disabled_by": e.disabled_by} for e in entities},
+        "entities": {e.entity_id: {"device_id": e.device_id, "disabled_by": e.disabled_by, "translation_key": e.translation_key} for e in entities},
         "devices": {d.id: {"identifiers": list(d.identifiers)} for d in devices},
         "states": {
             e.entity_id: {"state": state.state, "attributes": dict(state.attributes)}

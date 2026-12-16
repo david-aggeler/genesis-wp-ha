@@ -65,3 +65,23 @@ export function shortLabel(hass, register, friendlyName, deviceName, override) {
   // Never strip a label to nothing: a name that is only "Temperature" after the prefix keeps it.
   return name.replace(/\s+Temperature$/, '').trim() || name;
 }
+
+// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
+// Use the entity's Home Assistant translations for live and historical values.
+export function enumLabel(hass, entity, value = entity?.state) {
+  if (entity?.attributes.options?.includes(value)) {
+    try {
+      const label = hass.formatEntityState?.({...entity, state:value}, value);
+      if (typeof label === 'string' && label && label !== value) return label;
+    } catch (error) {
+      console.warn('Cannot format enum state', entity.entity_id, error);
+    }
+  }
+  return hass.localize?.('state.default.unknown') || 'unknown';
+}
+
+// DHF-REQ: genesis-wp-ha/requirement-37
+// Mega, Inverter and older recorder samples use spaced demand text.
+export function demandKey(value) {
+  return value?.toLowerCase().replaceAll(' ', '_');
+}

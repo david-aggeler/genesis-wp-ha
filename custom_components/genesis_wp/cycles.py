@@ -123,7 +123,7 @@ class RunTracker:
         day = now_local.date()
         changed = self._select(day)
         if signal is True and self._previous is False:
-            kind = HOT_WATER if mode == "Hot water" else HEATING
+            kind = HOT_WATER if mode == HOT_WATER else HEATING
             self._open_run = (day, monotonic(), kind)
             self.daily.count_start(kind)
             changed = True

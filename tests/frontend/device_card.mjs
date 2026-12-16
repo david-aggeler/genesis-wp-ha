@@ -1,7 +1,9 @@
+import {germanEnums} from './enums.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const fixture = JSON.parse(readFileSync(0, 'utf8'));
+const german = germanEnums(fixture);
 class Registry { constructor() { this.items = new Map(); } get(k) { return this.items.get(k); } define(k, v) { assert.ok(!this.get(k)); this.items.set(k,v); } }
 globalThis.window = globalThis;
 globalThis.HTMLElement = class { attachShadow() { this.shadowRoot = {innerHTML:''}; } };
@@ -103,7 +105,7 @@ for (const [device, register, width] of [['hot_water', 'input_15', 150], ['contr
 }
 {
   const states = structuredClone(hass.states);
-  states[byRegister('input_1')].state = 'Heat';
+  states[byRegister('input_1')].state = 'heat';
   states[byRegister('input_12')].state = '26.26';
   const estimates = ['derived_condenser_flow', 'derived_brine_flow', 'derived_hc2_return'];
   const calculated = [18, 122, 124, 125, 126, 147].map(address => `input_${address}`);
@@ -199,7 +201,7 @@ for (const [device, register, width] of [['hot_water', 'input_15', 150], ['contr
     const state=hass.states[id];
     assert.ok(html(card).includes(`data-entity="${id}"`), `${category}: ${id} omitted`);
     if (!['unknown','unavailable'].includes(state.state)) {
-      assert.ok(html(card).includes(state.state));
+      assert.ok(html(card).includes(state.attributes.device_class === 'enum' ? 'Unknown' : state.state));
     }
   }
 }
@@ -242,7 +244,7 @@ assert.match(tag(card,'input_12'), /class="[^"]*\bcontext\b/);
 assert.doesNotMatch(tag(card,'input_12'), /class="[^"]*\bown\b/);
 assert.match(tag(card,'input_18'), /calculated/);
 const supply=byRegister('input_12'), mode=byRegister('input_1');
-hass.states[mode].state='Heat';
+hass.states[mode].state='heat';
 // DHF-TEST: genesis-wp-ha/requirement-18 genesis-wp-ha/ac-69
 hass.states[supply].state='26.26'; card.hass=hass;
 assert.match(pipe(card,'either-way'), /stroke="#eca143"/);
@@ -283,13 +285,13 @@ assert.match(pipe(card,'hc2-port-b'), /data-flow="active"/);
 assert.match(pipe(card,'passive-port-a'), /data-flow="idle"/);
 assert.match(pipe(card,'passive-port-a'), /stroke="currentColor" stroke-opacity="0.22"/);
 assert.match(pipe(card,'hc2-port-b'), /stroke="#eca143" stroke-opacity="1"/);
-hass.states[mode].state='Passive cooling';
+hass.states[mode].state='passive_cooling';
 const coil=byRegister('coil_33'); hass.states[coil].state='on'; card.hass=hass;
 assert.match(pipe(card,'hc2-port-b'), /data-flow="idle"/);
 assert.match(pipe(card,'passive-port-a'), /data-flow="active"/);
 assert.match(pipe(card,'hc2-port-b'), /stroke="currentColor" stroke-opacity="0.22"/);
 assert.match(pipe(card,'passive-port-a'), /stroke="#eca143" stroke-opacity="1"/);
-for(const state of ['Heat','Defrost','Hot water','Anti legionella','Pool','Cool','Standby','No demand','OFF','Manual Operation']) {
+for(const state of ['heat','defrost','hot_water','anti_legionella','pool','cool','standby','no_demand','off','manual_operation']) {
   hass.states[mode].state=state; card.hass=hass;
   assert.match(pipe(card,'hc2-port-b'), /data-flow="active"/);
   assert.match(pipe(card,'passive-port-a'), /data-flow="idle"/);
@@ -342,12 +344,12 @@ for (const category of categories.slice(1)) {
     const value=()=>tag(card,register)?.match(/class="value"[^>]*>(.*?)<\/text>/)?.[1];
     assert.equal(value(), ['unknown','unavailable'].includes(state.state)
       ? hass.localize('state.default.'+state.state)
-      : [state.state,state.attributes.unit_of_measurement].filter(Boolean).join(' '),id);
+      : state.attributes.device_class === 'enum' ? 'Unknown' : [state.state,state.attributes.unit_of_measurement].filter(Boolean).join(' '),id);
     const original=state.state;
     for(const next of ['37.125','unknown','unavailable']) {
       state.state=next; card.hass=hass;
       assert.equal(value(),next==='37.125'
-        ? [next,state.attributes.unit_of_measurement].filter(Boolean).join(' ')
+        ? state.attributes.device_class === 'enum' ? 'Unknown' : [next,state.attributes.unit_of_measurement].filter(Boolean).join(' ')
         : hass.localize('state.default.'+next),id);
     }
     state.state=original; card.hass=hass;
@@ -386,9 +388,9 @@ for(const [category,keys] of Object.entries({
 
 // Circuit activity and unavailable measurements use the same rendering contract.
 for(const [category,path,register,activeMode] of [
-  ['hot_water','tank-top','input_15','Hot water'],
-  ['cooling','cooling-supply','input_106','Cool'],
-  ['pool','pool-supply','input_119','Pool']
+  ['hot_water','tank-top','input_15','hot_water'],
+  ['cooling','cooling-supply','input_106','cool'],
+  ['pool','pool-supply','input_119','pool']
 ]) {
   const state=hass.states[byRegister(register)], original=state.state;
   hass.states[mode].state=activeMode; state.state='40.0';
@@ -396,7 +398,7 @@ for(const [category,path,register,activeMode] of [
   assert.match(pipe(card,path),/data-flow="active".*stroke="#df4e29"/);
   state.state='unavailable'; card.hass=hass;
   assert.match(pipe(card,path),/stroke="currentColor"/);
-  state.state='40.0'; hass.states[mode].state='Standby'; card.hass=hass;
+  state.state='40.0'; hass.states[mode].state='standby'; card.hass=hass;
   assert.match(pipe(card,path),/data-flow="idle".*stroke="currentColor"/);
   state.state=original;
 }
@@ -452,7 +454,7 @@ assert.equal(services,0); assert.equal(ws,0);
     states[id].state = value;
     return states[id].attributes;
   };
-  set('input_1', 'Heat');
+  set('input_1', 'heat');
   set('derived_condenser_flow', '20');
   set('derived_brine_flow', '2');
   const returnState = states[byRegister('derived_hc2_return')];
@@ -504,9 +506,9 @@ assert.equal(services,0); assert.equal(ws,0);
     checkRefrigerant(renderDiagram(), false);
   }
   set('input_5', '1200');
-  set('input_1', 'Standby');
+  set('input_1', 'standby');
   checkRefrigerant(renderDiagram(), false);
-  for (const mode of ['Defrost', 'Hot water', 'Anti legionella', 'Pool', 'Heat']) {
+  for (const mode of ['defrost', 'hot_water', 'anti_legionella', 'pool', 'heat']) {
     set('input_1', mode);
     checkRefrigerant(renderDiagram(), true);
   }
@@ -790,7 +792,7 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
   const idOf = r => Object.keys(hass.states).find(id => hass.states[id].attributes.register === reg(r));
   // Heating with passive cooling off (ac-95).
   const heat = {...hass, states:structuredClone(hass.states)};
-  heat.states[idOf(1)].state = 'Heat';
+  heat.states[idOf(1)].state = 'heat';
   if (idOf('coil_33')) heat.states[idOf('coil_33')].state = 'off';
   const card = new Card(); card.setConfig({device:'internal_heat_pump',entry:fixture.entry,layout:'diagram'}); card.hass=heat;
   const out = html(card);
@@ -945,7 +947,7 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
     // Passive cooling: compressor, buffer and HC2 port B all idle, so the dot is idle-styled.
     assert.ok(idOf('coil_33'), 'passive cooling switch in the fixture');
     const off = {...heat, states:structuredClone(heat.states)};
-    off.states[idOf(1)].state = 'Passive cooling'; off.states[idOf('coil_33')].state = 'on';
+    off.states[idOf(1)].state = 'passive_cooling'; off.states[idOf('coil_33')].state = 'on';
     const o = new Card(); o.setConfig({device:'internal_heat_pump',entry:fixture.entry,layout:'diagram'}); o.hass = off;
     const oh = html(o);
     const joined = ['either-way','hc2-port-b','condenser-out'].map(id => style(oh, id)).filter(Boolean);
@@ -1022,7 +1024,7 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
       diagram.hass = {...heat, entities, states};
       return html(diagram);
     };
-    const hotWater = renderMode('internal_heat_pump', 'Hot water');
+    const hotWater = renderMode('internal_heat_pump', 'hot_water');
     const hotWaterReturn = style(hotWater, 'condenser-in');
     assert.equal(hotWaterReturn.flow, 'active');
     assert.equal(style(hotWater, 'buffer-return').flow, 'idle');
@@ -1039,7 +1041,7 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
       [9, 'charging', 'tank-top'],
       [15, 'tank-top', 'charging'],
     ]) {
-      const svg = renderMode('hot_water', 'Hot water', register);
+      const svg = renderMode('hot_water', 'hot_water', register);
       assert.ok(style(svg, visible), `${visible} remains visible`);
       assert.equal(style(svg, hidden), null, `${hidden} is hidden`);
       assert.equal(cover(svg, 389, 161), undefined, `${visible} keeps its free end`);
@@ -1071,7 +1073,7 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
   assert.match(out.match(/<path data-path="cooling-return"[^>]*>/)[0], /stroke="currentColor" stroke-opacity="0.22"/);
   if (idOf('coil_33')) {
     const cool = {...hass, states:structuredClone(hass.states)};
-    cool.states[idOf(1)].state = 'Passive cooling'; cool.states[idOf('coil_33')].state = 'on';
+    cool.states[idOf(1)].state = 'passive_cooling'; cool.states[idOf('coil_33')].state = 'on';
     const c = new Card(); c.setConfig({device:'internal_heat_pump',entry:fixture.entry,layout:'diagram'}); c.hass = cool;
     const tag = html(c).match(/<path data-path="cooling-return"[^>]*>/)[0];
     assert.match(tag, /data-flow="active"/);
@@ -1151,4 +1153,25 @@ for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp
   assert.equal(ws, 0);
 }
 
+
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
+for (const device of categories) {
+  const localized = new Card();
+  localized.setConfig({device, entry:fixture.entry});
+  localized.hass = german.hass;
+  assert.match(html(localized), /class="mode">Warmwasser</);
+  german.check(html(localized));
+}
+for (const register of ['input_55','input_413','holding_0']) assert.ok(german.seen.has(register), register);
+for (const [text, device, path] of [['Heat','internal_heat_pump','condenser-out'], ['Hot water','hot_water','tank-top']]) {
+  const legacy = new Card();
+  legacy.setConfig({device, entry:fixture.entry});
+  const states = structuredClone(german.hass.states);
+  const demand = states[byRegister('input_1')];
+  demand.state = text;
+  delete demand.attributes.device_class;
+  delete demand.attributes.options;
+  legacy.hass = {...german.hass, states};
+  assert.match(pipe(legacy, path), /data-flow="active"/);
+}
 console.log("HARNESS-COMPLETE");

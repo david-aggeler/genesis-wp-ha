@@ -6,6 +6,7 @@ from functools import partial
 from zoneinfo import ZoneInfo
 
 import pytest
+from genesis_wp import EnumValue
 from genesis_wp.const import ATTR_INPUT_CURRENT_POWER_OUTPUT
 from genesis_wp.derived import HC2_PASSIVE_COOLING, HC2_PUMP, ReturnEstimate
 from homeassistant.components.sensor.recorder import reset_detected
@@ -82,7 +83,8 @@ async def balance(hass, start_emulator, monkeypatch):
             data = await update(*args, **kwargs)
             data = {**data, ATTR_INPUT_CURRENT_POWER_OUTPUT: power, HC2_PUMP: fr2}
             if mode is not None:
-                data[genesis_wp.OPERATING_MODE] = mode
+                data[genesis_wp.OPERATING_MODE] = mode.raw
+                client.labels[genesis_wp.OPERATING_MODE] = mode
             return data
 
         client.async_update = read
@@ -270,7 +272,7 @@ async def test_hot_water_with_fr2_on_adds_no_covered_time(hass, balance):
     for _ in range(10):
         await refresh(3, 2)
     for _ in range(10):
-        await refresh(3, 2, operating="Hot water")
+        await refresh(3, 2, operating=EnumValue(3, "hot_water"))
     state = state_for(hass, entry, "heat_to_rooms_today")
     assert float(state.state) == pytest.approx(2 * 600 / 3600)
     # FR2 ran 1500 s (the opening 300 s gap, 600 s heating, 600 s hot water); 600 s are covered.

@@ -57,7 +57,7 @@ class BufferUseEvaluator:
             self._signal is None
             or data.get(HC2_PUMP) is not True
             or data.get(PASSIVE_COOLING) is not False
-            or data.get(MODE) in (None, "Hot water")
+            or data.get(MODE) in (None, "hot_water")
         ):
             self._stop = None
             return

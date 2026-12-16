@@ -1,3 +1,4 @@
+import {demandKey, enumLabel} from './labels.js';
 import {registerCard} from './register-card.js';
 import {morph, patch} from './patch.js';
 import {BAND_COLORS, MEAN_BANDS, RUN_BANDS, bandFor} from './overview-bands.js';
@@ -11,9 +12,6 @@ const WIDTH = 840;
 const COMPRESSOR = 'dinput_199';
 const DEMAND = 'input_1';
 const GRID = 'input_82';
-const GRID_LABELS = new Map([
-  ['utility_block', 'Utility block'], ['normal', 'Normal'], ['comfort', 'Comfort'], ['maximum', 'Maximum'],
-]);
 const FR2 = 'dinput_209';
 const ROOM_HEAT = 'derived_heat_to_rooms';
 const BUFFER = [
@@ -96,7 +94,7 @@ function runs(points, demand, start, end) {
     if (state === 'on' && previous !== 'on') {
       const completeStart = previous === 'off' && time > start;
       const modeTime = time === start ? time : time + DEMAND_SKEW;
-      open = {time, completeStart, mode: atTime(demand, modeTime)};
+      open = {time, completeStart, mode: demandKey(atTime(demand, modeTime))};
     } else if (state !== 'on' && open) {
       result.push(segment(open, time, state === 'off'));
       open = undefined;
@@ -109,10 +107,10 @@ function runs(points, demand, start, end) {
 
 function segment(open, end, completeEnd) {
   const minutes = (end - open.time) / 60;
-  const mode = open.mode?.toLowerCase().replaceAll(' ', '_');
+  const mode = open.mode;
   let label = 'Unscored';
   let color = 'currentColor';
-  if (mode === 'hot_water') label = 'Hot water';
+  if (mode === 'hot_water') label = mode;
   // The daily tracker classifies known non-hot-water demand as heating.
   if (mode && !['hot_water', 'unknown', 'unavailable'].includes(mode) && open.completeStart && completeEnd) {
     const band = bandFor(minutes, RUN_BANDS);
@@ -342,12 +340,18 @@ class OverviewCard extends HTMLElement {
   }
 
   // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-198
-  gridLabel(state) {
+  // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
+  enumState(register, state) {
     if (!state || state === 'unavailable') return this.stateWord();
-    if (!GRID_LABELS.has(state)) return this.stateWord('unknown');
-    const entity = this.entities.get(GRID);
-    const label = entity && this._hass.formatEntityState?.({...entity.state, entity_id: entity.id, state});
-    return label && label !== state ? label : GRID_LABELS.get(state);
+    const entity = this.entities.get(register);
+    return entity ? enumLabel(this._hass, {...entity.state, entity_id:entity.id}, state) : this.stateWord();
+  }
+
+  // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
+  hotWaterLabel() {
+    // The metric and legend remain meaningful when demand is disabled.
+    return this._hass.localize?.('component.genesis_wp.entity.sensor.input_first_prioritised_demand.state.hot_water')
+      || this.enumState(DEMAND, 'hot_water');
   }
 
   stateWord(state) {
@@ -395,7 +399,7 @@ class OverviewCard extends HTMLElement {
     ]);
     const [marker, color] = markers.get(judgement?.state) ?? [this.stateWord(judgement?.state)];
     return [
-      tile('Starts today', metric('starts_today', 'Total') + metric('hot_water_starts_today', 'Hot water'),
+      tile('Starts today', metric('starts_today', 'Total') + metric('hot_water_starts_today', this.hotWaterLabel()),
         'derived_starts_today'),
       tile('Short heating runs', metric('short_heating_runs_today', 'Today', '', {alert: true}),
         'derived_short_heating_runs_today'),
@@ -455,11 +459,12 @@ class OverviewCard extends HTMLElement {
     const compressorPoints = series.get(COMPRESSOR);
     const compressorStatus = compressorPoints.some(({state}) => binaryValue(state) !== null)
       ? undefined : this.stateWord();
+    const hotWater = escape(this.hotWaterLabel());
     const compressor = runs(compressorPoints, series.get(DEMAND), start, end).map(run =>
       `<rect class="run" x="${x(run.start)}" width="${x(start + run.end - run.start)}"
         fill="${run.color}" fill-opacity="${run.color === 'currentColor' ? 0.35 : 1}"
         y="3" height="18"${this.entityAttributes(COMPRESSOR, `run:${run.start}`)}>
-        <title>${run.label} · ${((run.end - run.start) / 60).toFixed(1)} min</title></rect>`).join('');
+        <title>${run.label === 'hot_water' ? hotWater : run.label} · ${((run.end - run.start) / 60).toFixed(1)} min</title></rect>`).join('');
     const gapPoints = compressorPoints[0]?.time > start
       ? [{state: 'unavailable', time: start}, ...compressorPoints] : compressorPoints;
     const gaps = compressorStatus ? '' : gapPoints.map(({state, time}, index) => {
@@ -469,9 +474,9 @@ class OverviewCard extends HTMLElement {
         aria-label="${escape(this.stateWord(state))}"><title>${escape(this.stateWord(state))}</title></rect>`;
     }).join('');
     // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-199
-    const blockLabel = escape(this.gridLabel('utility_block'));
+    const blockLabel = escape(this.enumState(GRID, 'utility_block'));
     const grid = series.get(GRID);
-    const gridStatus = grid.some(({state}) => GRID_LABELS.has(state)) ? undefined : this.stateWord();
+    const gridStatus = grid.some(({state}) => this.entities.get(GRID)?.state.attributes.options?.includes(state)) ? undefined : this.stateWord();
     const blocks = grid.map(({state, time}, index) => {
       const until = grid[index + 1]?.time ?? end;
       if (state !== 'utility_block' || until <= time) return '';
@@ -495,7 +500,7 @@ class OverviewCard extends HTMLElement {
       ${lane('Heat to the rooms [kW]', 56, trace(ROOM_HEAT, 'Heat to the rooms', heatScale, '#5fb88a'), numericStatus(ROOM_HEAT))}
       ${lane(blockLabel, 24, blocks, gridStatus)}
       <div class="axis">${ticks.join('')}</div>
-      <div class="legend">${bandLegend.join('')} ${swatch('currentColor', 'Hot water / unscored')}
+      <div class="legend">${bandLegend.join('')} ${swatch('currentColor', hotWater + ' / unscored')}
         ${swatch(BAND_COLORS.warning, blockLabel)}</div>
       <div class="legend">${BUFFER.map(([key, label, color]) =>
         `<span${this.entityAttributes(key, `legend:${key}`)}>${swatch(color, label)}</span>`).join('')}</div>
@@ -541,7 +546,7 @@ class OverviewCard extends HTMLElement {
       link(FR2, 'FR2', ['off', 'on'][get(FR2)] ?? this.stateWord()),
       ...BUFFER.map(([key, label]) => link(key, label, reading(get(key), '°C'))),
       link(ROOM_HEAT, 'Heat to the rooms', reading(get(ROOM_HEAT), 'kW')),
-      link(GRID, 'Smart Grid', this.gridLabel(get(GRID))),
+      link(GRID, 'Smart Grid', this.enumState(GRID, get(GRID))),
     ].join(' · ');
   }
 
@@ -550,7 +555,7 @@ class OverviewCard extends HTMLElement {
     const warning = mode === 'utility_block' ? ` style="color:${BAND_COLORS.warning}"` : '';
     const markup = `<style>${STYLES}</style><ha-card>
       <header><h2>${escape(this.config.title || NAME)}</h2>
-        <span${this.entityAttributes(GRID)}${warning}>Smart Grid · ${escape(this.gridLabel(mode))}</span>
+        <span${this.entityAttributes(GRID)}${warning}>Smart Grid · ${escape(this.enumState(GRID, mode))}</span>
       </header>
       <div class="body"><div class="tiles">${this.tiles()}</div>${this.strip()}</div></ha-card>`;
     const root = this.shadowRoot;

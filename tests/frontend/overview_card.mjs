@@ -1,3 +1,4 @@
+import {germanEnums} from './enums.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -63,6 +64,7 @@ for (const [stat, unit, band] of [
   register: `derived_heating_run_${stat}`, unit_of_measurement: unit, band,
 };
 
+const german = germanEnums(fixture);
 const requests = [];
 let historyScenario = 'normal';
 let now = Date.parse('2026-01-15T12:00:00Z');
@@ -75,7 +77,11 @@ globalThis.setInterval = (callback, delay) => {
   return timerId;
 };
 globalThis.clearInterval = id => { timers.delete(id); };
+const englishState = ({state}) => ({
+  utility_block:'Utility block', normal:'Normal', comfort:'Comfort', maximum:'Maximum', hot_water:'Hot water',
+})[state] ?? state;
 const hass = {
+  formatEntityState: englishState,
   ...fixture,
   locale: {language: 'en-GB'},
   config: {time_zone: 'UTC'},
@@ -103,7 +109,7 @@ const hass = {
     return Object.fromEntries([
       entity('dinput_199', [[0, 'off'], [10, 'on'], [15, 'off'], [20, 'on'], [40, 'off'],
         [50, 'on'], [140, 'off'], [150, 'on'], [190, 'off'], ...openRun]),
-      entity('input_1', [[0, historyScenario === 'defrost' ? 'Defrost' : 'heating'], [150 + 0.2 / 60, 'Hot water']]),
+      entity('input_1', historyScenario === 'legacy' ? [[0, 'Heat'], [20, 'Hot water'], [50, 'heat'], [150, 'hot_water']] : [[0, historyScenario === 'defrost' ? 'defrost' : 'heat'], [150 + 0.2 / 60, 'hot_water']]),
       entity('dinput_209', [[0, 'off'], [5, 'on'], [80, 'off']]),
       entity('input_82', [[0, 'normal'], [270, 'utility_block'], [330, 'normal']]),
       entity('input_41', [[0, 30, '°C'], [15, 84.2, '°F']]),
@@ -120,7 +126,7 @@ const hass = {
         if (historyScenario === 'missing-lanes') return [];
         if (historyScenario === 'invalid-lanes') return [[id, rows([[0, 'unavailable'], [10, 'unknown']])]];
       }
-      if (id !== byRegister.dinput_199 || ['normal', 'defrost', 'mode-error', 'numeric-error',
+      if (id !== byRegister.dinput_199 || ['normal', 'legacy', 'defrost', 'mode-error', 'numeric-error',
         'missing-lanes', 'invalid-lanes', 'stalled-numeric'].includes(historyScenario)) return [[id, samples]];
       if (historyScenario === 'late-off') return [entity('dinput_199', [[360, 'off']])];
       if (historyScenario === 'off') return [entity('dinput_199', [[0, 'off']])];
@@ -154,7 +160,14 @@ hass.formatEntityState = ({state}) => state === 'utility_block' ? 'Localized blo
 setState('input_82', 'utility_block');
 card.hass = hass;
 assert.match(html(), /<header[^>]*>.*?Localized block.*?<\/header>/s);
-delete hass.formatEntityState;
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
+const localized = {...hass, ...german.hass};
+card.hass = localized;
+assert.match(html(), /<title>EVU-Sperre<\/title>/);
+assert.match(html(), /<title>Warmwasser · 40\.0 min<\/title>/);
+assert.match(html(), /Smart Grid · EVU-Sperre/);
+assert.doesNotMatch(html(), /Hot water|Passive cooling|Utility block/);
+hass.formatEntityState = englishState;
 setState('input_82', 'normal');
 card.hass = hass;
 
@@ -227,6 +240,7 @@ display('Buffer', 'Judgement', 'Unknown locally', undefined, undefined, true);
 const segments = [...html().matchAll(/<rect[^>]*class="run"[^>]*x="([^"]+)"[^>]*width="([^"]+)"[^>]*fill="([^"]+)"/g)];
 assert.equal(segments.length, 4);
 assert.deepEqual(segments.map(match => match[3]), ['#d46161', '#d4a14d', '#5fb88a', 'currentColor']);
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
 assert.match(html(), /<title>Hot water · 40\.0 min<\/title>/);
 const timeAxis = html().match(/viewBox="0 0 (\d+) \d+"/);
 assert.ok(timeAxis);
@@ -450,6 +464,22 @@ for (const key of ['short_heating_runs_today', 'heating_run_mean', 'running_hour
   card.click({target: {closest: selector => section.closest(selector)}});
   assert.deepEqual(events.slice(before).map(({type, detail}) => [type, detail.entityId]),
     [['hass-more-info', id], ['hass-more-info', id]]);
+}
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
+historyScenario = 'legacy';
+card.hass = localized;
+await refreshHistory();
+for (const duration of [20, 40]) {
+  assert.ok(compressorLane().includes(`<title>Warmwasser · ${duration}.0 min</title>`));
+}
+for (const missing of [false, true]) {
+  const states = structuredClone(localized.states);
+  if (missing) delete states[byRegister.input_1];
+  else delete states[byRegister.input_1].attributes.options;
+  card.hass = {...localized, states};
+  await refreshHistory();
+  display('Starts today', 'Warmwasser', '2');
+  assert.match(html(), /Warmwasser \/ unscored/);
 }
 card.isConnected = false;
 card.disconnectedCallback();

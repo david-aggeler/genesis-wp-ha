@@ -84,8 +84,8 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
     for register, spec in REGISTERS.items():
         if not spec[coordinator.kind] or register in coordinator.excluded or register in REGISTER_EXCLUSIONS:
             continue
-        if register == ATTR_INPUT_COMFORT_MODE and coordinator.kind in spec.get(KEY_ENUM, {}):
-            sensors.append(SmartGridModeSensor(coordinator, register))
+        if coordinator.kind in spec.get(KEY_ENUM, {}):
+            sensors.append(EnumRegisterSensor(coordinator, register))
         elif spec[KEY_REG_TYPE] == REG_INPUT:
             sensors.append(ThermiaGenericSensor(coordinator, register))
         elif spec[KEY_REG_TYPE] == REG_HOLDING:
@@ -178,6 +178,14 @@ class RegisterSensor(RegisterAnchor, SensorEntity):
         self._attr_entity_category = coordinator.entity_category_for(kind)
         if kind in REGISTERS:
             spec = REGISTERS[kind]
+            # DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-216
+            if coordinator.kind in spec.get(KEY_ENUM, {}):
+                self._attr_device_class = SensorDeviceClass.ENUM
+                self._attr_state_class = None
+                self._attr_native_unit_of_measurement = None
+                self._attr_options = list(spec[KEY_ENUM][coordinator.kind].values())
+                self._attr_translation_key = "controller_comfort_mode" if kind == ATTR_INPUT_COMFORT_MODE else kind
+                return
             override = REGISTER_OVERRIDES.get(kind, {})
             self._value_kind = override.get("kind", spec.get(KEY_KIND, {}).get(coordinator.kind))
             self._attr_native_unit_of_measurement = override.get("unit", spec.get(KEY_UNIT, {}).get(coordinator.kind))
@@ -256,7 +264,7 @@ class ThermiaHeatpumpSensor(RegisterSensor):
     @property
     def native_value(self):
         """Return the state."""
-        return self.coordinator.data.get(self.kind)
+        return self.coordinator.register_value(self.kind)
 
     @property
     def extra_state_attributes(self):
@@ -264,7 +272,7 @@ class ThermiaHeatpumpSensor(RegisterSensor):
         attrs = {}
         for attr in HEATPUMP_ATTRIBUTES:
             label = (attr[0].split("_", 1)[-1]).title()
-            val = self.coordinator.data.get(attr[0])
+            val = self.coordinator.register_value(attr[0])
             if attr[1] and val is not None:
                 val = f"{val} {attr[1]}"
             attrs[label] = val
@@ -275,6 +283,8 @@ class ThermiaHeatpumpSensor(RegisterSensor):
     @property
     def icon(self):
         """Return the icon."""
+        if self.device_class is not None:
+            return None
         if self.has_alarm():
             return "mdi:alert"
         return "mdi:pulse"
@@ -284,20 +294,13 @@ class ThermiaHeatpumpSensor(RegisterSensor):
 
 
 # DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-198
-class SmartGridModeSensor(RegisterSensor):
-    """Keep the Comfort Mode register identity and expose its library label."""
-
-    _attr_translation_key = "controller_comfort_mode"
-
-    def __init__(self, coordinator, kind):
-        super().__init__(coordinator, kind)
-        self._attr_device_class = SensorDeviceClass.ENUM
-        self._attr_options = list(REGISTERS[kind][KEY_ENUM][coordinator.kind].values())
+# DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-216
+class EnumRegisterSensor(RegisterSensor):
+    """Publish a translated enum key and keep the controller code for diagnostics."""
 
     @property
     def native_value(self):
-        mode = self.coordinator.labels.get(self.kind)
-        return mode.label if mode is not None else None
+        return self.coordinator.register_value(self.kind)
 
     @property
     def extra_state_attributes(self):
