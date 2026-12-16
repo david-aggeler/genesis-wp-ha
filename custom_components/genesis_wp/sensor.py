@@ -30,10 +30,7 @@ from .cycles import HOT_WATER, mean_band, run_band
 
 from .register_entity import RegisterAnchor
 
-from .const import ATTR_ICON
-from .const import ATTR_LABEL
 from .const import CORE_SETTINGS
-from .const import SETTING_NAMES
 from .const import CURVE_X
 from .const import DOMAIN
 from .const import HEATPUMP_ALARMS
@@ -43,7 +40,6 @@ from .const import HEATPUMP_SENSOR
 from .const import OUTDOOR_TEMPERATURE
 from .const import REGISTER_EXCLUSIONS
 from .const import REGISTER_OVERRIDES
-from .const import SENSOR_TYPES
 from .const import SETTING_DEPENDENCIES
 
 _LOGGER = logging.getLogger(__name__)
@@ -173,6 +169,8 @@ class RegisterSensor(RegisterAnchor, SensorEntity):
         """Initialize."""
         self.coordinator = coordinator
         self.kind = kind
+        # DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-215
+        self._attr_translation_key = "controller_comfort_mode" if kind == ATTR_INPUT_COMFORT_MODE else kind
         self._attr_unique_id = coordinator.unique_id(kind)
         self._attr_device_info = coordinator.device_info_for(kind)
         self._attr_entity_category = coordinator.entity_category_for(kind)
@@ -184,7 +182,6 @@ class RegisterSensor(RegisterAnchor, SensorEntity):
                 self._attr_state_class = None
                 self._attr_native_unit_of_measurement = None
                 self._attr_options = list(spec[KEY_ENUM][coordinator.kind].values())
-                self._attr_translation_key = "controller_comfort_mode" if kind == ATTR_INPUT_COMFORT_MODE else kind
                 return
             override = REGISTER_OVERRIDES.get(kind, {})
             self._value_kind = override.get("kind", spec.get(KEY_KIND, {}).get(coordinator.kind))
@@ -200,11 +197,6 @@ class RegisterSensor(RegisterAnchor, SensorEntity):
 
     def _subscribed(self):
         return [self.kind]
-
-    def _use_core_setting(self):
-        """Keep the established core setting name and default visibility."""
-        self._attr_name = CORE_SETTINGS[self.kind]
-        self._attr_entity_registry_enabled_default = True
 
     @property
     def state_class(self):
@@ -248,12 +240,13 @@ class RegisterSensor(RegisterAnchor, SensorEntity):
 class ThermiaHeatpumpSensor(RegisterSensor):
     """The heat pump's operating state, with the main readings as attributes."""
 
-    _attr_name = "Heatpump"
     _attr_entity_registry_enabled_default = True
 
     def __init__(self, coordinator, kind):
         """Initialize."""
         super().__init__(coordinator, kind)
+        # DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-215
+        self._attr_translation_key = "heatpump"
         self._attr_unique_id = f"{coordinator.entry_id}_heatpump"
         self._attr_device_info = coordinator.device_info
         self._attr_entity_category = None
@@ -314,11 +307,9 @@ class ThermiaGenericSensor(RegisterSensor):
     def __init__(self, coordinator, kind):
         """Initialize."""
         super().__init__(coordinator, kind)
-        meta = SENSOR_TYPES.get(kind, {})
-        self._attr_name = meta.get(ATTR_LABEL, kind.removeprefix("input_").replace("_", " ").title())
-        self._attr_icon = meta.get(ATTR_ICON, "mdi:gauge").replace("mdi-", "mdi:")
+        self._attr_icon = "mdi:gauge"
         if kind in CORE_SETTINGS:
-            self._use_core_setting()
+            self._attr_entity_registry_enabled_default = True
 
     def _subscribed(self):
         curve = HEATING_CURVES.get(self.kind)
@@ -360,9 +351,8 @@ class ThermiaSettingSensor(RegisterSensor):
     def __init__(self, coordinator, kind):
         """Initialize."""
         super().__init__(coordinator, kind)
-        self._attr_name = SETTING_NAMES.get(kind, kind.removeprefix("holding_").replace("_", " ").title())
         if kind in CORE_SETTINGS:
-            self._use_core_setting()
+            self._attr_entity_registry_enabled_default = True
 
     def _subscribed(self):
         return [self.kind, *SETTING_DEPENDENCIES.get(self.kind, ())]
@@ -374,10 +364,6 @@ class ThermiaSettingSensor(RegisterSensor):
 
 
 # DHF-REQ: genesis-wp-ha/requirement-26
-# The names say the value is an estimate (issue-23); the chips keep their short labels.
-FLOW_NAMES = {"condenser_flow": "Estimated condenser flow", "brine_flow": "Estimated brine flow"}
-
-
 class FlowSensor(SensorEntity):
     """A loop's estimated flow from the library's FlowEstimator held by the coordinator.
 
@@ -398,7 +384,8 @@ class FlowSensor(SensorEntity):
         """Initialize; the sensor sits on the heat pump's internal device with the loop's pump."""
         self.coordinator = coordinator
         self.key = key
-        self._attr_name = FLOW_NAMES[key]
+        # DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-215
+        self._attr_translation_key = f"derived_{key}"
         self._attr_unique_id = f"{coordinator.entry_id}_derived_{key}"
         loop = coordinator.flow_estimators[key].loop
         self._attr_device_info = coordinator.device_info_for(loop.pump)
@@ -470,7 +457,8 @@ class HC2ReturnSensor(CoordinatorEntity, SensorEntity):
     """The estimated heating circuit 2 return temperature."""
 
     _attr_has_entity_name = True
-    _attr_name = "Estimated circuit 2 return"
+    # DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-215
+    _attr_translation_key = "derived_hc2_return"
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS

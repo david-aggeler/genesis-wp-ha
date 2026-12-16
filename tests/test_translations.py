@@ -1,0 +1,58 @@
+"""Translation coverage and the owner's generated review table."""
+
+import ast
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+from genesis_wp.groups import CATEGORIES
+from homeassistant.helpers import entity_registry as er
+
+from .harness import PROFILES
+from .helpers import setup_entry
+
+ROOT = Path(__file__).parents[1]
+COMPONENT = ROOT / "custom_components/genesis_wp"
+SOURCE, ENGLISH, GERMAN = [
+    json.loads((COMPONENT / path).read_text())
+    for path in ("strings.json", "translations/en.json", "translations/de.json")
+]
+
+
+# DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-215
+@pytest.mark.parametrize("profile", PROFILES)
+async def test_entity_names(hass, start_emulator, profile):
+    entry = await setup_entry(hass, await start_emulator(profile))
+    entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    assert entities
+    for entity in entities:
+        assert entity.translation_key, entity.entity_id
+        for catalog in (ENGLISH, GERMAN):
+            assert catalog["entity"][entity.domain][entity.translation_key]["name"].strip()
+
+
+# DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-215
+def test_name_sources():
+    assert SOURCE == ENGLISH
+    for catalog in (ENGLISH, GERMAN):
+        for category in set(CATEGORIES) | {"external_heater"}:
+            assert catalog["device"][category]["name"].strip()
+    for path in COMPONENT.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Store):
+                assert ast.unparse(node).split(".")[-1] != "_attr_name", (path, node.lineno)
+
+
+# DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-218
+def test_translation_table(tmp_path):
+    output = tmp_path / "translations.md"
+    subprocess.run([sys.executable, ROOT / "scripts/translation_table.py", output], check=True)
+    assert output.read_bytes() == (ROOT / "docs/translations.md").read_bytes()
+    rows = output.read_text().splitlines()
+    for platform in ENGLISH["entity"].values():
+        for key, item in platform.items():
+            assert any(f"| — | {key} | {item['name']} |" in row for row in rows)
+            for state, label in item.get("state", {}).items():
+                assert any(f"| {key}.{state} | {label} |" in row for row in rows)

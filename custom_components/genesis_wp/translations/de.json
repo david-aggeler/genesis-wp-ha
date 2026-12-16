@@ -27,6 +27,27 @@
     },
     "ksm": {
       "name": "Kältemittel-Sicherheitsmodul (KSM)"
+    },
+    "buffer_tank": {
+      "name": "Pufferspeicher"
+    },
+    "hot_water": {
+      "name": "Warmwasser"
+    },
+    "cooling": {
+      "name": "Kühlung"
+    },
+    "pool": {
+      "name": "Pool"
+    },
+    "internal_heat_pump": {
+      "name": "Interne Wärmepumpe"
+    },
+    "electric_meter_and_energy": {
+      "name": "Stromzähler und Energie"
+    },
+    "controller": {
+      "name": "Regler"
     }
   },
   "entity": {
@@ -275,6 +296,1356 @@
           "disabled": "Deaktiviert",
           "internal": "Intern"
         }
+      },
+      "input_status_bits": {
+        "name": "Statusbits"
+      },
+      "input_compressor_available_gears": {
+        "name": "Verfügbare Verdichterstufen"
+      },
+      "input_compressor_speed_rpm": {
+        "name": "Verdichterdrehzahl in U/min"
+      },
+      "input_external_additional_heater_current_demand": {
+        "name": "Aktueller Bedarf des externen Zusatzheizers"
+      },
+      "input_discharge_pipe_temperature": {
+        "name": "Heißgastemperatur"
+      },
+      "input_condenser_in_temperature": {
+        "name": "Verflüssigereintrittstemperatur"
+      },
+      "input_condenser_out_temperature": {
+        "name": "Verflüssigeraustrittstemperatur"
+      },
+      "input_brine_in_temperature": {
+        "name": "Soleeintrittstemperatur"
+      },
+      "input_brine_out_temperature": {
+        "name": "Soleaustrittstemperatur"
+      },
+      "input_system_supply_line_temperature": {
+        "name": "Systemvorlauftemperatur"
+      },
+      "input_outdoor_temperature": {
+        "name": "Außentemperatur"
+      },
+      "input_tap_water_top_temperature": {
+        "name": "Warmwassertemperatur oben"
+      },
+      "input_tap_water_lower_temperature": {
+        "name": "Warmwassertemperatur unten"
+      },
+      "input_tap_water_weighted_temperature": {
+        "name": "Gewichtete Warmwassertemperatur"
+      },
+      "input_system_supply_line_calculated_set_point": {
+        "name": "Solltemperatur Heizkreis 1"
+      },
+      "input_selected_heat_curve": {
+        "name": "Gewählte Heizkurve"
+      },
+      "input_heat_curve_x_coordinate_1": {
+        "name": "X-Koordinate 1 der Heizkurve"
+      },
+      "input_heat_curve_x_coordinate_2": {
+        "name": "X-Koordinate 2 der Heizkurve"
+      },
+      "input_heat_curve_x_coordinate_3": {
+        "name": "X-Koordinate 3 der Heizkurve"
+      },
+      "input_heat_curve_x_coordinate_4": {
+        "name": "X-Koordinate 4 der Heizkurve"
+      },
+      "input_heat_curve_x_coordinate_5": {
+        "name": "X-Koordinate 5 der Heizkurve"
+      },
+      "input_heat_curve_x_coordinate_6": {
+        "name": "X-Koordinate 6 der Heizkurve"
+      },
+      "input_heat_curve_x_coordinate_7": {
+        "name": "X-Koordinate 7 der Heizkurve"
+      },
+      "input_calculated_heating_demand": {
+        "name": "Berechneter Heizbedarf"
+      },
+      "input_cooling_season_integral_value": {
+        "name": "Integralwert der Kühlsaison"
+      },
+      "input_condenser_circulation_pump_speed": {
+        "name": "Drehzahl der Verflüssigerpumpe"
+      },
+      "input_mix_valve_1_supply_line_temperature": {
+        "name": "Vorlauftemperatur an Mischer 1"
+      },
+      "input_buffer_tank_temperature": {
+        "name": "Pufferspeichertemperatur"
+      },
+      "input_mix_valve_1_position": {
+        "name": "Mischersignal"
+      },
+      "input_brine_circulation_pump_speed": {
+        "name": "Drehzahl der Solepumpe"
+      },
+      "input_hgw_supply_line_temperature": {
+        "name": "HGW-Vorlauftemperatur"
+      },
+      "input_hot_water_directional_valve_position": {
+        "name": "Stellung des Warmwasserumschaltventils"
+      },
+      "input_compressor_operating_hours": {
+        "name": "Betriebsstunden des Verdichters"
+      },
+      "input_tap_water_operating_hours": {
+        "name": "Betriebsstunden der Warmwasserbereitung"
+      },
+      "input_external_additional_heater_operating_hours": {
+        "name": "Betriebsstunden des externen Zusatzheizers"
+      },
+      "input_compressor_speed_percent": {
+        "name": "Verdichterdrehzahl in Prozent"
+      },
+      "input_software_version_major": {
+        "name": "Hauptversion der Software"
+      },
+      "input_software_version_minor": {
+        "name": "Nebenversion der Software"
+      },
+      "input_software_version_micro": {
+        "name": "Korrekturversion der Software"
+      },
+      "input_compressor_temporarily_blocked": {
+        "name": "Verdichter vorübergehend gesperrt"
+      },
+      "input_compressor_current_gear": {
+        "name": "Aktuelle Verdichterstufe"
+      },
+      "input_internal_additional_heater_current_step": {
+        "name": "Aktuelle Stufe des internen Zusatzheizers"
+      },
+      "input_buffer_tank_charge_set_point": {
+        "name": "Ladesollwert des Pufferspeichers"
+      },
+      "input_electric_meter_l1_current": {
+        "name": "Strom am Stromzähler L1"
+      },
+      "input_electric_meter_l2_current": {
+        "name": "Strom am Stromzähler L2"
+      },
+      "input_electric_meter_l3_current": {
+        "name": "Strom am Stromzähler L3"
+      },
+      "input_electric_meter_l1_0_voltage": {
+        "name": "Spannung am Stromzähler L1–0"
+      },
+      "input_electric_meter_l2_0_voltage": {
+        "name": "Spannung am Stromzähler L2–0"
+      },
+      "input_electric_meter_l3_0_voltage": {
+        "name": "Spannung am Stromzähler L3–0"
+      },
+      "input_electric_meter_l1_l2_voltage": {
+        "name": "Spannung am Stromzähler L1–L2"
+      },
+      "input_electric_meter_l2_l3_voltage": {
+        "name": "Spannung am Stromzähler L2–L3"
+      },
+      "input_electric_meter_l3_l1_voltage": {
+        "name": "Spannung am Stromzähler L3–L1"
+      },
+      "input_electric_meter_l1_power": {
+        "name": "Leistung am Stromzähler L1"
+      },
+      "input_electric_meter_l2_power": {
+        "name": "Leistung am Stromzähler L2"
+      },
+      "input_electric_meter_l3_power": {
+        "name": "Leistung am Stromzähler L3"
+      },
+      "input_electric_meter_meter_value": {
+        "name": "Zählerstand des Stromzählers"
+      },
+      "input_electric_meter_kwh_total": {
+        "name": "Gesamtenergie am Stromzähler in kWh"
+      },
+      "input_wcs_valve_position": {
+        "name": "WCS-Ventilstellung"
+      },
+      "input_twc_valve_position": {
+        "name": "TWC-Ventilstellung"
+      },
+      "input_mix_valve_2_position": {
+        "name": "Stellung von Mischer 2"
+      },
+      "input_mix_valve_3_position": {
+        "name": "Stellung von Mischer 3"
+      },
+      "input_mix_valve_4_position": {
+        "name": "Stellung von Mischer 4"
+      },
+      "input_mix_valve_5_position": {
+        "name": "Stellung von Mischer 5"
+      },
+      "input_dew_point_room": {
+        "name": "Raumtaupunkt"
+      },
+      "input_cooling_supply_line_mix_valve_position": {
+        "name": "Stellung des Kühlvorlaufmischers"
+      },
+      "input_surplus_heat_fan_speed": {
+        "name": "Lüfterdrehzahl für Überschusswärme"
+      },
+      "input_pool_supply_line_mix_valve_position": {
+        "name": "Stellung des Poolvorlaufmischers"
+      },
+      "input_twc_supply_line_temperature": {
+        "name": "TWC-Vorlauftemperatur"
+      },
+      "input_twc_return_temperature": {
+        "name": "TWC-Rücklauftemperatur"
+      },
+      "input_wcs_return_line_temperature": {
+        "name": "WCS-Rücklauftemperatur"
+      },
+      "input_twc_end_tank_temperature": {
+        "name": "TWC-Endspeichertemperatur"
+      },
+      "input_mix_valve_2_supply_line_temperature": {
+        "name": "Vorlauftemperatur an Mischer 2"
+      },
+      "input_mix_valve_3_supply_line_temperature": {
+        "name": "Vorlauftemperatur an Mischer 3"
+      },
+      "input_mix_valve_4_supply_line_temperature": {
+        "name": "Vorlauftemperatur an Mischer 4"
+      },
+      "input_cooling_circuit_return_line_temperature": {
+        "name": "Kühlkreisrücklauftemperatur"
+      },
+      "input_cooling_tank_temperature": {
+        "name": "Kühlspeichertemperatur"
+      },
+      "input_cooling_tank_return_line_temperature": {
+        "name": "Kühlspeicherrücklauftemperatur"
+      },
+      "input_cooling_circuit_supply_line_temperature": {
+        "name": "Kühlkreisvorlauftemperatur"
+      },
+      "input_mix_valve_5_supply_line_temperature": {
+        "name": "Vorlauftemperatur an Mischer 5"
+      },
+      "input_mix_valve_2_return_line_temperature": {
+        "name": "Rücklauftemperatur an Mischer 2"
+      },
+      "input_mix_valve_3_return_line_temperature": {
+        "name": "Rücklauftemperatur an Mischer 3"
+      },
+      "input_mix_valve_4_return_line_temperature": {
+        "name": "Rücklauftemperatur an Mischer 4"
+      },
+      "input_mix_valve_5_return_line_temperature": {
+        "name": "Rücklauftemperatur an Mischer 5"
+      },
+      "input_surplus_heat_return_line_temperature": {
+        "name": "Rücklauftemperatur im Überschusswärmekreis"
+      },
+      "input_surplus_heat_supply_line_temperature": {
+        "name": "Vorlauftemperatur im Überschusswärmekreis"
+      },
+      "input_pool_supply_line_temperature": {
+        "name": "Poolvorlauftemperatur"
+      },
+      "input_pool_return_line_temperature": {
+        "name": "Poolrücklauftemperatur"
+      },
+      "input_room_temperature_sensor": {
+        "name": "Raumtemperaturfühler"
+      },
+      "input_bubble_point": {
+        "name": "Siedepunkt"
+      },
+      "input_dew_point": {
+        "name": "Taupunkt"
+      },
+      "input_superheat_temperature": {
+        "name": "Überhitzung"
+      },
+      "input_sub_cooling_temperature": {
+        "name": "Unterkühlung"
+      },
+      "input_low_pressure_side": {
+        "name": "Niederdruckseite"
+      },
+      "input_high_pressure_side": {
+        "name": "Hochdruckseite"
+      },
+      "input_liquid_line_temperature": {
+        "name": "Temperatur der Flüssigkeitsleitung"
+      },
+      "input_suction_gas_temperature": {
+        "name": "Sauggastemperatur"
+      },
+      "input_heating_season_integral_value": {
+        "name": "Integralwert der Heizsaison"
+      },
+      "input_p_value_for_gear_shifting_and_demand_calculation": {
+        "name": "P-Anteil für Stufenwechsel und Bedarfsberechnung"
+      },
+      "input_i_value_for_gear_shifting_and_demand_calculation": {
+        "name": "I-Anteil für Stufenwechsel und Bedarfsberechnung"
+      },
+      "input_d_value_for_gear_shifting_and_demand_calculation": {
+        "name": "D-Anteil für Stufenwechsel und Bedarfsberechnung"
+      },
+      "input_i_value_for_compressor_on_off_buffer_tank": {
+        "name": "I-Anteil für Verdichterschaltung am Pufferspeicher"
+      },
+      "input_p_value_for_compressor_on_off_buffer_tank": {
+        "name": "P-Anteil für Verdichterschaltung am Pufferspeicher"
+      },
+      "input_mix_valve_cooling_opening_degree": {
+        "name": "Öffnungsgrad des Kühlmischers"
+      },
+      "input_desired_gear_for_tap_water": {
+        "name": "Sollstufe für Warmwasser"
+      },
+      "input_desired_gear_for_heating": {
+        "name": "Sollstufe für Heizung"
+      },
+      "input_desired_gear_for_cooling": {
+        "name": "Sollstufe für Kühlung"
+      },
+      "input_desired_gear_for_pool": {
+        "name": "Sollstufe für Pool"
+      },
+      "input_number_of_available_secondaries_genesis": {
+        "name": "Anzahl verfügbarer Genesis-Folgegeräte"
+      },
+      "input_number_of_available_secondaries_legacy": {
+        "name": "Anzahl verfügbarer älterer Folgegeräte"
+      },
+      "input_total_distributed_gears_to_all_units": {
+        "name": "Summe der zugewiesenen Leistungsstufen"
+      },
+      "input_maximum_gear_out_of_all_the_currently_requested_gears": {
+        "name": "Höchste aktuell angeforderte Leistungsstufe"
+      },
+      "input_desired_temperature_distribution_circuit_mix_valve_1": {
+        "name": "Solltemperatur Heizkreis 2"
+      },
+      "input_desired_temperature_distribution_circuit_mix_valve_2": {
+        "name": "Solltemperatur im Verteilerkreis an Mischer 2"
+      },
+      "input_desired_temperature_distribution_circuit_mix_valve_3": {
+        "name": "Solltemperatur im Verteilerkreis an Mischer 3"
+      },
+      "input_desired_temperature_distribution_circuit_mix_valve_4": {
+        "name": "Solltemperatur im Verteilerkreis an Mischer 4"
+      },
+      "input_desired_temperature_distribution_circuit_mix_valve_5": {
+        "name": "Solltemperatur im Verteilerkreis an Mischer 5"
+      },
+      "input_disconnect_hot_gas_end_tank": {
+        "name": "Heißgas-Endspeicher trennen"
+      },
+      "input_legacy_heat_pump_compressor_running": {
+        "name": "Verdichter der älteren Wärmepumpe läuft"
+      },
+      "input_legacy_heat_pump_reporting_alarm": {
+        "name": "Alarmmeldung der älteren Wärmepumpe"
+      },
+      "input_legacy_heat_pump_start_signal": {
+        "name": "Startsignal der älteren Wärmepumpe"
+      },
+      "input_legacy_heat_pump_tap_water_signal": {
+        "name": "Warmwassersignal der älteren Wärmepumpe"
+      },
+      "input_primary_unit_alarm_combined_output_of_all_class_d_alarms": {
+        "name": "Sammelalarm der Klasse D am Hauptgerät"
+      },
+      "input_primary_unit_alarm_primary_unit_has_lost_communication": {
+        "name": "Kommunikationsverlust am Hauptgerät"
+      },
+      "input_primary_unit_alarm_class_a_alarm_detected_on_the_genesis_secondary": {
+        "name": "Hauptgerät meldet Alarm der Klasse A am Genesis-Folgegerät"
+      },
+      "input_primary_unit_alarm_class_b_alarm_detected_on_the_genesis_secondary": {
+        "name": "Hauptgerät meldet Alarm der Klasse B am Genesis-Folgegerät"
+      },
+      "input_primary_unit_alarm_combined_output_of_all_class_e_alarms": {
+        "name": "Sammelalarm der Klasse E am Hauptgerät"
+      },
+      "input_primary_unit_alarm_general_legacy_heat_pump_alarm": {
+        "name": "Hauptgerät meldet allgemeinen Alarm der älteren Wärmepumpe"
+      },
+      "input_primary_unit_alarm_primary_unit_can_not_communicate_with_expansion": {
+        "name": "Kommunikationsfehler zwischen Hauptgerät und Erweiterung"
+      },
+      "holding_max_limitation": {
+        "name": "Obergrenze"
+      },
+      "holding_min_limitation": {
+        "name": "Untergrenze"
+      },
+      "holding_comfort_wheel_setting": {
+        "name": "Raumsollwert"
+      },
+      "holding_set_point_heat_curve_y_1": {
+        "name": "Heizkreis 1 bei 17 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_heat_curve_y_2": {
+        "name": "Heizkreis 1 bei 10 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_heat_curve_y_3": {
+        "name": "Heizkreis 1 bei 5 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_heat_curve_y_4": {
+        "name": "Heizkreis 1 bei 0 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_heat_curve_y_5": {
+        "name": "Heizkreis 1 bei -5 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_heat_curve_y_6": {
+        "name": "Heizkreis 1 bei -15 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_heat_curve_y_7": {
+        "name": "Heizkreis 1 bei -25 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_heating_season_stop_temperature": {
+        "name": "Heizgrenze (Außentemperatur)"
+      },
+      "holding_start_temperature_tap_water": {
+        "name": "Einschalttemperatur für Warmwasser"
+      },
+      "holding_stop_temperature_tap_water": {
+        "name": "Abschalttemperatur für Warmwasser"
+      },
+      "holding_minimum_allowed_gear_in_heating": {
+        "name": "Kleinste zulässige Heizstufe"
+      },
+      "holding_maximum_allowed_gear_in_heating": {
+        "name": "Größte zulässige Heizstufe"
+      },
+      "holding_maximum_allowed_gear_in_tap_water": {
+        "name": "Größte zulässige Warmwasserstufe"
+      },
+      "holding_minimum_allowed_gear_in_tap_water": {
+        "name": "Kleinste zulässige Warmwasserstufe"
+      },
+      "holding_cooling_mix_valve_set_point": {
+        "name": "Sollwert des Kühlmischers"
+      },
+      "holding_twc_mix_valve_set_point": {
+        "name": "Sollwert des TWC-Mischers"
+      },
+      "holding_wcs_return_line_set_point": {
+        "name": "WCS-Rücklaufsollwert"
+      },
+      "holding_twc_mix_valve_lowest_allowed_opening_degree": {
+        "name": "Minimaler Öffnungsgrad des TWC-Mischers"
+      },
+      "holding_twc_mix_valve_highest_allowed_opening_degree": {
+        "name": "Maximaler Öffnungsgrad des TWC-Mischers"
+      },
+      "holding_twc_start_temperature_immersion_heater": {
+        "name": "Einschalttemperatur des TWC-Heizstabs"
+      },
+      "holding_twc_start_delay_immersion_heater": {
+        "name": "Einschaltverzögerung des TWC-Heizstabs"
+      },
+      "holding_twc_stop_temperature_immersion_heater": {
+        "name": "Abschalttemperatur des TWC-Heizstabs"
+      },
+      "holding_wcs_mix_valve_lowest_allowed_opening_degree": {
+        "name": "Minimaler Öffnungsgrad des WCS-Mischers"
+      },
+      "holding_wcs_mix_valve_highest_allowed_opening_degree": {
+        "name": "Maximaler Öffnungsgrad des WCS-Mischers"
+      },
+      "holding_mix_valve_2_lowest_allowed_opening_degree": {
+        "name": "Minimaler Öffnungsgrad von Mischer 2"
+      },
+      "holding_mix_valve_2_highest_allowed_opening_degree": {
+        "name": "Maximaler Öffnungsgrad von Mischer 2"
+      },
+      "holding_mix_valve_3_lowest_allowed_opening_degree": {
+        "name": "Minimaler Öffnungsgrad von Mischer 3"
+      },
+      "holding_mix_valve_3_highest_allowed_opening_degree": {
+        "name": "Maximaler Öffnungsgrad von Mischer 3"
+      },
+      "holding_mix_valve_4_lowest_allowed_opening_degree": {
+        "name": "Minimaler Öffnungsgrad von Mischer 4"
+      },
+      "holding_mix_valve_4_highest_allowed_opening_degree": {
+        "name": "Maximaler Öffnungsgrad von Mischer 4"
+      },
+      "holding_mix_valve_5_lowest_allowed_opening_degree": {
+        "name": "Minimaler Öffnungsgrad von Mischer 5"
+      },
+      "holding_mix_valve_5_highest_allowed_opening_degree": {
+        "name": "Maximaler Öffnungsgrad von Mischer 5"
+      },
+      "holding_surplus_heat_chiller_set_point": {
+        "name": "Sollwert des Rückkühlers für Überschusswärme"
+      },
+      "holding_cooling_supply_line_mix_valve_lowest_allowed_opening_degree": {
+        "name": "Minimaler Öffnungsgrad des Kühlvorlaufmischers"
+      },
+      "holding_cooling_supply_line_mix_valve_highest_allowed_opening_degree": {
+        "name": "Maximaler Öffnungsgrad des Kühlvorlaufmischers"
+      },
+      "holding_surplus_heat_opening_degree_for_starting_fan_1": {
+        "name": "Öffnungsgrad für Start von Lüfter 1 bei Überschusswärme"
+      },
+      "holding_surplus_heat_opening_degree_for_starting_fan_2": {
+        "name": "Öffnungsgrad für Start von Lüfter 2 bei Überschusswärme"
+      },
+      "holding_surplus_heat_opening_degree_for_stopping_fan_1": {
+        "name": "Öffnungsgrad für Stopp von Lüfter 1 bei Überschusswärme"
+      },
+      "holding_surplus_heat_opening_degree_for_stopping_fan_2": {
+        "name": "Öffnungsgrad für Stopp von Lüfter 2 bei Überschusswärme"
+      },
+      "holding_surplus_heat_lowest_allowed_opening_degree": {
+        "name": "Minimaler Öffnungsgrad für Überschusswärme"
+      },
+      "holding_surplus_heat_highest_allowed_opening_degree": {
+        "name": "Maximaler Öffnungsgrad für Überschusswärme"
+      },
+      "holding_pool_charge_set_point": {
+        "name": "Ladesollwert des Pools"
+      },
+      "holding_pool_mix_valve_lowest_allowed_opening_degree": {
+        "name": "Minimaler Öffnungsgrad des Poolmischers"
+      },
+      "holding_pool_mix_valve_highest_allowed_opening_degree": {
+        "name": "Maximaler Öffnungsgrad des Poolmischers"
+      },
+      "holding_gear_shift_delay_heating": {
+        "name": "Stufenwechselverzögerung für Heizung"
+      },
+      "holding_gear_shift_delay_pool": {
+        "name": "Stufenwechselverzögerung für Pool"
+      },
+      "holding_gear_shift_delay_cooling": {
+        "name": "Stufenwechselverzögerung für Kühlung"
+      },
+      "holding_brine_in_high_alarm_limit": {
+        "name": "Obere Alarmgrenze am Soleeintritt"
+      },
+      "holding_brine_in_low_alarm_limit": {
+        "name": "Untere Alarmgrenze am Soleeintritt"
+      },
+      "holding_brine_out_low_alarm_limit": {
+        "name": "Untere Alarmgrenze am Soleaustritt"
+      },
+      "holding_brine_max_delta_limit": {
+        "name": "Maximale Solespreizung"
+      },
+      "holding_hot_gas_pump_start_temperature_discharge_pipe": {
+        "name": "Heißgastemperatur zum Start der Heißgaspumpe"
+      },
+      "holding_hot_gas_pump_lower_stop_limit_temperature_discharge_pipe": {
+        "name": "Untere Abschalttemperatur der Heißgaspumpe am Heißgasrohr"
+      },
+      "holding_hot_gas_pump_upper_stop_limit_temperature_discharge_pipe": {
+        "name": "Obere Abschalttemperatur der Heißgaspumpe am Heißgasrohr"
+      },
+      "holding_external_additional_heater_start": {
+        "name": "Start des externen Zusatzheizers"
+      },
+      "holding_condenser_pump_lowest_allowed_speed": {
+        "name": "Mindestdrehzahl der Verflüssigerpumpe"
+      },
+      "holding_brine_pump_lowest_allowed_speed": {
+        "name": "Mindestdrehzahl der Solepumpe"
+      },
+      "holding_external_additional_heater_stop": {
+        "name": "Stopp des externen Zusatzheizers"
+      },
+      "holding_condenser_pump_highest_allowed_speed": {
+        "name": "Höchstdrehzahl der Verflüssigerpumpe"
+      },
+      "holding_brine_pump_highest_allowed_speed": {
+        "name": "Höchstdrehzahl der Solepumpe"
+      },
+      "holding_condenser_pump_standby_speed": {
+        "name": "Bereitschaftsdrehzahl der Verflüssigerpumpe"
+      },
+      "holding_brine_pump_standby_speed": {
+        "name": "Bereitschaftsdrehzahl der Solepumpe"
+      },
+      "holding_minimum_allowed_gear_in_pool": {
+        "name": "Kleinste zulässige Poolstufe"
+      },
+      "holding_maximum_allowed_gear_in_pool": {
+        "name": "Größte zulässige Poolstufe"
+      },
+      "holding_minimum_allowed_gear_in_cooling": {
+        "name": "Kleinste zulässige Kühlstufe"
+      },
+      "holding_maximum_allowed_gear_in_cooling": {
+        "name": "Größte zulässige Kühlstufe"
+      },
+      "holding_start_temp_for_cooling": {
+        "name": "Einschalttemperatur für Kühlung"
+      },
+      "holding_stop_temp_for_cooling": {
+        "name": "Abschalttemperatur für Kühlung"
+      },
+      "holding_min_limitation_set_point_curve_radiator_mix_valve_1": {
+        "name": "Untergrenze der Heizkörperkurve an Mischer 1"
+      },
+      "holding_max_limitation_set_point_curve_radiator_mix_valve_1": {
+        "name": "Obergrenze der Heizkörperkurve an Mischer 1"
+      },
+      "holding_set_point_curve_y_coordinate_1_mix_valve_1": {
+        "name": "Heizkreis 2 bei 17 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_curve_y_coordinate_2_mix_valve_1": {
+        "name": "Heizkreis 2 bei 10 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_curve_y_coordinate_3_mix_valve_1": {
+        "name": "Heizkreis 2 bei 5 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_curve_y_coordinate_4_mix_valve_1": {
+        "name": "Heizkreis 2 bei 0 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_curve_y_coordinate_5_mix_valve_1": {
+        "name": "Heizkreis 2 bei -5 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_curve_y_coordinate_6_mix_valve_1": {
+        "name": "Heizkreis 2 bei -15 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_set_point_curve_y_coordinate_7_mix_valve_1": {
+        "name": "Heizkreis 2 bei -25 °C Außentemperatur (Heizkurve)"
+      },
+      "holding_fixed_system_supply_set_point": {
+        "name": "Fester Systemvorlaufsollwert"
+      },
+      "holding_min_limitation_set_point_curve_radiator_mix_valve_2": {
+        "name": "Untergrenze der Heizkörperkurve an Mischer 2"
+      },
+      "holding_max_limitation_set_point_curve_radiator_mix_valve_2": {
+        "name": "Obergrenze der Heizkörperkurve an Mischer 2"
+      },
+      "holding_set_point_curve_y_coordinate_1_mix_valve_2": {
+        "name": "Y-Koordinate 1 der Sollwertkurve an Mischer 2"
+      },
+      "holding_set_point_curve_y_coordinate_2_mix_valve_2": {
+        "name": "Y-Koordinate 2 der Sollwertkurve an Mischer 2"
+      },
+      "holding_set_point_curve_y_coordinate_3_mix_valve_2": {
+        "name": "Y-Koordinate 3 der Sollwertkurve an Mischer 2"
+      },
+      "holding_set_point_curve_y_coordinate_4_mix_valve_2": {
+        "name": "Y-Koordinate 4 der Sollwertkurve an Mischer 2"
+      },
+      "holding_set_point_curve_y_coordinate_5_mix_valve_2": {
+        "name": "Y-Koordinate 5 der Sollwertkurve an Mischer 2"
+      },
+      "holding_set_point_curve_y_coordinate_6_mix_valve_2": {
+        "name": "Y-Koordinate 6 der Sollwertkurve an Mischer 2"
+      },
+      "holding_set_point_curve_y_coordinate_7_mix_valve_2": {
+        "name": "Y-Koordinate 7 der Sollwertkurve an Mischer 2"
+      },
+      "holding_min_limitation_set_point_curve_radiator_mix_valve_3": {
+        "name": "Untergrenze der Heizkörperkurve an Mischer 3"
+      },
+      "holding_max_limitation_set_point_curve_radiator_mix_valve_3": {
+        "name": "Obergrenze der Heizkörperkurve an Mischer 3"
+      },
+      "holding_set_point_curve_y_coordinate_1_mix_valve_3": {
+        "name": "Y-Koordinate 1 der Sollwertkurve an Mischer 3"
+      },
+      "holding_set_point_curve_y_coordinate_2_mix_valve_3": {
+        "name": "Y-Koordinate 2 der Sollwertkurve an Mischer 3"
+      },
+      "holding_set_point_curve_y_coordinate_3_mix_valve_3": {
+        "name": "Y-Koordinate 3 der Sollwertkurve an Mischer 3"
+      },
+      "holding_set_point_curve_y_coordinate_4_mix_valve_3": {
+        "name": "Y-Koordinate 4 der Sollwertkurve an Mischer 3"
+      },
+      "holding_set_point_curve_y_coordinate_5_mix_valve_3": {
+        "name": "Y-Koordinate 5 der Sollwertkurve an Mischer 3"
+      },
+      "holding_set_point_curve_y_coordinate_6_mix_valve_3": {
+        "name": "Y-Koordinate 6 der Sollwertkurve an Mischer 3"
+      },
+      "holding_set_point_curve_y_coordinate_7_mix_valve_3": {
+        "name": "Y-Koordinate 7 der Sollwertkurve an Mischer 3"
+      },
+      "holding_min_limitation_set_point_curve_radiator_mix_valve_4": {
+        "name": "Untergrenze der Heizkörperkurve an Mischer 4"
+      },
+      "holding_max_limitation_set_point_curve_radiator_mix_valve_4": {
+        "name": "Obergrenze der Heizkörperkurve an Mischer 4"
+      },
+      "holding_set_point_curve_y_coordinate_1_mix_valve_4": {
+        "name": "Y-Koordinate 1 der Sollwertkurve an Mischer 4"
+      },
+      "holding_set_point_curve_y_coordinate_2_mix_valve_4": {
+        "name": "Y-Koordinate 2 der Sollwertkurve an Mischer 4"
+      },
+      "holding_set_point_curve_y_coordinate_3_mix_valve_4": {
+        "name": "Y-Koordinate 3 der Sollwertkurve an Mischer 4"
+      },
+      "holding_set_point_curve_y_coordinate_4_mix_valve_4": {
+        "name": "Y-Koordinate 4 der Sollwertkurve an Mischer 4"
+      },
+      "holding_set_point_curve_y_coordinate_5_mix_valve_4": {
+        "name": "Y-Koordinate 5 der Sollwertkurve an Mischer 4"
+      },
+      "holding_set_point_curve_y_coordinate_6_mix_valve_4": {
+        "name": "Y-Koordinate 6 der Sollwertkurve an Mischer 4"
+      },
+      "holding_set_point_curve_y_coordinate_7_mix_valve_4": {
+        "name": "Y-Koordinate 7 der Sollwertkurve an Mischer 4"
+      },
+      "holding_min_limitation_set_point_curve_radiator_mix_valve_5": {
+        "name": "Untergrenze der Heizkörperkurve an Mischer 5"
+      },
+      "holding_max_limitation_set_point_curve_radiator_mix_valve_5": {
+        "name": "Obergrenze der Heizkörperkurve an Mischer 5"
+      },
+      "holding_set_point_curve_y_coordinate_1_mix_valve_5": {
+        "name": "Y-Koordinate 1 der Sollwertkurve an Mischer 5"
+      },
+      "holding_set_point_curve_y_coordinate_2_mix_valve_5": {
+        "name": "Y-Koordinate 2 der Sollwertkurve an Mischer 5"
+      },
+      "holding_set_point_curve_y_coordinate_3_mix_valve_5": {
+        "name": "Y-Koordinate 3 der Sollwertkurve an Mischer 5"
+      },
+      "holding_set_point_curve_y_coordinate_4_mix_valve_5": {
+        "name": "Y-Koordinate 4 der Sollwertkurve an Mischer 5"
+      },
+      "holding_set_point_curve_y_coordinate_5_mix_valve_5": {
+        "name": "Y-Koordinate 5 der Sollwertkurve an Mischer 5"
+      },
+      "holding_set_point_curve_y_coordinate_6_mix_valve_5": {
+        "name": "Y-Koordinate 6 der Sollwertkurve an Mischer 5"
+      },
+      "holding_set_point_curve_y_coordinate_7_mix_valve_5": {
+        "name": "Y-Koordinate 7 der Sollwertkurve an Mischer 5"
+      },
+      "holding_set_point_return_temp_from_pool_to_heat_exchanger": {
+        "name": "Solltemperatur des Poolrücklaufs zum Wärmetauscher"
+      },
+      "holding_set_point_pool_hysteresis": {
+        "name": "Hysterese des Poolsollwerts"
+      },
+      "holding_set_point_for_supply_line_temp_passive_cooling_with_mixing_valve_1": {
+        "name": "Vorlaufsollwert für passive Kühlung an Mischer 1"
+      },
+      "holding_set_point_minimum_outdoor_temp_when_cooling_is_permitted": {
+        "name": "Mindestaußentemperatur für Kühlfreigabe"
+      },
+      "holding_external_heater_outdoor_temp_limit": {
+        "name": "Außentemperaturgrenze für externen Zusatzheizer"
+      },
+      "holding_selected_mode_for_mixing_valve_2": {
+        "name": "Betriebsart an Mischer 2"
+      },
+      "holding_desired_cooling_temperature_setpoint_mixing_valve_2": {
+        "name": "Kühlsolltemperatur an Mischer 2"
+      },
+      "holding_seasonal_cooling_temperature_outdoor_mixing_valve_2": {
+        "name": "Außentemperatur für die Kühlsaison an Mischer 2"
+      },
+      "holding_seasonal_heating_temperature_outdoor_mixing_valve_2": {
+        "name": "Außentemperatur für die Heizsaison an Mischer 2"
+      },
+      "holding_selected_mode_for_mixing_valve_3": {
+        "name": "Betriebsart an Mischer 3"
+      },
+      "holding_desired_cooling_temperature_setpoint_mixing_valve_3": {
+        "name": "Kühlsolltemperatur an Mischer 3"
+      },
+      "holding_seasonal_cooling_temperature_outdoor_mixing_valve_3": {
+        "name": "Außentemperatur für die Kühlsaison an Mischer 3"
+      },
+      "holding_seasonal_heating_temperature_outdoor_mixing_valve_3": {
+        "name": "Außentemperatur für die Heizsaison an Mischer 3"
+      },
+      "holding_selected_mode_for_mixing_valve_4": {
+        "name": "Betriebsart an Mischer 4"
+      },
+      "holding_desired_cooling_temperature_setpoint_mixing_valve_4": {
+        "name": "Kühlsolltemperatur an Mischer 4"
+      },
+      "holding_seasonal_cooling_temperature_outdoor_mixing_valve_4": {
+        "name": "Außentemperatur für die Kühlsaison an Mischer 4"
+      },
+      "holding_seasonal_heating_temperature_outdoor_temp_mixing_valve_4": {
+        "name": "Außentemperatur für die Heizsaison an Mischer 4"
+      },
+      "holding_selected_mode_for_mixing_valve_5": {
+        "name": "Betriebsart an Mischer 5"
+      },
+      "holding_desired_cooling_temperature_setpoint_mixing_valve_5": {
+        "name": "Kühlsolltemperatur an Mischer 5"
+      },
+      "holding_seasonal_cooling_temperature_outdoor_mixing_valve_5": {
+        "name": "Außentemperatur für die Kühlsaison an Mischer 5"
+      },
+      "holding_seasonal_heating_temperature_outdoor_mixing_valve_5": {
+        "name": "Außentemperatur für die Heizsaison an Mischer 5"
+      },
+      "input_current_power_output": {
+        "name": "Aktuelle Wärmeleistung"
+      },
+      "input_current_consumed_power": {
+        "name": "Aktuelle Leistungsaufnahme"
+      },
+      "input_expansion_valve_opening_degree": {
+        "name": "Öffnungsgrad des Expansionsventils"
+      },
+      "input_inverter_temperature": {
+        "name": "Wechselrichtertemperatur"
+      },
+      "holding_outdoor_temperature_sensor": {
+        "name": "Außentemperaturfühler"
+      },
+      "holding_maximum_phase_current": {
+        "name": "Maximaler Phasenstrom"
+      },
+      "holding_compressor_current_hysteresis": {
+        "name": "Hysterese des Verdichterstroms"
+      },
+      "holding_input_power_limit": {
+        "name": "Begrenzung der Leistungsaufnahme"
+      },
+      "heatpump": {
+        "name": "Wärmepumpe",
+        "state": {
+          "manual_operation": "Handbetrieb",
+          "defrost": "Abtauen",
+          "hot_water": "Warmwasser",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "pool": "Schwimmbad",
+          "anti_legionella": "Legionellenschutz",
+          "passive_cooling": "Passive Kühlung",
+          "standby": "Bereitschaft",
+          "no_demand": "Keine Anforderung",
+          "off": "Aus"
+        }
+      },
+      "derived_condenser_flow": {
+        "name": "Geschätzter Volumenstrom des Verflüssigers"
+      },
+      "derived_brine_flow": {
+        "name": "Geschätzter Solevolumenstrom"
+      },
+      "derived_hc2_return": {
+        "name": "Geschätzte Rücklauftemperatur Heizkreis 2"
+      }
+    },
+    "binary_sensor": {
+      "coil_enable_internal_additional_heater": {
+        "name": "Internen Zusatzheizer freigeben"
+      },
+      "coil_enable_external_additional_heater": {
+        "name": "Externen Zusatzheizer freigeben"
+      },
+      "coil_enable_hgw": {
+        "name": "Heißgasnutzung freigeben"
+      },
+      "coil_enable_flow_switch_pressure_switch": {
+        "name": "Strömungs- und Druckschalter aktivieren"
+      },
+      "coil_enable_tap_water": {
+        "name": "Warmwasser freigeben"
+      },
+      "coil_enable_heat": {
+        "name": "Heizung freigeben"
+      },
+      "coil_enable_active_cooling": {
+        "name": "Aktive Kühlung freigeben"
+      },
+      "coil_enable_mix_valve_1": {
+        "name": "Mischer 1 freigeben"
+      },
+      "coil_enable_twc": {
+        "name": "TWC freigeben"
+      },
+      "coil_enable_wcs": {
+        "name": "WCS freigeben"
+      },
+      "coil_enable_hot_gas_pump": {
+        "name": "Heißgaspumpe freigeben"
+      },
+      "coil_enable_mix_valve_2": {
+        "name": "Mischer 2 freigeben"
+      },
+      "coil_enable_mix_valve_3": {
+        "name": "Mischer 3 freigeben"
+      },
+      "coil_enable_mix_valve_4": {
+        "name": "Mischer 4 freigeben"
+      },
+      "coil_enable_mix_valve_5": {
+        "name": "Mischer 5 freigeben"
+      },
+      "coil_enable_brine_out_monitoring": {
+        "name": "Soleaustritt überwachen"
+      },
+      "coil_enable_brine_pump_continuous_operation": {
+        "name": "Dauerbetrieb der Solepumpe freigeben"
+      },
+      "coil_enable_system_circulation_pump": {
+        "name": "Systemumwälzpumpe freigeben"
+      },
+      "coil_enable_dew_point_calculation": {
+        "name": "Taupunktberechnung aktivieren"
+      },
+      "coil_enable_anti_legionella": {
+        "name": "Legionellenschutz aktivieren"
+      },
+      "coil_enable_additional_heater_only": {
+        "name": "Nur Zusatzheizer freigeben"
+      },
+      "coil_enable_current_limitation": {
+        "name": "Strombegrenzung aktivieren"
+      },
+      "coil_enable_pool": {
+        "name": "Pool freigeben"
+      },
+      "coil_enable_surplus_heat_chiller": {
+        "name": "Überschusswärme über Rückkühler abführen"
+      },
+      "coil_enable_surplus_heat_borehole": {
+        "name": "Überschusswärme über Erdsonde abführen"
+      },
+      "coil_enable_external_additional_heater_for_pool": {
+        "name": "Externen Zusatzheizer für Pool freigeben"
+      },
+      "coil_enable_internal_additional_heater_for_pool": {
+        "name": "Internen Zusatzheizer für Pool freigeben"
+      },
+      "coil_enable_passive_cooling": {
+        "name": "Passive Kühlung freigeben"
+      },
+      "coil_enable_variable_speed_mode_for_condenser_pump": {
+        "name": "Drehzahlregelung der Verflüssigerpumpe aktivieren"
+      },
+      "coil_enable_variable_speed_mode_for_brine_pump": {
+        "name": "Drehzahlregelung der Solepumpe aktivieren"
+      },
+      "coil_enable_cooling_mode_for_mixing_valve_1": {
+        "name": "Kühlbetrieb für Mischer 1 freigeben"
+      },
+      "coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_1": {
+        "name": "Außentemperaturabhängige Kühlung für Mischer 1 aktivieren"
+      },
+      "coil_enable_internal_brine_pump_to_start_when_cooling_is_active_for_mixing_valve_1": {
+        "name": "Interne Solepumpe bei Kühlung über Mischer 1 starten"
+      },
+      "coil_enable_outdoor_temp_dependent_for_external_heater": {
+        "name": "Außentemperaturabhängige Regelung des externen Zusatzheizers aktivieren"
+      },
+      "coil_enable_brine_in_monitoring": {
+        "name": "Soleeintritt überwachen"
+      },
+      "coil_enable_fixed_system_supply_set_point": {
+        "name": "Festen Systemvorlaufsollwert aktivieren"
+      },
+      "coil_enable_evaporator_freeze_protection": {
+        "name": "Frostschutz des Verdampfers aktivieren"
+      },
+      "coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_2": {
+        "name": "Außentemperaturabhängige Kühlung für Mischer 2 aktivieren"
+      },
+      "coil_enable_dew_point_calculation_on_mixing_valve_2": {
+        "name": "Taupunktberechnung für Mischer 2 aktivieren"
+      },
+      "coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_2": {
+        "name": "Außentemperaturabhängige Heizung für Mischer 2 aktivieren"
+      },
+      "coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_3": {
+        "name": "Außentemperaturabhängige Kühlung für Mischer 3 aktivieren"
+      },
+      "coil_enable_dew_point_calculation_on_mixing_valve_3": {
+        "name": "Taupunktberechnung für Mischer 3 aktivieren"
+      },
+      "coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_3": {
+        "name": "Außentemperaturabhängige Heizung für Mischer 3 aktivieren"
+      },
+      "coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_4": {
+        "name": "Außentemperaturabhängige Kühlung für Mischer 4 aktivieren"
+      },
+      "coil_enable_dew_point_calculation_on_mixing_valve_4": {
+        "name": "Taupunktberechnung für Mischer 4 aktivieren"
+      },
+      "coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_4": {
+        "name": "Außentemperaturabhängige Heizung für Mischer 4 aktivieren"
+      },
+      "coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_5": {
+        "name": "Außentemperaturabhängige Kühlung für Mischer 5 aktivieren"
+      },
+      "coil_enable_dew_point_calculation_on_mixing_valve_5": {
+        "name": "Taupunktberechnung für Mischer 5 aktivieren"
+      },
+      "coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_5": {
+        "name": "Außentemperaturabhängige Heizung für Mischer 5 aktivieren"
+      },
+      "coil_enable_internal_brine_pump_to_start_when_cooling_is_active_for_mixing_valve_2": {
+        "name": "Interne Solepumpe bei Kühlung über Mischer 2 starten"
+      },
+      "coil_enable_internal_brine_pump_to_start_when_cooling_is_active_for_mixing_valve_3": {
+        "name": "Interne Solepumpe bei Kühlung über Mischer 3 starten"
+      },
+      "coil_enable_internal_brine_pump_to_start_when_cooling_is_active_for_mixing_valve_4": {
+        "name": "Interne Solepumpe bei Kühlung über Mischer 4 starten"
+      },
+      "coil_enable_internal_brine_pump_to_start_when_cooling_is_active_for_mixing_valve_5": {
+        "name": "Interne Solepumpe bei Kühlung über Mischer 5 starten"
+      },
+      "dinput_alarm_active_class_a": {
+        "name": "Alarm der Klasse A aktiv"
+      },
+      "dinput_alarm_active_class_b": {
+        "name": "Alarm der Klasse B aktiv"
+      },
+      "dinput_alarm_active_class_c": {
+        "name": "Alarm der Klasse C aktiv"
+      },
+      "dinput_alarm_active_class_d": {
+        "name": "Alarm der Klasse D aktiv"
+      },
+      "dinput_alarm_active_class_e": {
+        "name": "Alarm der Klasse E aktiv"
+      },
+      "dinput_high_pressure_switch_alarm": {
+        "name": "Hochdruckschalter ausgelöst"
+      },
+      "dinput_low_pressure_level_alarm": {
+        "name": "Niederdruckalarm"
+      },
+      "dinput_high_discharge_pipe_temperature_alarm": {
+        "name": "Heißgastemperatur zu hoch"
+      },
+      "dinput_operating_pressure_limit_indication": {
+        "name": "Betriebsdruckgrenze erreicht"
+      },
+      "dinput_discharge_pipe_sensor_alarm": {
+        "name": "Störung des Heißgasfühlers"
+      },
+      "dinput_liquid_line_sensor_alarm": {
+        "name": "Störung des Flüssigkeitsleitungsfühlers"
+      },
+      "dinput_suction_gas_sensor_alarm": {
+        "name": "Störung des Sauggasfühlers"
+      },
+      "dinput_flow_pressure_switch_alarm": {
+        "name": "Alarm am Strömungs- oder Druckschalter"
+      },
+      "dinput_power_input_phase_detection_alarm": {
+        "name": "Fehler bei der Phasenerkennung"
+      },
+      "dinput_inverter_unit_alarm": {
+        "name": "Wechselrichteralarm"
+      },
+      "dinput_system_supply_low_temperature_alarm": {
+        "name": "Systemvorlauftemperatur zu niedrig"
+      },
+      "dinput_compressor_low_speed_alarm": {
+        "name": "Verdichterdrehzahl zu niedrig"
+      },
+      "dinput_low_super_heat_alarm": {
+        "name": "Überhitzung zu gering"
+      },
+      "dinput_pressure_ratio_out_of_range_alarm": {
+        "name": "Druckverhältnis außerhalb des zulässigen Bereichs"
+      },
+      "dinput_compressor_pressure_outside_envelope_alarm": {
+        "name": "Verdichterdruck außerhalb des Einsatzbereichs"
+      },
+      "dinput_brine_temperature_out_of_range_alarm": {
+        "name": "Soletemperatur außerhalb des zulässigen Bereichs"
+      },
+      "dinput_brine_in_sensor_alarm": {
+        "name": "Störung des Soleeintrittsfühlers"
+      },
+      "dinput_brine_out_sensor_alarm": {
+        "name": "Störung des Soleaustrittsfühlers"
+      },
+      "dinput_condenser_in_sensor_alarm": {
+        "name": "Störung des Verflüssigereintrittsfühlers"
+      },
+      "dinput_condenser_out_sensor_alarm": {
+        "name": "Störung des Verflüssigeraustrittsfühlers"
+      },
+      "dinput_outdoor_sensor_alarm": {
+        "name": "Störung des Außenfühlers"
+      },
+      "dinput_system_supply_line_sensor_alarm": {
+        "name": "Störung des Systemvorlauffühlers"
+      },
+      "dinput_mix_valve_1_supply_line_sensor_alarm": {
+        "name": "Störung des Vorlauffühlers an Mischer 1"
+      },
+      "dinput_mix_valve_2_supply_line_sensor_alarm": {
+        "name": "Störung des Vorlauffühlers an Mischer 2"
+      },
+      "dinput_mix_valve_3_supply_line_sensor_alarm": {
+        "name": "Störung des Vorlauffühlers an Mischer 3"
+      },
+      "dinput_mix_valve_4_supply_line_sensor_alarm": {
+        "name": "Störung des Vorlauffühlers an Mischer 4"
+      },
+      "dinput_mix_valve_5_supply_line_sensor_alarm": {
+        "name": "Störung des Vorlauffühlers an Mischer 5"
+      },
+      "dinput_wcs_return_line_sensor_alarm": {
+        "name": "Störung des WCS-Rücklauffühlers"
+      },
+      "dinput_twc_supply_line_sensor_alarm": {
+        "name": "Störung des TWC-Vorlauffühlers"
+      },
+      "dinput_cooling_tank_sensor_alarm": {
+        "name": "Störung des Kühlspeicherfühlers"
+      },
+      "dinput_cooling_supply_line_sensor_alarm": {
+        "name": "Störung des Kühlvorlauffühlers"
+      },
+      "dinput_cooling_circuit_return_line_sensor_alarm": {
+        "name": "Störung des Kühlkreisrücklauffühlers"
+      },
+      "dinput_brine_delta_out_of_range_alarm": {
+        "name": "Solespreizung außerhalb des zulässigen Bereichs"
+      },
+      "dinput_tap_water_mid_sensor_alarm": {
+        "name": "Störung des mittleren Warmwasserfühlers"
+      },
+      "dinput_twc_circulation_return_sensor_alarm": {
+        "name": "Störung des TWC-Zirkulationsrücklauffühlers"
+      },
+      "dinput_hgw_sensor_alarm": {
+        "name": "Störung des HGW-Fühlers"
+      },
+      "dinput_internal_additional_heater_alarm": {
+        "name": "Störung des internen Zusatzheizers"
+      },
+      "dinput_brine_in_high_temperature_alarm": {
+        "name": "Soleeintrittstemperatur zu hoch"
+      },
+      "dinput_brine_in_low_temperature_alarm": {
+        "name": "Soleeintrittstemperatur zu niedrig"
+      },
+      "dinput_brine_out_low_temperature_alarm": {
+        "name": "Soleaustrittstemperatur zu niedrig"
+      },
+      "dinput_twc_circulation_return_low_temperature_alarm": {
+        "name": "TWC-Zirkulationsrücklauftemperatur zu niedrig"
+      },
+      "dinput_twc_supply_low_temperature_alarm": {
+        "name": "TWC-Vorlauftemperatur zu niedrig"
+      },
+      "dinput_mix_valve_1_supply_temperature_deviation_alarm": {
+        "name": "Alarm bei Abweichung der Vorlauftemperatur an Mischer 1"
+      },
+      "dinput_mix_valve_2_supply_temperature_deviation_alarm": {
+        "name": "Alarm bei Abweichung der Vorlauftemperatur an Mischer 2"
+      },
+      "dinput_mix_valve_3_supply_temperature_deviation_alarm": {
+        "name": "Alarm bei Abweichung der Vorlauftemperatur an Mischer 3"
+      },
+      "dinput_mix_valve_4_supply_temperature_deviation_alarm": {
+        "name": "Alarm bei Abweichung der Vorlauftemperatur an Mischer 4"
+      },
+      "dinput_mix_valve_5_supply_temperature_deviation_alarm": {
+        "name": "Alarm bei Abweichung der Vorlauftemperatur an Mischer 5"
+      },
+      "dinput_wcs_return_line_temperature_deviation_alarm": {
+        "name": "Alarm bei Abweichung der WCS-Rücklauftemperatur"
+      },
+      "dinput_sum_alarm": {
+        "name": "Sammelalarm"
+      },
+      "dinput_cooling_circuit_supply_line_temperature_deviation_alarm": {
+        "name": "Alarm bei Abweichung der Kühlkreisvorlauftemperatur"
+      },
+      "dinput_cooling_tank_temperature_deviation_alarm": {
+        "name": "Alarm bei Abweichung der Kühlspeichertemperatur"
+      },
+      "dinput_surplus_heat_temperature_deviation_alarm": {
+        "name": "Alarm bei Temperaturabweichung im Überschusswärmekreis"
+      },
+      "dinput_humidity_room_sensor_alarm": {
+        "name": "Störung des Raumfeuchtefühlers"
+      },
+      "dinput_surplus_heat_supply_line_sensor_alarm": {
+        "name": "Störung des Vorlauffühlers im Überschusswärmekreis"
+      },
+      "dinput_surplus_heat_return_line_sensor_alarm": {
+        "name": "Störung des Rücklauffühlers im Überschusswärmekreis"
+      },
+      "dinput_cooling_tank_return_line_sensor_alarm": {
+        "name": "Störung des Kühlspeicherrücklauffühlers"
+      },
+      "dinput_temperature_room_sensor_alarm": {
+        "name": "Störung des Raumtemperaturfühlers"
+      },
+      "dinput_inverter_unit_communication_alarm": {
+        "name": "Kommunikationsfehler am Wechselrichter"
+      },
+      "dinput_pool_return_line_sensor_alarm": {
+        "name": "Störung des Poolrücklauffühlers"
+      },
+      "dinput_external_stop_for_pool": {
+        "name": "Externer Stopp für Pool"
+      },
+      "dinput_external_start_brine_pump": {
+        "name": "Externer Start der Solepumpe"
+      },
+      "dinput_external_relay_for_brine_ground_water_pump": {
+        "name": "Externes Relais für Sole- oder Grundwasserpumpe"
+      },
+      "dinput_tap_water_end_tank_sensor_alarm": {
+        "name": "Störung des Warmwasser-Endspeicherfühlers"
+      },
+      "dinput_maximum_time_for_anti_legionella_exceeded_alarm": {
+        "name": "Maximale Dauer des Legionellenschutzes überschritten"
+      },
+      "dinput_genesis_secondary_unit_alarm": {
+        "name": "Alarm am Genesis-Folgegerät"
+      },
+      "dinput_primary_unit_conflict_alarm": {
+        "name": "Konflikt der Hauptgeräte"
+      },
+      "dinput_primary_unit_no_secondary_alarm": {
+        "name": "Kein Folgegerät am Hauptgerät"
+      },
+      "dinput_oil_boost_in_progress": {
+        "name": "Ölrückführung aktiv"
+      },
+      "dinput_compressor_control_signal": {
+        "name": "Steuersignal des Verdichters"
+      },
+      "dinput_smart_grid_1": {
+        "name": "Smart Grid 1"
+      },
+      "dinput_external_alarm_input": {
+        "name": "Externer Alarmeingang"
+      },
+      "dinput_smart_grid_2": {
+        "name": "Smart Grid 2"
+      },
+      "dinput_external_additional_heater_control_signal": {
+        "name": "Steuersignal des externen Zusatzheizers"
+      },
+      "dinput_mix_valve_1_circulation_pump_control_signal": {
+        "name": "Steuersignal der Umwälzpumpe an Mischer 1"
+      },
+      "dinput_condenser_pump_on_off_control": {
+        "name": "Ein-/Ausschaltung der Verflüssigerpumpe"
+      },
+      "dinput_system_circulation_pump_control_signal": {
+        "name": "Steuersignal der Systemumwälzpumpe"
+      },
+      "dinput_hot_gas_circulation_pump_control_signal": {
+        "name": "Steuersignal der Heißgasumwälzpumpe"
+      },
+      "dinput_brine_pump_on_off_control": {
+        "name": "Ein-/Ausschaltung der Solepumpe"
+      },
+      "dinput_external_heater_circulation_pump_control_signal": {
+        "name": "Steuersignal der Umwälzpumpe des externen Zusatzheizers"
+      },
+      "dinput_heating_season_active": {
+        "name": "Außentemperatur unter der Heizgrenze"
+      },
+      "dinput_external_additional_heater_active": {
+        "name": "Externer Zusatzheizer aktiv"
+      },
+      "dinput_internal_additional_heater_active": {
+        "name": "Interner Zusatzheizer aktiv"
+      },
+      "dinput_hgw_regulation_control_signal": {
+        "name": "HGW-Regelsignal"
+      },
+      "dinput_heat_pump_stopping": {
+        "name": "Wärmepumpe fährt herunter"
+      },
+      "dinput_heat_pump_ok_to_start": {
+        "name": "Startfreigabe der Wärmepumpe"
+      },
+      "dinput_twc_supply_line_circulation_pump_control_signal": {
+        "name": "Steuersignal der TWC-Vorlaufpumpe"
+      },
+      "dinput_wcs_regulation_control_signal": {
+        "name": "WCS-Regelsignal"
+      },
+      "dinput_wcs_circulation_pump_control_signal": {
+        "name": "Steuersignal der WCS-Umwälzpumpe"
+      },
+      "dinput_twc_end_tank_heater_control_signal": {
+        "name": "Steuersignal der TWC-Endspeicherheizung"
+      },
+      "dinput_pool_directional_valve_position": {
+        "name": "Stellung des Poolumschaltventils"
+      },
+      "dinput_cooling_circuit_circulation_pump_control_signal": {
+        "name": "Steuersignal der Kühlkreisumwälzpumpe"
+      },
+      "dinput_pool_circulation_pump_control_signal": {
+        "name": "Steuersignal der Poolumwälzpumpe"
+      },
+      "dinput_surplus_heat_directional_valve_position": {
+        "name": "Stellung des Umschaltventils für Überschusswärme"
+      },
+      "dinput_surplus_heat_circulation_pump_control_signal": {
+        "name": "Steuersignal der Umwälzpumpe für Überschusswärme"
+      },
+      "dinput_cooling_circuit_regulation_control_signal": {
+        "name": "Regelsignal des Kühlkreises"
+      },
+      "dinput_surplus_heat_regulation_control_signal": {
+        "name": "Regelsignal für Überschusswärme"
+      },
+      "dinput_active_cooling_directional_valve_position": {
+        "name": "Stellung des Umschaltventils für aktive Kühlung"
+      },
+      "dinput_passive_active_cooling_directional_valve_position": {
+        "name": "Stellung des Umschaltventils für passive und aktive Kühlung"
+      },
+      "dinput_pool_regulation_control_signal": {
+        "name": "Regelsignal des Pools"
+      },
+      "dinput_indication_when_mixing_valve_1_is_producing_passive_cooling": {
+        "name": "Passive Kühlung über Mischer 1 aktiv"
+      },
+      "dinput_compressor_is_unable_to_speed_up": {
+        "name": "Verdichter kann Drehzahl nicht erhöhen"
+      },
+      "dinput_ksm_internal_error_1": {
+        "name": "Interner KSM-Fehler 1"
+      },
+      "dinput_ksm_internal_error_2": {
+        "name": "Interner KSM-Fehler 2"
+      },
+      "dinput_ksm_fan_test_pressure_sensor_before_start": {
+        "name": "KSM-Drucksensor vor Lüftertest ausgelöst"
+      },
+      "dinput_ksm_fan_test_pressure_sensor_not_triggered": {
+        "name": "KSM-Drucksensor beim Lüftertest nicht ausgelöst"
+      },
+      "dinput_ksm_refrigerant_leak_detected": {
+        "name": "Kältemittelleck durch KSM erkannt"
+      },
+      "dinput_ksm_refrigerant_leak_sensor_error": {
+        "name": "Fehler am KSM-Lecksensor"
+      },
+      "dinput_ksm_communication_error": {
+        "name": "KSM-Kommunikationsfehler"
+      },
+      "dinput_ksm_fan_test_failed": {
+        "name": "KSM-Lüftertest fehlgeschlagen"
       }
     }
   },
