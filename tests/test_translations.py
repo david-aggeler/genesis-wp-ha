@@ -50,7 +50,29 @@ def test_translation_table(tmp_path):
     output = tmp_path / "translations.md"
     subprocess.run([sys.executable, ROOT / "scripts/translation_table.py", output], check=True)
     assert output.read_bytes() == (ROOT / "docs/translations.md").read_bytes()
-    _assert_entity_rows(output.read_text(), ENGLISH["entity"])
+    table = output.read_text()
+    _assert_entity_rows(table, ENGLISH["entity"])
+    lines = table.splitlines()
+    assert "| input 1 | — | heatpump | Heatpump | Wärmepumpe |" in lines
+    assert "| input 1 | 3 | heatpump.hot_water | Hot water | Warmwasser |" in lines
+    assert (
+        "| input 1 | — | input_first_prioritised_demand | First prioritized demand "
+        "| Erste priorisierte Anforderung |"
+    ) in lines
+    assert (
+        "| input 1 | 3 | input_first_prioritised_demand.hot_water | Hot water | Warmwasser |"
+    ) in lines
+
+
+# DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-218
+@pytest.mark.parametrize("separator", ["\n", "\r", "\r\n"])
+def test_translation_table_rejects_multiline_label(monkeypatch, separator):
+    from scripts import translation_table
+
+    row = ("input 1", "—", "supply", "Supply", f"Heizkreis{separator}Vorlauf")
+    monkeypatch.setattr(translation_table, "rows", lambda: [row])
+    with pytest.raises(ValueError, match="supply"):
+        translation_table.generate()
 
 
 # DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-218

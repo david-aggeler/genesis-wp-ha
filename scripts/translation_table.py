@@ -45,6 +45,7 @@ def rows():
                 yield register, str(code), f"{key}.{state}", item["state"][state], translated["state"][state]
 
 
+# DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-218
 def generate():
     lines = [
         "# Entity, device and state translations",
@@ -58,6 +59,8 @@ def generate():
     for row in rows():
         if not all(value.strip() for value in row):
             raise ValueError(f"Empty translation for {row[2]}")
+        if any(value.splitlines() != [value] for value in row):
+            raise ValueError(f"Line break in translation row for {row[2]!r}")
         lines.append("| " + " | ".join(value.replace("|", r"\|") for value in row) + " |")
     return "\n".join(lines) + "\n"
 
