@@ -495,7 +495,7 @@
         "name": "Brine Circulation Pump Speed"
       },
       "input_hgw_supply_line_temperature": {
-        "name": "Hgw Supply Line Temperature"
+        "name": "HGW Supply Line Temperature"
       },
       "input_hot_water_directional_valve_position": {
         "name": "Hot Water Directional Valve Position"
@@ -543,13 +543,13 @@
         "name": "Electric Meter L3 Current"
       },
       "input_electric_meter_l1_0_voltage": {
-        "name": "Electric Meter L1 0 Voltage"
+        "name": "Electric Meter L1 N Voltage"
       },
       "input_electric_meter_l2_0_voltage": {
-        "name": "Electric Meter L2 0 Voltage"
+        "name": "Electric Meter L2 N Voltage"
       },
       "input_electric_meter_l3_0_voltage": {
-        "name": "Electric Meter L3 0 Voltage"
+        "name": "Electric Meter L3 N Voltage"
       },
       "input_electric_meter_l1_l2_voltage": {
         "name": "Electric Meter L1 L2 Voltage"
@@ -843,31 +843,31 @@
         "name": "Cooling Mix Valve Set Point"
       },
       "holding_twc_mix_valve_set_point": {
-        "name": "Twc Mix Valve Set Point"
+        "name": "TWC Mix Valve Set Point"
       },
       "holding_wcs_return_line_set_point": {
-        "name": "Wcs Return Line Set Point"
+        "name": "WCS Return Line Set Point"
       },
       "holding_twc_mix_valve_lowest_allowed_opening_degree": {
-        "name": "Twc Mix Valve Lowest Allowed Opening Degree"
+        "name": "TWC Mix Valve Lowest Allowed Opening Degree"
       },
       "holding_twc_mix_valve_highest_allowed_opening_degree": {
-        "name": "Twc Mix Valve Highest Allowed Opening Degree"
+        "name": "TWC Mix Valve Highest Allowed Opening Degree"
       },
       "holding_twc_start_temperature_immersion_heater": {
-        "name": "Twc Start Temperature Immersion Heater"
+        "name": "TWC Start Temperature Immersion Heater"
       },
       "holding_twc_start_delay_immersion_heater": {
-        "name": "Twc Start Delay Immersion Heater"
+        "name": "TWC Start Delay Immersion Heater"
       },
       "holding_twc_stop_temperature_immersion_heater": {
-        "name": "Twc Stop Temperature Immersion Heater"
+        "name": "TWC Stop Temperature Immersion Heater"
       },
       "holding_wcs_mix_valve_lowest_allowed_opening_degree": {
-        "name": "Wcs Mix Valve Lowest Allowed Opening Degree"
+        "name": "WCS Mix Valve Lowest Allowed Opening Degree"
       },
       "holding_wcs_mix_valve_highest_allowed_opening_degree": {
-        "name": "Wcs Mix Valve Highest Allowed Opening Degree"
+        "name": "WCS Mix Valve Highest Allowed Opening Degree"
       },
       "holding_mix_valve_2_lowest_allowed_opening_degree": {
         "name": "Mix Valve 2 Lowest Allowed Opening Degree"
@@ -1260,7 +1260,7 @@
         "name": "Enable External Additional Heater"
       },
       "coil_enable_hgw": {
-        "name": "Enable Hgw"
+        "name": "Enable HGW"
       },
       "coil_enable_flow_switch_pressure_switch": {
         "name": "Enable Flow Switch Pressure Switch"
@@ -1278,10 +1278,10 @@
         "name": "Enable Mix Valve 1"
       },
       "coil_enable_twc": {
-        "name": "Enable Twc"
+        "name": "Enable TWC"
       },
       "coil_enable_wcs": {
-        "name": "Enable Wcs"
+        "name": "Enable WCS"
       },
       "coil_enable_hot_gas_pump": {
         "name": "Enable Hot Gas Pump"
@@ -1509,10 +1509,10 @@
         "name": "Mix Valve 5 Supply Line Sensor Alarm"
       },
       "dinput_wcs_return_line_sensor_alarm": {
-        "name": "Wcs Return Line Sensor Alarm"
+        "name": "WCS Return Line Sensor Alarm"
       },
       "dinput_twc_supply_line_sensor_alarm": {
-        "name": "Twc Supply Line Sensor Alarm"
+        "name": "TWC Supply Line Sensor Alarm"
       },
       "dinput_cooling_tank_sensor_alarm": {
         "name": "Cooling Tank Sensor Alarm"
@@ -1530,10 +1530,10 @@
         "name": "Tap Water Mid Sensor Alarm"
       },
       "dinput_twc_circulation_return_sensor_alarm": {
-        "name": "Twc Circulation Return Sensor Alarm"
+        "name": "TWC Circulation Return Sensor Alarm"
       },
       "dinput_hgw_sensor_alarm": {
-        "name": "Hgw Sensor Alarm"
+        "name": "HGW Sensor Alarm"
       },
       "dinput_internal_additional_heater_alarm": {
         "name": "Internal Additional Heater Alarm"
@@ -1548,10 +1548,10 @@
         "name": "Brine Out Low Temperature Alarm"
       },
       "dinput_twc_circulation_return_low_temperature_alarm": {
-        "name": "Twc Circulation Return Low Temperature Alarm"
+        "name": "TWC Circulation Return Low Temperature Alarm"
       },
       "dinput_twc_supply_low_temperature_alarm": {
-        "name": "Twc Supply Low Temperature Alarm"
+        "name": "TWC Supply Low Temperature Alarm"
       },
       "dinput_mix_valve_1_supply_temperature_deviation_alarm": {
         "name": "Mix Valve 1 Supply Temperature Deviation Alarm"
@@ -1569,7 +1569,7 @@
         "name": "Mix Valve 5 Supply Temperature Deviation Alarm"
       },
       "dinput_wcs_return_line_temperature_deviation_alarm": {
-        "name": "Wcs Return Line Temperature Deviation Alarm"
+        "name": "WCS Return Line Temperature Deviation Alarm"
       },
       "dinput_sum_alarm": {
         "name": "Sum Alarm"
@@ -1674,7 +1674,7 @@
         "name": "Internal Additional Heater Active"
       },
       "dinput_hgw_regulation_control_signal": {
-        "name": "Hgw Regulation Control Signal"
+        "name": "HGW Regulation Control Signal"
       },
       "dinput_heat_pump_stopping": {
         "name": "Heat Pump Stopping"
@@ -1683,16 +1683,16 @@
         "name": "Heat Pump Ok To Start"
       },
       "dinput_twc_supply_line_circulation_pump_control_signal": {
-        "name": "Twc Supply Line Circulation Pump Control Signal"
+        "name": "TWC Supply Line Circulation Pump Control Signal"
       },
       "dinput_wcs_regulation_control_signal": {
-        "name": "Wcs Regulation Control Signal"
+        "name": "WCS Regulation Control Signal"
       },
       "dinput_wcs_circulation_pump_control_signal": {
-        "name": "Wcs Circulation Pump Control Signal"
+        "name": "WCS Circulation Pump Control Signal"
       },
       "dinput_twc_end_tank_heater_control_signal": {
-        "name": "Twc End Tank Heater Control Signal"
+        "name": "TWC End Tank Heater Control Signal"
       },
       "dinput_pool_directional_valve_position": {
         "name": "Pool Directional Valve Position"
@@ -1731,28 +1731,28 @@
         "name": "Compressor Is Unable To Speed Up"
       },
       "dinput_ksm_internal_error_1": {
-        "name": "Ksm Internal Error 1"
+        "name": "KSM Internal Error 1"
       },
       "dinput_ksm_internal_error_2": {
-        "name": "Ksm Internal Error 2"
+        "name": "KSM Internal Error 2"
       },
       "dinput_ksm_fan_test_pressure_sensor_before_start": {
-        "name": "Ksm Fan Test Pressure Sensor Before Start"
+        "name": "KSM Fan Test Pressure Sensor Before Start"
       },
       "dinput_ksm_fan_test_pressure_sensor_not_triggered": {
-        "name": "Ksm Fan Test Pressure Sensor Not Triggered"
+        "name": "KSM Fan Test Pressure Sensor Not Triggered"
       },
       "dinput_ksm_refrigerant_leak_detected": {
-        "name": "Ksm Refrigerant Leak Detected"
+        "name": "KSM Refrigerant Leak Detected"
       },
       "dinput_ksm_refrigerant_leak_sensor_error": {
-        "name": "Ksm Refrigerant Leak Sensor Error"
+        "name": "KSM Refrigerant Leak Sensor Error"
       },
       "dinput_ksm_communication_error": {
-        "name": "Ksm Communication Error"
+        "name": "KSM Communication Error"
       },
       "dinput_ksm_fan_test_failed": {
-        "name": "Ksm Fan Test Failed"
+        "name": "KSM Fan Test Failed"
       }
     }
   },

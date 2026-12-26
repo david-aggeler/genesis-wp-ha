@@ -208,15 +208,15 @@ Derived states use their native keys. Register states use controller codes.
 | holding 52 | — | holding_surplus_heat_opening_degree_for_starting_fan_2 | Surplus Heat Opening Degree For Starting Fan 2 | Öffnungsgrad für Start von Lüfter 2 bei Überschusswärme |
 | holding 53 | — | holding_surplus_heat_opening_degree_for_stopping_fan_1 | Surplus Heat Opening Degree For Stopping Fan 1 | Öffnungsgrad für Stopp von Lüfter 1 bei Überschusswärme |
 | holding 54 | — | holding_surplus_heat_opening_degree_for_stopping_fan_2 | Surplus Heat Opening Degree For Stopping Fan 2 | Öffnungsgrad für Stopp von Lüfter 2 bei Überschusswärme |
-| holding 34 | — | holding_twc_mix_valve_highest_allowed_opening_degree | Twc Mix Valve Highest Allowed Opening Degree | Maximaler Öffnungsgrad des TWC-Mischers |
-| holding 33 | — | holding_twc_mix_valve_lowest_allowed_opening_degree | Twc Mix Valve Lowest Allowed Opening Degree | Minimaler Öffnungsgrad des TWC-Mischers |
-| holding 31 | — | holding_twc_mix_valve_set_point | Twc Mix Valve Set Point | Sollwert des TWC-Mischers |
-| holding 36 | — | holding_twc_start_delay_immersion_heater | Twc Start Delay Immersion Heater | Einschaltverzögerung des TWC-Heizstabs |
-| holding 35 | — | holding_twc_start_temperature_immersion_heater | Twc Start Temperature Immersion Heater | Einschalttemperatur des TWC-Heizstabs |
-| holding 37 | — | holding_twc_stop_temperature_immersion_heater | Twc Stop Temperature Immersion Heater | Abschalttemperatur des TWC-Heizstabs |
-| holding 39 | — | holding_wcs_mix_valve_highest_allowed_opening_degree | Wcs Mix Valve Highest Allowed Opening Degree | Maximaler Öffnungsgrad des WCS-Mischers |
-| holding 38 | — | holding_wcs_mix_valve_lowest_allowed_opening_degree | Wcs Mix Valve Lowest Allowed Opening Degree | Minimaler Öffnungsgrad des WCS-Mischers |
-| holding 32 | — | holding_wcs_return_line_set_point | Wcs Return Line Set Point | WCS-Rücklaufsollwert |
+| holding 34 | — | holding_twc_mix_valve_highest_allowed_opening_degree | TWC Mix Valve Highest Allowed Opening Degree | Maximaler Öffnungsgrad des TWC-Mischers |
+| holding 33 | — | holding_twc_mix_valve_lowest_allowed_opening_degree | TWC Mix Valve Lowest Allowed Opening Degree | Minimaler Öffnungsgrad des TWC-Mischers |
+| holding 31 | — | holding_twc_mix_valve_set_point | TWC Mix Valve Set Point | Sollwert des TWC-Mischers |
+| holding 36 | — | holding_twc_start_delay_immersion_heater | TWC Start Delay Immersion Heater | Einschaltverzögerung des TWC-Heizstabs |
+| holding 35 | — | holding_twc_start_temperature_immersion_heater | TWC Start Temperature Immersion Heater | Einschalttemperatur des TWC-Heizstabs |
+| holding 37 | — | holding_twc_stop_temperature_immersion_heater | TWC Stop Temperature Immersion Heater | Abschalttemperatur des TWC-Heizstabs |
+| holding 39 | — | holding_wcs_mix_valve_highest_allowed_opening_degree | WCS Mix Valve Highest Allowed Opening Degree | Maximaler Öffnungsgrad des WCS-Mischers |
+| holding 38 | — | holding_wcs_mix_valve_lowest_allowed_opening_degree | WCS Mix Valve Lowest Allowed Opening Degree | Minimaler Öffnungsgrad des WCS-Mischers |
+| holding 32 | — | holding_wcs_return_line_set_point | WCS Return Line Set Point | WCS-Rücklaufsollwert |
 | input 44 | — | input_brine_circulation_pump_speed | Brine Circulation Pump Speed | Drehzahl der Solepumpe |
 | input 10 | — | input_brine_in_temperature | Brine In Temperature | Soleeintrittstemperatur |
 | input 11 | — | input_brine_out_temperature | Brine Out Temperature | Soleaustrittstemperatur |
@@ -256,15 +256,15 @@ Derived states use their native keys. Register states use controller codes.
 | input 7 | — | input_discharge_pipe_temperature | Discharge Pipe Temperature | Heißgastemperatur |
 | input 152 | — | input_disconnect_hot_gas_end_tank | Disconnect Hot Gas End Tank | Heißgas-Endspeicher trennen |
 | input 83 | — | input_electric_meter_kwh_total | Electric Meter Kwh Total | Gesamtenergie am Stromzähler in kWh |
-| input 72 | — | input_electric_meter_l1_0_voltage | Electric Meter L1 0 Voltage | Spannung am Stromzähler L1–0 |
+| input 72 | — | input_electric_meter_l1_0_voltage | Electric Meter L1 N Voltage | Spannung am Stromzähler L1–N |
 | input 69 | — | input_electric_meter_l1_current | Electric Meter L1 Current | Strom am Stromzähler L1 |
 | input 75 | — | input_electric_meter_l1_l2_voltage | Electric Meter L1 L2 Voltage | Spannung am Stromzähler L1–L2 |
 | input 78 | — | input_electric_meter_l1_power | Electric Meter L1 Power | Leistung am Stromzähler L1 |
-| input 73 | — | input_electric_meter_l2_0_voltage | Electric Meter L2 0 Voltage | Spannung am Stromzähler L2–0 |
+| input 73 | — | input_electric_meter_l2_0_voltage | Electric Meter L2 N Voltage | Spannung am Stromzähler L2–N |
 | input 70 | — | input_electric_meter_l2_current | Electric Meter L2 Current | Strom am Stromzähler L2 |
 | input 76 | — | input_electric_meter_l2_l3_voltage | Electric Meter L2 L3 Voltage | Spannung am Stromzähler L2–L3 |
 | input 79 | — | input_electric_meter_l2_power | Electric Meter L2 Power | Leistung am Stromzähler L2 |
-| input 74 | — | input_electric_meter_l3_0_voltage | Electric Meter L3 0 Voltage | Spannung am Stromzähler L3–0 |
+| input 74 | — | input_electric_meter_l3_0_voltage | Electric Meter L3 N Voltage | Spannung am Stromzähler L3–N |
 | input 71 | — | input_electric_meter_l3_current | Electric Meter L3 Current | Strom am Stromzähler L3 |
 | input 77 | — | input_electric_meter_l3_l1_voltage | Electric Meter L3 L1 Voltage | Spannung am Stromzähler L3–L1 |
 | input 80 | — | input_electric_meter_l3_power | Electric Meter L3 Power | Leistung am Stromzähler L3 |
@@ -292,7 +292,7 @@ Derived states use their native keys. Register states use controller codes.
 | input 25 | — | input_heat_curve_x_coordinate_6 | Heat Curve X Coordinate 6 | X-Koordinate 6 der Heizkurve |
 | input 26 | — | input_heat_curve_x_coordinate_7 | Heat Curve X Coordinate 7 | X-Koordinate 7 der Heizkurve |
 | input 131 | — | input_heating_season_integral_value | Heating Season Integral Value | Integralwert der Heizsaison |
-| input 45 | — | input_hgw_supply_line_temperature | Hgw Supply Line Temperature | HGW-Vorlauftemperatur |
+| input 45 | — | input_hgw_supply_line_temperature | HGW Supply Line Temperature | HGW-Vorlauftemperatur |
 | input 128 | — | input_high_pressure_side | High Pressure Side | Hochdruckseite |
 | input 47 | — | input_hot_water_directional_valve_position | Hot Water Directional Valve Position | Stellung des Warmwasserumschaltventils |
 | input 135 | — | input_i_value_for_compressor_on_off_buffer_tank | I Value For Compressor On Off Buffer Tank | I-Anteil für Verdichterschaltung am Pufferspeicher |
@@ -470,7 +470,7 @@ Derived states use their native keys. Register states use controller codes.
 | coil 41 | — | coil_enable_fixed_system_supply_set_point | Enable Fixed System Supply Set Point | Festen Systemvorlaufsollwert aktivieren |
 | coil 7 | — | coil_enable_flow_switch_pressure_switch | Enable Flow Switch Pressure Switch | Strömungs- und Druckschalter aktivieren |
 | coil 9 | — | coil_enable_heat | Enable Heat | Heizung freigeben |
-| coil 6 | — | coil_enable_hgw | Enable Hgw | Heißgasnutzung freigeben |
+| coil 6 | — | coil_enable_hgw | Enable HGW | Heißgasnutzung freigeben |
 | coil 14 | — | coil_enable_hot_gas_pump | Enable Hot Gas Pump | Heißgaspumpe freigeben |
 | coil 4 | — | coil_enable_internal_additional_heater | Enable Internal Additional Heater | Internen Zusatzheizer freigeben |
 | coil 32 | — | coil_enable_internal_additional_heater_for_pool | Enable Internal Additional Heater For Pool | Internen Zusatzheizer für Pool freigeben |
@@ -500,10 +500,10 @@ Derived states use their native keys. Register states use controller codes.
 | coil 29 | — | coil_enable_surplus_heat_chiller | Enable Surplus Heat Chiller | Überschusswärme über Rückkühler abführen |
 | coil 22 | — | coil_enable_system_circulation_pump | Enable System Circulation Pump | Systemumwälzpumpe freigeben |
 | coil 8 | — | coil_enable_tap_water | Enable Tap Water | Warmwasser freigeben |
-| coil 12 | — | coil_enable_twc | Enable Twc | TWC freigeben |
+| coil 12 | — | coil_enable_twc | Enable TWC | TWC freigeben |
 | coil 35 | — | coil_enable_variable_speed_mode_for_brine_pump | Enable Variable Speed Mode For Brine Pump | Drehzahlregelung der Solepumpe aktivieren |
 | coil 34 | — | coil_enable_variable_speed_mode_for_condenser_pump | Enable Variable Speed Mode For Condenser Pump | Drehzahlregelung der Verflüssigerpumpe aktivieren |
-| coil 13 | — | coil_enable_wcs | Enable Wcs | WCS freigeben |
+| coil 13 | — | coil_enable_wcs | Enable WCS | WCS freigeben |
 | dinput 242 | — | dinput_active_cooling_directional_valve_position | Active Cooling Directional Valve Position | Stellung des Umschaltventils für aktive Kühlung |
 | dinput 0 | — | dinput_alarm_active_class_a | Alarm Active Class A | Alarm der Klasse A aktiv |
 | dinput 1 | — | dinput_alarm_active_class_b | Alarm Active Class B | Alarm der Klasse B aktiv |
@@ -546,8 +546,8 @@ Derived states use their native keys. Register states use controller codes.
 | dinput 225 | — | dinput_heat_pump_ok_to_start | Heat Pump Ok To Start | Startfreigabe der Wärmepumpe |
 | dinput 224 | — | dinput_heat_pump_stopping | Heat Pump Stopping | Wärmepumpe fährt herunter |
 | dinput 220 | — | dinput_heating_season_active | Outdoor Temperature Below Heating Limit | Außentemperatur unter der Heizgrenze |
-| dinput 223 | — | dinput_hgw_regulation_control_signal | Hgw Regulation Control Signal | HGW-Regelsignal |
-| dinput 52 | — | dinput_hgw_sensor_alarm | Hgw Sensor Alarm | Störung des HGW-Fühlers |
+| dinput 223 | — | dinput_hgw_regulation_control_signal | HGW Regulation Control Signal | HGW-Regelsignal |
+| dinput 52 | — | dinput_hgw_sensor_alarm | HGW Sensor Alarm | Störung des HGW-Fühlers |
 | dinput 11 | — | dinput_high_discharge_pipe_temperature_alarm | High Discharge Pipe Temperature Alarm | Heißgastemperatur zu hoch |
 | dinput 9 | — | dinput_high_pressure_switch_alarm | High Pressure Switch Alarm | Hochdruckschalter ausgelöst |
 | dinput 213 | — | dinput_hot_gas_circulation_pump_control_signal | Hot Gas Circulation Pump Control Signal | Steuersignal der Heißgasumwälzpumpe |
@@ -557,14 +557,14 @@ Derived states use their native keys. Register states use controller codes.
 | dinput 53 | — | dinput_internal_additional_heater_alarm | Internal Additional Heater Alarm | Störung des internen Zusatzheizers |
 | dinput 23 | — | dinput_inverter_unit_alarm | Inverter Unit Alarm | Wechselrichteralarm |
 | dinput 75 | — | dinput_inverter_unit_communication_alarm | Inverter Unit Communication Alarm | Kommunikationsfehler am Wechselrichter |
-| dinput 253 | — | dinput_ksm_communication_error | Ksm Communication Error | KSM-Kommunikationsfehler |
-| dinput 254 | — | dinput_ksm_fan_test_failed | Ksm Fan Test Failed | KSM-Lüftertest fehlgeschlagen |
-| dinput 249 | — | dinput_ksm_fan_test_pressure_sensor_before_start | Ksm Fan Test Pressure Sensor Before Start | KSM-Drucksensor vor Lüftertest ausgelöst |
-| dinput 250 | — | dinput_ksm_fan_test_pressure_sensor_not_triggered | Ksm Fan Test Pressure Sensor Not Triggered | KSM-Drucksensor beim Lüftertest nicht ausgelöst |
-| dinput 247 | — | dinput_ksm_internal_error_1 | Ksm Internal Error 1 | Interner KSM-Fehler 1 |
-| dinput 248 | — | dinput_ksm_internal_error_2 | Ksm Internal Error 2 | Interner KSM-Fehler 2 |
-| dinput 251 | — | dinput_ksm_refrigerant_leak_detected | Ksm Refrigerant Leak Detected | Kältemittelleck durch KSM erkannt |
-| dinput 252 | — | dinput_ksm_refrigerant_leak_sensor_error | Ksm Refrigerant Leak Sensor Error | Fehler am KSM-Lecksensor |
+| dinput 253 | — | dinput_ksm_communication_error | KSM Communication Error | KSM-Kommunikationsfehler |
+| dinput 254 | — | dinput_ksm_fan_test_failed | KSM Fan Test Failed | KSM-Lüftertest fehlgeschlagen |
+| dinput 249 | — | dinput_ksm_fan_test_pressure_sensor_before_start | KSM Fan Test Pressure Sensor Before Start | KSM-Drucksensor vor Lüftertest ausgelöst |
+| dinput 250 | — | dinput_ksm_fan_test_pressure_sensor_not_triggered | KSM Fan Test Pressure Sensor Not Triggered | KSM-Drucksensor beim Lüftertest nicht ausgelöst |
+| dinput 247 | — | dinput_ksm_internal_error_1 | KSM Internal Error 1 | Interner KSM-Fehler 1 |
+| dinput 248 | — | dinput_ksm_internal_error_2 | KSM Internal Error 2 | Interner KSM-Fehler 2 |
+| dinput 251 | — | dinput_ksm_refrigerant_leak_detected | KSM Refrigerant Leak Detected | Kältemittelleck durch KSM erkannt |
+| dinput 252 | — | dinput_ksm_refrigerant_leak_sensor_error | KSM Refrigerant Leak Sensor Error | Fehler am KSM-Lecksensor |
 | dinput 14 | — | dinput_liquid_line_sensor_alarm | Liquid Line Sensor Alarm | Störung des Flüssigkeitsleitungsfühlers |
 | dinput 10 | — | dinput_low_pressure_level_alarm | Low Pressure Level Alarm | Niederdruckalarm |
 | dinput 26 | — | dinput_low_super_heat_alarm | Low Super Heat Alarm | Überhitzung zu gering |
@@ -608,13 +608,13 @@ Derived states use their native keys. Register states use controller codes.
 | dinput 81 | — | dinput_tap_water_end_tank_sensor_alarm | Tap Water End Tank Sensor Alarm | Störung des Warmwasser-Endspeicherfühlers |
 | dinput 50 | — | dinput_tap_water_mid_sensor_alarm | Tap Water Mid Sensor Alarm | Störung des mittleren Warmwasserfühlers |
 | dinput 74 | — | dinput_temperature_room_sensor_alarm | Temperature Room Sensor Alarm | Störung des Raumtemperaturfühlers |
-| dinput 58 | — | dinput_twc_circulation_return_low_temperature_alarm | Twc Circulation Return Low Temperature Alarm | TWC-Zirkulationsrücklauftemperatur zu niedrig |
-| dinput 51 | — | dinput_twc_circulation_return_sensor_alarm | Twc Circulation Return Sensor Alarm | Störung des TWC-Zirkulationsrücklauffühlers |
-| dinput 234 | — | dinput_twc_end_tank_heater_control_signal | Twc End Tank Heater Control Signal | Steuersignal der TWC-Endspeicherheizung |
-| dinput 230 | — | dinput_twc_supply_line_circulation_pump_control_signal | Twc Supply Line Circulation Pump Control Signal | Steuersignal der TWC-Vorlaufpumpe |
-| dinput 45 | — | dinput_twc_supply_line_sensor_alarm | Twc Supply Line Sensor Alarm | Störung des TWC-Vorlauffühlers |
-| dinput 59 | — | dinput_twc_supply_low_temperature_alarm | Twc Supply Low Temperature Alarm | TWC-Vorlauftemperatur zu niedrig |
-| dinput 233 | — | dinput_wcs_circulation_pump_control_signal | Wcs Circulation Pump Control Signal | Steuersignal der WCS-Umwälzpumpe |
-| dinput 232 | — | dinput_wcs_regulation_control_signal | Wcs Regulation Control Signal | WCS-Regelsignal |
-| dinput 44 | — | dinput_wcs_return_line_sensor_alarm | Wcs Return Line Sensor Alarm | Störung des WCS-Rücklauffühlers |
-| dinput 65 | — | dinput_wcs_return_line_temperature_deviation_alarm | Wcs Return Line Temperature Deviation Alarm | Alarm bei Abweichung der WCS-Rücklauftemperatur |
+| dinput 58 | — | dinput_twc_circulation_return_low_temperature_alarm | TWC Circulation Return Low Temperature Alarm | TWC-Zirkulationsrücklauftemperatur zu niedrig |
+| dinput 51 | — | dinput_twc_circulation_return_sensor_alarm | TWC Circulation Return Sensor Alarm | Störung des TWC-Zirkulationsrücklauffühlers |
+| dinput 234 | — | dinput_twc_end_tank_heater_control_signal | TWC End Tank Heater Control Signal | Steuersignal der TWC-Endspeicherheizung |
+| dinput 230 | — | dinput_twc_supply_line_circulation_pump_control_signal | TWC Supply Line Circulation Pump Control Signal | Steuersignal der TWC-Vorlaufpumpe |
+| dinput 45 | — | dinput_twc_supply_line_sensor_alarm | TWC Supply Line Sensor Alarm | Störung des TWC-Vorlauffühlers |
+| dinput 59 | — | dinput_twc_supply_low_temperature_alarm | TWC Supply Low Temperature Alarm | TWC-Vorlauftemperatur zu niedrig |
+| dinput 233 | — | dinput_wcs_circulation_pump_control_signal | WCS Circulation Pump Control Signal | Steuersignal der WCS-Umwälzpumpe |
+| dinput 232 | — | dinput_wcs_regulation_control_signal | WCS Regulation Control Signal | WCS-Regelsignal |
+| dinput 44 | — | dinput_wcs_return_line_sensor_alarm | WCS Return Line Sensor Alarm | Störung des WCS-Rücklauffühlers |
+| dinput 65 | — | dinput_wcs_return_line_temperature_deviation_alarm | WCS Return Line Temperature Deviation Alarm | Alarm bei Abweichung der WCS-Rücklauftemperatur |

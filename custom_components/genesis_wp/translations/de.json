@@ -436,13 +436,13 @@
         "name": "Strom am Stromzähler L3"
       },
       "input_electric_meter_l1_0_voltage": {
-        "name": "Spannung am Stromzähler L1–0"
+        "name": "Spannung am Stromzähler L1–N"
       },
       "input_electric_meter_l2_0_voltage": {
-        "name": "Spannung am Stromzähler L2–0"
+        "name": "Spannung am Stromzähler L2–N"
       },
       "input_electric_meter_l3_0_voltage": {
-        "name": "Spannung am Stromzähler L3–0"
+        "name": "Spannung am Stromzähler L3–N"
       },
       "input_electric_meter_l1_l2_voltage": {
         "name": "Spannung am Stromzähler L1–L2"
