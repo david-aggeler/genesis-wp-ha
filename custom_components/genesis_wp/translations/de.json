@@ -62,7 +62,7 @@
         "name": "Mediane Neustartreserve heute"
       },
       "controller_comfort_mode": {
-        "name": "Smart-Grid-Modus",
+        "name": "Smart-Grid-Zustand",
         "state": {
           "utility_block": "EVU-Sperre",
           "normal": "Normal",

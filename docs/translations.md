@@ -16,7 +16,7 @@ Derived states use their native keys. Register states use controller codes.
 | Device | — | ksm | Refrigerant safety module (KSM) | Kältemittel-Sicherheitsmodul (KSM) |
 | Device | — | electric_meter_and_energy | Electric meter and energy | Stromzähler und Energie |
 | Device | — | controller | Controller | Regler |
-| input 82 | — | controller_comfort_mode | Comfort Mode | Smart-Grid-Modus |
+| input 82 | — | controller_comfort_mode | Smart Grid state | Smart-Grid-Zustand |
 | input 82 | 1 | controller_comfort_mode.utility_block | Utility block | EVU-Sperre |
 | input 82 | 4 | controller_comfort_mode.normal | Normal | Normal |
 | input 82 | 5 | controller_comfort_mode.comfort | Comfort | Komfort |

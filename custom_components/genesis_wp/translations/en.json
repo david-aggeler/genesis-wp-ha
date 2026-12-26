@@ -169,7 +169,7 @@
         "name": "Median restart margin today"
       },
       "controller_comfort_mode": {
-        "name": "Comfort Mode",
+        "name": "Smart Grid state",
         "state": {
           "utility_block": "Utility block",
           "normal": "Normal",
