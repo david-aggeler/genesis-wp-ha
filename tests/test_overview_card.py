@@ -8,7 +8,7 @@ from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
-from custom_components.genesis_wp.cycles import MEAN_BANDS, RUN_BANDS
+from genesis_wp.cycles import MEAN_BANDS, RUN_BANDS
 
 from .harness import PROFILE_615, PROFILES
 from .helpers import setup_entry
