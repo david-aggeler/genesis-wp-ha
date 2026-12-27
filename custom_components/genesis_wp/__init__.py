@@ -5,6 +5,9 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from genesis_wp.buffer_use import CURVE_INPUTS, PHASE_INPUTS, BufferUseEvaluator
+from genesis_wp.cycles import RunTracker
+from genesis_wp.heat_balance import DailyHeat
 from genesis_wp import ThermiaException
 from genesis_wp import ThermiaGenesis
 from genesis_wp import const as genesis_const
@@ -86,9 +89,6 @@ from .const import EMULATOR_DYNAMICS_INTERVAL
 from .const import EMULATOR_HOST
 from .const import MODE_EMULATED
 
-from .balance import DailyHeat
-from .buffer_use import BufferUseEvaluator, CURVE_INPUTS, PHASE_INPUTS
-from .cycles import RunTracker
 
 POWER_OUTPUT = genesis_const.ATTR_INPUT_CURRENT_POWER_OUTPUT
 COMPRESSOR_SIGNAL = genesis_const.ATTR_DINPUT_COMPRESSOR_CONTROL_SIGNAL
@@ -98,6 +98,8 @@ OPERATING_MODE = genesis_const.ATTR_INPUT_FIRST_PRIORITISED_DEMAND
 PLATFORMS = ["sensor", "binary_sensor"]
 
 SCAN_INTERVAL = timedelta(seconds=30)
+# Monotonic clock for compressor run lengths; the library reads no clock (design_decision-4).
+run_clock = time.monotonic
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 _LOGGER = logging.getLogger(__name__)
@@ -703,8 +705,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
     async def async_save_runs(self):
         """Flush compressor observations when the entry unloads; later updates schedule no writes."""
         if self._run_store is not None:
-            daily = self.run_tracker.daily
-            await self._run_store.async_close(daily.as_dict() if daily is not None else None)
+            await self._run_store.async_close(self.run_tracker.snapshot())
 
     @callback
     def discard_pending_runs(self):
@@ -714,9 +715,11 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         if self._buffer_store is not None:
             self._buffer_store.async_cancel()
 
-    def _track_run(self, signal, mode=None):
-        if self.run_tracker is not None and self.run_tracker.add(dt_util.now(), signal, mode):
-            self._run_store.async_delay_save(self.run_tracker.daily.as_dict)
+    def _track_run(self, signal, demand=None):
+        if self.run_tracker is not None and self.run_tracker.add(
+            dt_util.now(), signal, demand, elapsed=run_clock()
+        ):
+            self._run_store.async_delay_save(self.run_tracker.snapshot)
 
     async def async_close(self):
         """Close the client, then stop the entry's emulator if it has one."""
@@ -759,13 +762,13 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         )
         if self.run_tracker is not None:
             signal = None if COMPRESSOR_SIGNAL in unread else data.get(COMPRESSOR_SIGNAL)
-            self._track_run(signal, mode)
+            demand = None if OPERATING_MODE in unread else data.get(OPERATING_MODE)
+            self._track_run(signal, demand)
         if self.buffer_use is not None:
             previous_phase = self.buffer_use.last
             # An absent buffer tank or circuit 2 yields no phase observations (requirement-30).
             self.buffer_use.add(dt_util.now(), {} if self.hc2_modules_absent else {
-                key: mode if key == OPERATING_MODE else data[key]
-                for key in PHASE_INPUTS if key in data and key not in unread
+                key: data[key] for key in PHASE_INPUTS if key in data and key not in unread
             })
             if self.buffer_use.last is not previous_phase:
                 self._buffer_store.async_delay_save(self.buffer_use.snapshot)

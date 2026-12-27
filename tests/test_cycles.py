@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from custom_components import genesis_wp
-from custom_components.genesis_wp import cycles as cycle_tracking
+from genesis_wp.cycles import DailyRuns
 from custom_components.genesis_wp.const import DOMAIN
 from genesis_wp.emulator import Emulator
 from homeassistant.config_entries import ConfigEntryState
@@ -39,7 +39,7 @@ async def cycles(hass, start_emulator, monkeypatch):
 
     monkeypatch.setattr(Emulator, "_action", action)
     monkeypatch.setattr(dt_util, "now", lambda: now)
-    monkeypatch.setattr(cycle_tracking, "monotonic", lambda: elapsed)
+    monkeypatch.setattr(genesis_wp, "run_clock", lambda: elapsed)
     monkeypatch.setattr(genesis_wp, "ThermiaGenesis", partial(genesis_wp.ThermiaGenesis, delay=0))
     emu = await start_emulator()
     entry = await setup_entry(hass, emu)
@@ -214,7 +214,7 @@ def test_restore_rejects_unrepresentable_duration():
     day = date(2026, 1, 15)
     snapshot = {"day": day.isoformat(), "starts": 1, "hot_water_starts": 0,
                 "runs": [["heating", 10**400]]}
-    assert cycle_tracking.DailyRuns.from_dict(day, snapshot) is None
+    assert DailyRuns.from_dict(day, snapshot) is None
 
 
 # DHF-TEST: genesis-wp-ha/requirement-28 genesis-wp-ha/ac-160

@@ -25,8 +25,8 @@ from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import COMPRESSOR_SIGNAL
-from .buffer_use import CURVE_INPUTS
-from .cycles import HOT_WATER, mean_band, run_band
+from genesis_wp.buffer_use import CURVE_INPUTS
+from genesis_wp.cycles import HOT_WATER, mean_band, run_band
 
 from .register_entity import RegisterAnchor
 
