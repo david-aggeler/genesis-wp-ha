@@ -16,11 +16,6 @@ Derived states use their native keys. Register states use controller codes.
 | Device | — | ksm | Refrigerant safety module (KSM) | Kältemittel-Sicherheitsmodul (KSM) |
 | Device | — | electric_meter_and_energy | Electric meter and energy | Stromzähler und Energie |
 | Device | — | controller | Controller | Regler |
-| input 82 | — | controller_comfort_mode | Smart Grid state | Smart-Grid-Zustand |
-| input 82 | 1 | controller_comfort_mode.utility_block | Utility block | EVU-Sperre |
-| input 82 | 4 | controller_comfort_mode.normal | Normal | Normal |
-| input 82 | 5 | controller_comfort_mode.comfort | Comfort | Komfort |
-| input 82 | 6 | controller_comfort_mode.maximum | Maximum | Maximum |
 | Derived | — | derived_brine_flow | Estimated brine flow | Geschätzter Solevolumenstrom |
 | Derived | — | derived_buffer_judgement | Buffer judgement | Pufferbewertung |
 | Derived | keep | derived_buffer_judgement.keep | Keep | Beibehalten |
@@ -416,6 +411,11 @@ Derived states use their native keys. Register states use controller codes.
 | input 55 | 99 | input_second_prioritised_demand.no_demand | No demand | Keine Anforderung |
 | input 55 | 100 | input_second_prioritised_demand.off | Off | Aus |
 | input 19 | — | input_selected_heat_curve | Selected Heat Curve | Gewählte Heizkurve |
+| input 82 | — | input_smart_grid_state | Smart Grid state | Smart-Grid-Zustand |
+| input 82 | 1 | input_smart_grid_state.utility_block | Utility block | EVU-Sperre |
+| input 82 | 4 | input_smart_grid_state.normal | Normal | Normal |
+| input 82 | 5 | input_smart_grid_state.comfort | Comfort | Komfort |
+| input 82 | 6 | input_smart_grid_state.maximum | Maximum | Maximum |
 | input 57 | — | input_software_version_major | Software Version Major | Hauptversion der Software |
 | input 59 | — | input_software_version_micro | Software Version Micro | Korrekturversion der Software |
 | input 58 | — | input_software_version_minor | Software Version Minor | Nebenversion der Software |

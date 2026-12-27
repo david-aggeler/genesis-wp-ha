@@ -12,7 +12,6 @@ TRANSLATIONS = ROOT / "custom_components/genesis_wp/translations"
 # The summary and the ordinary demand sensor share a register.
 REGISTER_ALIASES = {
     "heatpump": c.ATTR_INPUT_FIRST_PRIORITISED_DEMAND,
-    "controller_comfort_mode": c.ATTR_INPUT_COMFORT_MODE,
 }
 
 

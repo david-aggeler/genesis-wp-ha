@@ -27,6 +27,7 @@ async def test_entity_names(hass, start_emulator, profile):
     entry = await setup_entry(hass, await start_emulator(profile))
     entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
     assert entities
+    assert "input_smart_grid_state" in {entity.translation_key for entity in entities}
     for entity in entities:
         assert entity.translation_key, entity.entity_id
         for catalog in (ENGLISH, GERMAN):
@@ -53,6 +54,8 @@ def test_translation_table(tmp_path):
     table = output.read_text()
     _assert_entity_rows(table, ENGLISH["entity"])
     lines = table.splitlines()
+    assert "| input 82 | — | input_smart_grid_state | Smart Grid state | Smart-Grid-Zustand |" in lines
+    assert "| input 82 | 5 | input_smart_grid_state.comfort | Comfort | Komfort |" in lines
     assert "| input 1 | — | heatpump | Heatpump | Wärmepumpe |" in lines
     assert "| input 1 | 3 | heatpump.hot_water | Hot water | Warmwasser |" in lines
     assert (
