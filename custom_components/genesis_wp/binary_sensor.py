@@ -8,9 +8,7 @@ from genesis_wp.const import REGISTERS
 
 from .register_entity import RegisterAnchor
 
-from .const import ATTR_CLASS
-from .const import ATTR_LABEL
-from .const import BINARY_SENSOR_TYPES
+from .const import BINARY_SENSOR_CLASSES
 from .const import REGISTER_EXCLUSIONS
 from .const import DOMAIN
 
@@ -49,7 +47,8 @@ class ThermiaCoilSensor(RegisterAnchor, BinarySensorEntity):
         self._attr_unique_id = coordinator.unique_id(kind)
         self._attr_device_info = coordinator.device_info_for(kind)
         self._attr_entity_category = coordinator.entity_category_for(kind)
-        self._attr_name = kind.removeprefix("coil_").replace("_", " ").title()
+        # DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-215
+        self._attr_translation_key = kind
 
     @property
     def is_on(self):
@@ -77,18 +76,14 @@ class ThermiaBinarySensor(RegisterAnchor, BinarySensorEntity):
 
     def __init__(self, coordinator, kind):
         """Initialize."""
-        self._name = BINARY_SENSOR_TYPES.get(kind, {}).get(ATTR_LABEL, kind.removeprefix("dinput_").replace("_", " ").title())
+        # DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-215
+        self._attr_translation_key = kind
         self._unique_id = coordinator.unique_id(kind)
         self._device_info = coordinator.device_info_for(kind)
         self._attr_entity_category = coordinator.entity_category_for(kind)
         self.coordinator = coordinator
         self.kind = kind
         self._attrs = {}
-
-    @property
-    def name(self):
-        """Return the name."""
-        return self._name
 
     @property
     def is_on(self):
@@ -99,9 +94,7 @@ class ThermiaBinarySensor(RegisterAnchor, BinarySensorEntity):
     @property
     def device_class(self):
         """Return the device class."""
-        if ATTR_CLASS not in BINARY_SENSOR_TYPES.get(self.kind, {}):
-            return None
-        return BINARY_SENSOR_TYPES[self.kind][ATTR_CLASS]
+        return BINARY_SENSOR_CLASSES.get(self.kind)
 
     @property
     def extra_state_attributes(self):
