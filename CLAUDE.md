@@ -17,7 +17,7 @@ Rules for coding agents in this repo. Short and blunt on purpose.
 - **Prefer long term benefits over short term win.**
 - **Never harm the plant.** Read-only is the default at every layer: library, emulator profile, and this integration.
 - **The library owns the register map.** Names, scales, units, sentinels and enums come from genesis-wp. The integration maps library values to entities; it never decodes registers itself.
-- **The library owns derived values** (design_decision-4). Estimates, trackers and accumulators live in genesis-wp as I/O-free classes with `snapshot()` / `restore()`. The integration passes the clock, persists snapshots and maps values to entities; it carries no value business logic. `cycles.py`, `balance.py` and `buffer_use.py` are legacy, pending their move to the library.
+- **The library owns derived values** (design_decision-4). Estimates, trackers and accumulators live in genesis-wp as I/O-free classes with `snapshot()` / `restore()`. The integration passes the clock, persists snapshots and maps values to entities; it carries no value business logic.
 - **Emulator first.** Every behavior the integration depends on must be reproducible against the emulator before it is trusted in Home Assistant.
 - **Observability is key. No feedback loop without logs.**
 - **Prefer strict data handling.** A not-fitted or unavailable value is `None` → entity unavailable/unknown, never a coerced number.

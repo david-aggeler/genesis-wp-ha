@@ -15,7 +15,7 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/david-aggeler/genesis-wp-ha/issues",
   "requirements": [
-    "genesis-wp[emulator]@git+https://github.com/david-aggeler/genesis-wp@401ce13361a7c2f4a15d63c5a33ac8d8a3e94f25"
+    "genesis-wp[emulator]@git+https://github.com/david-aggeler/genesis-wp@2db7bc4604b04973806b9b027d3dcedf2d7e8284"
   ],
   "version": "0.4.2.446"
 }

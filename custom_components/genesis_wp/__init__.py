@@ -7,6 +7,7 @@ from pathlib import Path
 
 from genesis_wp.buffer_use import CURVE_INPUTS, PHASE_INPUTS, BufferUseEvaluator
 from genesis_wp.cycles import RunTracker
+from genesis_wp.derived import demand_key
 from genesis_wp.heat_balance import DailyHeat
 from genesis_wp import ThermiaException
 from genesis_wp import ThermiaGenesis
@@ -581,7 +582,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         self.run_tracker = None
         self._run_store = None
         if all(REGISTERS[register][self.kind] for register in (COMPRESSOR_SIGNAL, OPERATING_MODE)):
-            self.run_tracker = RunTracker()
+            self.run_tracker = RunTracker(self.kind)
             self._run_store = compressor_run_store(hass, entry.entry_id)
             self.registerAttribute([COMPRESSOR_SIGNAL, OPERATING_MODE])
         self.evidence = capability_evidence(self.kind)
@@ -623,7 +624,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         self._cancel_buffer_rollover = None
         if all(REGISTERS[key][self.kind] for key in PHASE_INPUTS):
             offset = entry.options.get(BUFFER_REFERENCE_OFFSET, DEFAULT_BUFFER_REFERENCE_OFFSET)
-            self.buffer_use = BufferUseEvaluator(buffer_volume, offset)
+            self.buffer_use = BufferUseEvaluator(buffer_volume, offset, model=self.kind)
             self._buffer_store = buffer_phase_store(hass, entry.entry_id)
             self.registerAttribute(list(PHASE_INPUTS))
         self.supports_curve_gap = all(REGISTERS[key][self.kind] for key in CURVE_INPUTS)
@@ -753,8 +754,8 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         unread = self.thermia.unread
         # DHF-REQ: genesis-wp-ha/requirement-29 genesis-wp-ha/ac-174
         # Hot-water hours count as FR2 time but are never covered (requirement-29).
-        mode = self._demand_key(data, unread)
-        hot_water = mode == "hot_water"
+        demand = None if OPERATING_MODE in unread else data.get(OPERATING_MODE)
+        hot_water = demand_key(self.kind, demand) == "hot_water"
         self._track_heat(
             None if POWER_OUTPUT in unread else data.get(POWER_OUTPUT),
             None if hot_water else self.hc2_return.heat,
@@ -762,7 +763,6 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         )
         if self.run_tracker is not None:
             signal = None if COMPRESSOR_SIGNAL in unread else data.get(COMPRESSOR_SIGNAL)
-            demand = None if OPERATING_MODE in unread else data.get(OPERATING_MODE)
             self._track_run(signal, demand)
         if self.buffer_use is not None:
             previous_phase = self.buffer_use.last
@@ -773,16 +773,6 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
             if self.buffer_use.last is not previous_phase:
                 self._buffer_store.async_delay_save(self.buffer_use.snapshot)
         return data
-
-    # DHF-REQ: genesis-wp-ha/requirement-37
-    def _demand_key(self, data, unread) -> str | None:
-        """Use only labels on enum models. Mega and Inverter supply text."""
-        if OPERATING_MODE in unread:
-            return None
-        if self.kind in REGISTERS[OPERATING_MODE].get(genesis_const.KEY_ENUM, {}):
-            return self.register_value(OPERATING_MODE)
-        text = data.get(OPERATING_MODE)
-        return text.lower().replace(" ", "_") if isinstance(text, str) else None
 
     @callback
     def schedule_buffer_rollover(self, now=None):
