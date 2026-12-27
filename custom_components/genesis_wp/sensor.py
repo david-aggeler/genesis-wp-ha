@@ -4,7 +4,7 @@ from functools import lru_cache
 from numbers import Number
 
 from genesis_wp.derived import HC2_SUPPLY
-from genesis_wp.const import ATTR_INPUT_COMFORT_MODE, KEY_ENUM
+from genesis_wp.const import KEY_ENUM
 from genesis_wp.const import KEY_KIND
 from genesis_wp.const import KEY_UNIT
 from genesis_wp.const import REG_INPUT
@@ -170,7 +170,7 @@ class RegisterSensor(RegisterAnchor, SensorEntity):
         self.coordinator = coordinator
         self.kind = kind
         # DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-215
-        self._attr_translation_key = "controller_comfort_mode" if kind == ATTR_INPUT_COMFORT_MODE else kind
+        self._attr_translation_key = kind
         self._attr_unique_id = coordinator.unique_id(kind)
         self._attr_device_info = coordinator.device_info_for(kind)
         self._attr_entity_category = coordinator.entity_category_for(kind)

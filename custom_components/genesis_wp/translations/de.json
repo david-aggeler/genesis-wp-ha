@@ -61,7 +61,7 @@
       "derived_median_restart_margin_today": {
         "name": "Mediane Neustartreserve heute"
       },
-      "controller_comfort_mode": {
+      "input_smart_grid_state": {
         "name": "Smart-Grid-Zustand",
         "state": {
           "utility_block": "EVU-Sperre",

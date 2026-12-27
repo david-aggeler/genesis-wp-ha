@@ -168,7 +168,7 @@
       "derived_median_restart_margin_today": {
         "name": "Median restart margin today"
       },
-      "controller_comfort_mode": {
+      "input_smart_grid_state": {
         "name": "Smart Grid state",
         "state": {
           "utility_block": "Utility block",
