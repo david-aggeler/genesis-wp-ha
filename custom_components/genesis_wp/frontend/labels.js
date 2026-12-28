@@ -66,10 +66,42 @@ export function shortLabel(hass, register, friendlyName, deviceName, override) {
   return name.replace(/\s+Temperature$/, '').trim() || name;
 }
 
-// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217
-// Use the entity's Home Assistant translations for live and historical values.
-export function enumLabel(hass, entity, value = entity?.state) {
+// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
+// Entity translations of genesis_wp per language, for a panel language other than Home Assistant's
+// (issue-43). Loaded once per language over the frontend/get_translations websocket call.
+const translations = {};
+export function loadTranslations(hass, lang, onLoad) {
+  let entry = translations[lang];
+  if (!entry && typeof hass?.callWS !== 'function') return null;
+  if (!entry) {
+    entry = translations[lang] = {resources: null, listeners: new Set()};
+    const done = resources => {
+      entry.resources = resources;
+      for (const listener of entry.listeners) listener();
+      entry.listeners.clear();
+    };
+    Promise.resolve(hass.callWS({type: 'frontend/get_translations', language: lang,
+      category: 'entity', integration: ['genesis_wp']}))
+      .then(result => done(result?.resources || {}))
+      .catch(error => { console.warn('Cannot load genesis_wp translations', lang, error); done({}); });
+  }
+  if (!entry.resources && onLoad) entry.listeners.add(onLoad);
+  return entry.resources;
+}
+
+// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217 genesis-wp-ha/ac-228
+// Use the entity's Home Assistant translations for live and historical values; with a panel
+// language override that differs from Home Assistant's, the translations of that language.
+export function enumLabel(hass, entity, value = entity?.state, override) {
   if (entity?.attributes.options?.includes(value)) {
+    const lang = language(hass, override);
+    if (override && lang !== language(hass)) {
+      const id = entity.entity_id || '';
+      const key = hass.entities?.[id]?.translation_key;
+      const label = key && loadTranslations(hass, lang)?.[
+        `component.genesis_wp.entity.${id.split('.')[0]}.${key}.state.${value}`];
+      if (label) return label;
+    }
     try {
       const label = hass.formatEntityState?.({...entity, state:value}, value);
       if (typeof label === 'string' && label && label !== value) return label;
