@@ -92,6 +92,9 @@ const [heaterId]=heater;
 const signals=Object.keys(hass.entities).filter(id=>id.startsWith('binary_sensor.') &&
   hass.entities[id].device_id===heaterId && hass.states[id]);
 assert.ok(signals.length,'missing External heater binary signals');
+// The driven signal is a state signal: coil-backed enable settings never count (ac-226).
+const driven=signals.find(id=>hass.states[id].attributes.register.startsWith('dinput_'));
+assert.ok(driven,'missing External heater discrete input');
 for (const [language,label,missing,off,on] of [
   ['en','External heater','Unavailable','Not active','1 on'],
   ['de','Externer Zusatzheizer','Nicht verfügbar','Nicht aktiv','1 ein'],
@@ -105,7 +108,7 @@ for (const [language,label,missing,off,on] of [
     const entities={...hass.entities}, states={...hass.states};
     for (const id of signals) {
       entities[id]={...entities[id],disabled_by:value==='disabled'?'user':null};
-      states[id]={...states[id],state:value==='disabled'?'on':id===signals[0]?value:'unavailable'};
+      states[id]={...states[id],state:value==='disabled'?'on':id===driven?value:'unavailable'};
     }
     panel.hass={...hass,language,entities,states};
     const tile=panel.shadowRoot.innerHTML.split('data-tile="external_heater"')[1]?.split('</ha-card>')[0];
@@ -115,6 +118,26 @@ for (const [language,label,missing,off,on] of [
   delete devices[heaterId];
   panel.hass={...hass,language,devices};
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-tab="external_heater"/);
+}
+// DHF-TEST: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-226
+{
+ const [coolingId]=device('cooling');
+ const own=Object.keys(hass.entities).filter(id=>hass.entities[id].device_id===coolingId && hass.states[id]);
+ const coils=own.filter(id=>id.startsWith('binary_sensor.') && hass.states[id].attributes.register.startsWith('coil_'));
+ const isAlarm=id=>hass.states[id].attributes.register.includes('alarm')||hass.states[id].attributes.device_class==='problem';
+ const inputs=own.filter(id=>id.startsWith('binary_sensor.') && hass.states[id].attributes.register.startsWith('dinput_') && !isAlarm(id));
+ assert.ok(coils.length && inputs.length,'cooling needs a coil and a discrete input');
+ for (const [language,off] of [['en','Not active'],['de','Nicht aktiv']]) {
+  const states={...hass.states};
+  // Only enable coils and state signals stay (no key readings, no alarms), so the tile falls back to the signal summary.
+  for (const id of own) if (!coils.includes(id) && !inputs.includes(id)) delete states[id];
+  for (const id of coils) states[id]={...states[id],state:'on'};
+  for (const id of inputs) states[id]={...states[id],state:'off'};
+  const panel=new Panel();
+  panel.hass={...hass,language,states};
+  const tile=panel.shadowRoot.innerHTML.split('data-tile="cooling"')[1]?.split('</ha-card>')[0];
+  assert.equal(tile?.match(/<div class="state">([^<]+)<\/div>/)?.[1],off,`${language} cooling with enable coil on`);
+ }
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-208
 for (const [language,label] of [['en','Refrigerant safety (KSM)'],['de','Kältemittel-Sicherheitsmodul (KSM)']]) {
@@ -534,6 +557,42 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  } finally {
    console.debug = debug;
  }
+ delete globalThis.localStorage;
+}
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
+{
+ const catalog = JSON.parse(readFileSync(new URL('../../custom_components/genesis_wp/translations/de.json', import.meta.url))).entity;
+ const resources = {};
+ for (const [platform, keys] of Object.entries(catalog))
+  for (const [key, {state}] of Object.entries(keys)) for (const [value, label] of Object.entries(state || {}))
+   resources[`component.genesis_wp.entity.${platform}.${key}.state.${value}`] = label;
+ const id = entity('input_1');
+ const states = {...hass.states, [id]: {...hass.states[id], entity_id: id, state: 'heat'}};
+ assert.ok(states[id].attributes.options.includes('heat'));
+ const calls = [];
+ let resolve;
+ const loaded = new Promise(r => { resolve = r; });
+ const stored = new Map([['genesis_wp.panel_language', 'de']]);
+ globalThis.localStorage = {getItem:k=>stored.get(k), setItem:(k,v)=>stored.set(k,v)};
+ const english = {...hass, states, language:'en', locale:{language:'en'},
+  formatEntityState:({state}) => ({heat:'Heat'})[state] ?? state,
+  callWS(message) {
+   if (message.type !== 'frontend/get_translations') return Promise.resolve([]);
+   calls.push(message);
+   return loaded.then(() => ({resources}));
+  }};
+ const panel = new Panel();
+ panel.hass = english;
+ const mode = () => panel.shadowRoot.innerHTML.split('data-flow>')[1]
+  .match(new RegExp(`data-entity="${id}"[\\s\\S]*?class="value">([^<]*)<`))?.[1];
+ assert.equal(mode(), 'Heat');
+ resolve();
+ await loaded; await new Promise(r => setTimeout(r, 0));
+ assert.equal(mode(), 'Heizen');
+ assert.equal(calls.length, 1);
+ assert.deepEqual(calls[0], {type:'frontend/get_translations', language:'de', category:'entity', integration:['genesis_wp']});
+ panel.shadowRoot.listeners.change({target:{dataset:{language:''}, value:'en'}});
+ assert.equal(mode(), 'Heat');
  delete globalThis.localStorage;
 }
 // DHF-TEST: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-122
