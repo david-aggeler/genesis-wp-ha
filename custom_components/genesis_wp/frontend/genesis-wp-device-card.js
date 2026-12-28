@@ -1,6 +1,6 @@
 import { registerCard } from './register-card.js';
 import { patch } from './patch.js';
-import { demandKey, enumLabel, language, shortLabel } from './labels.js';
+import { demandKey, enumLabel, language, loadTranslations, shortLabel } from './labels.js';
 // DHF-REQ: genesis-wp-ha/requirement-18
 // Read-only entity presentation. Register keys are anchors, never wire reads or decoding.
 // Geometry redrawn from genesis-wp interface_spec-6, process control room editions.
@@ -408,7 +408,12 @@ export class GenesisWpDeviceCard extends HTMLElement {
   _value(state, register) {
     const value=state?.state || 'unavailable';
     if(['unknown','unavailable'].includes(value)) return this._hass.localize?.(`state.default.${value}`)||value;
-    if(state.attributes.device_class==='enum') return enumLabel(this._hass,state);
+    if(state.attributes.device_class==='enum') {
+      // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
+      const override=this._config?.panel_language, lang=language(this._hass, override);
+      if(lang!==language(this._hass)) loadTranslations(this._hass, lang, () => this._render?.());
+      return enumLabel(this._hass,state,state.state,override);
+    }
     const prefix = estimated.has(register) && value.trim() && Number.isFinite(Number(value)) ? '\u2248 ' : '';
     if(typeof this._hass.formatEntityState==='function') {
       try { const text=this._hass.formatEntityState(state); if(typeof text==='string' && text) return prefix + text; } catch { /* raw fallback */ }

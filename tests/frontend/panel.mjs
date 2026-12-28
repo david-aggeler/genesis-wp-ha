@@ -559,6 +559,42 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  }
  delete globalThis.localStorage;
 }
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
+{
+ const catalog = JSON.parse(readFileSync(new URL('../../custom_components/genesis_wp/translations/de.json', import.meta.url))).entity;
+ const resources = {};
+ for (const [platform, keys] of Object.entries(catalog))
+  for (const [key, {state}] of Object.entries(keys)) for (const [value, label] of Object.entries(state || {}))
+   resources[`component.genesis_wp.entity.${platform}.${key}.state.${value}`] = label;
+ const id = entity('input_1');
+ const states = {...hass.states, [id]: {...hass.states[id], entity_id: id, state: 'heat'}};
+ assert.ok(states[id].attributes.options.includes('heat'));
+ const calls = [];
+ let resolve;
+ const loaded = new Promise(r => { resolve = r; });
+ const stored = new Map([['genesis_wp.panel_language', 'de']]);
+ globalThis.localStorage = {getItem:k=>stored.get(k), setItem:(k,v)=>stored.set(k,v)};
+ const english = {...hass, states, language:'en', locale:{language:'en'},
+  formatEntityState:({state}) => ({heat:'Heat'})[state] ?? state,
+  callWS(message) {
+   if (message.type !== 'frontend/get_translations') return Promise.resolve([]);
+   calls.push(message);
+   return loaded.then(() => ({resources}));
+  }};
+ const panel = new Panel();
+ panel.hass = english;
+ const mode = () => panel.shadowRoot.innerHTML.split('data-flow>')[1]
+  .match(new RegExp(`data-entity="${id}"[\\s\\S]*?class="value">([^<]*)<`))?.[1];
+ assert.equal(mode(), 'Heat');
+ resolve();
+ await loaded; await new Promise(r => setTimeout(r, 0));
+ assert.equal(mode(), 'Heizen');
+ assert.equal(calls.length, 1);
+ assert.deepEqual(calls[0], {type:'frontend/get_translations', language:'de', category:'entity', integration:['genesis_wp']});
+ panel.shadowRoot.listeners.change({target:{dataset:{language:''}, value:'en'}});
+ assert.equal(mode(), 'Heat');
+ delete globalThis.localStorage;
+}
 // DHF-TEST: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-122
 {
  const stored = new Map();
