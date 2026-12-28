@@ -208,7 +208,9 @@ export class GenesisWpPanel extends HTMLElement {
    if(!keys&&!state)keys=this._keys(KEYS[s.category]||[],entities);
    // DHF-REQ: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-206
    if(!keys&&!state){
-    const bits=own.filter(e=>e.id.startsWith('binary_sensor.'));
+    // State signals only: coil-backed binary sensors are enable settings, not activity (issue-42).
+    // DHF-REQ: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-226
+    const bits=own.filter(e=>e.id.startsWith('binary_sensor.')&&e.register.startsWith('dinput_'));
     const on=bits.filter(e=>e.state.state==='on').length;
     const summary=on?this._t('signals_on',on):this._t(bits.some(e=>e.state.state==='off')?'not_active':'unavailable');
     state=`<div class="state">${esc(summary)}</div>`;
