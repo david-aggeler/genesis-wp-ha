@@ -17,5 +17,5 @@
   "requirements": [
     "genesis-wp[emulator]@git+https://github.com/david-aggeler/genesis-wp@d0fbb1d07eb26156cb1221c10db9bfdffd1a3249"
   ],
-  "version": "0.4.2.460"
+  "version": "0.5.0.461"
 }
