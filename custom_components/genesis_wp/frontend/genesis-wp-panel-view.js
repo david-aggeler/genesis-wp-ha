@@ -83,6 +83,7 @@ h2{margin:0 0 var(--ha-space-3);font-size:var(--ha-font-size-l);font-weight:var(
 .label{font-size:var(--ha-font-size-s);color:var(--secondary-text-color);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 .value{font-size:var(--ha-font-size-l);font-weight:var(--ha-font-weight-medium);overflow-wrap:anywhere}
 .key .value{font-size:var(--ha-font-size-xl)}
+.missing .value{font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-normal)}
 .heat .value{color:var(--state-climate-heat-color)}
 .cool .value{color:var(--state-climate-cool-color)}
 .state{font-size:var(--ha-font-size-s);color:var(--secondary-text-color);margin-top:var(--ha-space-2)}
@@ -189,7 +190,8 @@ export class GenesisWpPanel extends HTMLElement {
  // One tooltip per row: the full name, then what a derived value is based on.
  _row(e,tone='',key=false,label){const basis=basisText(this._hass,e.state,this._language);
   const title=[e.state.attributes.friendly_name||e.id,basis].filter(Boolean).join('\n');
-  return `<div class="reading${key?' key':''}${tone?' '+tone:''}" title="${esc(title)}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span class="label">${esc(label?this._t(label):this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`;}
+  const missing=['unavailable','unknown'].includes(e.state.state);
+  return `<div class="reading${key?' key':''}${missing?' missing':''}${tone?' '+tone:''}" title="${esc(title)}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span class="label">${esc(label?this._t(label):this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`;}
  _keys(list,entities,key=false){return list.flatMap(([r,tone,label])=>{const e=entities.find(e=>e.register===r);return e?[this._row(e,tone,key,label)]:[];}).join('');}
  _sectionName(s){return s.device.name_by_user||this._t('section.'+s.category)||s.device.name||s.category;}
  // One-line section state: active alarms first, then the alarm count, then the value count.
