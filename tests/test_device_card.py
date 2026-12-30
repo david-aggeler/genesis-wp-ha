@@ -64,7 +64,7 @@ async def test_register_anchors_and_render(hass, start_emulator):
         assert state is not None
         assert state.attributes.get("register") == entity.unique_id.removeprefix(f"{entry.entry_id}_")
         component = hass.data[entity.domain].get_entity(entity.entity_id)
-        assert "register" in component._unrecorded_attributes
+        assert {"register", "origin", "reason_code"} <= component._unrecorded_attributes
     fixture = {
         "entry": entry.entry_id,
         "states": {e.entity_id: {"state": hass.states.get(e.entity_id).state,

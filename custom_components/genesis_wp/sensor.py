@@ -24,11 +24,12 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import COMPRESSOR_SIGNAL
-from genesis_wp.buffer_use import CURVE_INPUTS
+from . import COMPRESSOR_SIGNAL, POWER_OUTPUT
+from genesis_wp.buffer_use import curve_gap
 from genesis_wp.cycles import HOT_WATER, mean_band, run_band
+from genesis_wp.provenance import integral_origin, value_origin
 
-from .register_entity import RegisterAnchor
+from .register_entity import ANCHOR_ATTRIBUTES, ProvenanceAnchor, RegisterAnchor
 
 from .const import CORE_SETTINGS
 from .const import CURVE_X
@@ -91,10 +92,10 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
         sensors.extend((HC2ReturnSensor(coordinator), RoomHeatSensor(coordinator)))
     if coordinator.rooms_heat is not None:
         sensors.append(
-            DailyHeatSensor(coordinator, "heat_to_rooms_today", coordinator.rooms_heat, report_coverage=True)
+            DailyHeatSensor(coordinator, "heat_to_rooms_today", coordinator.rooms_heat, "hc2_heat", report_coverage=True)
         )
     if coordinator.produced_heat is not None:
-        sensors.append(DailyHeatSensor(coordinator, "heat_produced_today", coordinator.produced_heat))
+        sensors.append(DailyHeatSensor(coordinator, "heat_produced_today", coordinator.produced_heat, POWER_OUTPUT))
     if coordinator.run_tracker is not None:
         sensors.extend(CompressorRunSensor(coordinator, key) for key in COMPRESSOR_STATISTICS)
     if coordinator.buffer_use is not None:
@@ -364,7 +365,7 @@ class ThermiaSettingSensor(RegisterSensor):
 
 
 # DHF-REQ: genesis-wp-ha/requirement-26
-class FlowSensor(SensorEntity):
+class FlowSensor(ProvenanceAnchor, SensorEntity):
     """A loop's estimated flow from the library's FlowEstimator held by the coordinator.
 
     Unknown while the estimator has no value (no calculated window and no calibration yet),
@@ -378,7 +379,7 @@ class FlowSensor(SensorEntity):
     _attr_native_unit_of_measurement = UnitOfVolumeFlowRate.LITERS_PER_MINUTE
     _attr_suggested_display_precision = 1
     _attr_entity_registry_enabled_default = True
-    _unrecorded_attributes = frozenset({"register", "calibration"})
+    _unrecorded_attributes = ANCHOR_ATTRIBUTES | {"calibration"}
 
     def __init__(self, coordinator, key):
         """Initialize; the sensor sits on the heat pump's internal device with the loop's pump."""
@@ -390,10 +391,15 @@ class FlowSensor(SensorEntity):
         loop = coordinator.flow_estimators[key].loop
         self._attr_device_info = coordinator.device_info_for(loop.pump)
 
-    @property
-    def capability_attributes(self):
-        """Frontend anchor, present even while the state is unknown."""
-        return {**(super().capability_attributes or {}), "register": f"derived_{self.key}"}
+    def _anchor(self):
+        return {"register": f"derived_{self.key}"}
+
+    def _origin(self):
+        return value_origin(self.coordinator.kind, self.key)
+
+    def _reason_code(self):
+        estimate = self.coordinator.flows.get(self.key)
+        return None if estimate is None else estimate.reason_code
 
     @property
     def available(self):
@@ -421,7 +427,7 @@ class FlowSensor(SensorEntity):
 
 
 # DHF-REQ: genesis-wp-ha/requirement-36
-class HC2RoomSetPointSensor(CoordinatorEntity, SensorEntity):
+class HC2RoomSetPointSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
     """The calibrated estimate stays unknown until the library has a value."""
 
     _attr_has_entity_name = True
@@ -429,12 +435,20 @@ class HC2RoomSetPointSensor(CoordinatorEntity, SensorEntity):
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_suggested_display_precision = 1
-    _unrecorded_attributes = frozenset({"register"})
 
     def __init__(self, coordinator):
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.entry_id}_{self._attr_translation_key}"
         self._attr_device_info = coordinator.device_info_for(HC2_SUPPLY)
+
+    def _anchor(self):
+        return {"register": self._attr_translation_key}
+
+    def _origin(self):
+        return value_origin(self.coordinator.kind, "hc2_room_set_point")
+
+    def _reason_code(self):
+        return self.coordinator.room_set_point.reason_code
 
     @property
     def native_value(self):
@@ -444,7 +458,6 @@ class HC2RoomSetPointSensor(CoordinatorEntity, SensorEntity):
     def extra_state_attributes(self):
         estimate = self.coordinator.room_set_point
         return {
-            "register": self._attr_translation_key,
             "low": estimate.low,
             "high": estimate.high,
             "resolution": estimate.resolution,
@@ -453,7 +466,7 @@ class HC2RoomSetPointSensor(CoordinatorEntity, SensorEntity):
 
 
 # DHF-REQ: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-118
-class HC2ReturnSensor(CoordinatorEntity, SensorEntity):
+class HC2ReturnSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
     """The estimated heating circuit 2 return temperature."""
 
     _attr_has_entity_name = True
@@ -467,7 +480,7 @@ class HC2ReturnSensor(CoordinatorEntity, SensorEntity):
         "hot_port_flow", "bypass_flow", "buffer_return_flow",
         "heat_pump_return_flow", "either_way_flow",
     )
-    _unrecorded_attributes = frozenset(("register", *_flow_attributes))
+    _unrecorded_attributes = ANCHOR_ATTRIBUTES.union(_flow_attributes)
 
     def __init__(self, coordinator):
         super().__init__(coordinator)
@@ -475,14 +488,15 @@ class HC2ReturnSensor(CoordinatorEntity, SensorEntity):
         self._attr_device_info = coordinator.device_info_for(coordinator.flow_estimators["condenser_flow"].loop.pump)
 
     # DHF-REQ: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-119
-    @property
-    def capability_attributes(self):
+    def _anchor(self):
         """Expose the configured flow even while the return estimate is unavailable."""
-        return {
-            **(super().capability_attributes or {}),
-            "register": "derived_hc2_return",
-            "circuit_flow": self.coordinator.circuit_flow,
-        }
+        return {"register": "derived_hc2_return", "circuit_flow": self.coordinator.circuit_flow}
+
+    def _origin(self):
+        return value_origin(self.coordinator.kind, "hc2_return_temperature")
+
+    def _reason_code(self):
+        return self.coordinator.hc2_return.reason_codes.get("hc2_return_temperature")
 
     @property
     def available(self):
@@ -505,12 +519,11 @@ class HC2ReturnSensor(CoordinatorEntity, SensorEntity):
         return attributes
 
 
-class HeatSensor(CoordinatorEntity, SensorEntity):
+class HeatSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
     """A heat balance measurement on the internal heat pump device."""
 
     _attr_has_entity_name = True
     _attr_suggested_display_precision = 2
-    _unrecorded_attributes = frozenset({"register"})
 
     def __init__(self, coordinator, key):
         super().__init__(coordinator)
@@ -518,9 +531,8 @@ class HeatSensor(CoordinatorEntity, SensorEntity):
         self._attr_unique_id = f"{coordinator.entry_id}_{self._attr_translation_key}"
         self._attr_device_info = coordinator.device_info_for(COMPRESSOR_SIGNAL)
 
-    @property
-    def capability_attributes(self):
-        return {**(super().capability_attributes or {}), "register": self._attr_translation_key}
+    def _anchor(self):
+        return {"register": self._attr_translation_key}
 
 
 # DHF-REQ: genesis-wp-ha/requirement-29 genesis-wp-ha/ac-137
@@ -533,6 +545,12 @@ class RoomHeatSensor(HeatSensor):
 
     def __init__(self, coordinator):
         super().__init__(coordinator, "heat_to_rooms")
+
+    def _origin(self):
+        return value_origin(self.coordinator.kind, "hc2_heat")
+
+    def _reason_code(self):
+        return self.coordinator.hc2_return.reason_codes.get("hc2_heat")
 
     @property
     def native_value(self):
@@ -551,11 +569,16 @@ class DailyHeatSensor(HeatSensor, RestoreSensor):
     _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
 
-    def __init__(self, coordinator, key, tracker, *, report_coverage=False):
+    def __init__(self, coordinator, key, tracker, power, *, report_coverage=False):
+        """Integrate ``power``, the library key of a register or derived value."""
         super().__init__(coordinator, key)
+        self._power = power
         self._tracker = tracker
         self._report_coverage = report_coverage
         self._publish_zero = False
+
+    def _origin(self):
+        return integral_origin(value_origin(self.coordinator.kind, self._power))
 
     async def async_added_to_hass(self):
         if (restored := await self.async_get_last_extra_data()) is not None:
@@ -613,11 +636,10 @@ COMPRESSOR_STATISTICS = {
 
 
 # DHF-REQ: genesis-wp-ha/requirement-28
-class CompressorRunSensor(CoordinatorEntity, SensorEntity):
+class CompressorRunSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
     """A read-only statistic backed by the entry's shared daily compressor runs."""
 
     _attr_has_entity_name = True
-    _unrecorded_attributes = frozenset({"register"})
 
     def __init__(self, coordinator, key):
         super().__init__(coordinator)
@@ -633,9 +655,14 @@ class CompressorRunSensor(CoordinatorEntity, SensorEntity):
         else:
             self._attr_device_class = SensorDeviceClass.DURATION
 
-    @property
-    def capability_attributes(self):
-        return {**(super().capability_attributes or {}), "register": self._register}
+    def _anchor(self):
+        return {"register": self._register}
+
+    def _origin(self):
+        return value_origin(self.coordinator.kind, self._key)
+
+    def _reason_code(self):
+        return self._tracker.reason_codes.get(self._key)
 
     @property
     def native_value(self):
@@ -662,6 +689,17 @@ class CompressorRunSensor(CoordinatorEntity, SensorEntity):
 class BufferUseSensor(HeatSensor):
     """A buffer assessment reading; unavailable once the buffer tank or circuit 2 is absent."""
 
+    _library_key: str
+
+    def _origin(self):
+        return value_origin(self.coordinator.kind, self._library_key)
+
+    def _reason_code(self):
+        # An evaluator reason would mislead once the modules it judges are absent.
+        if self.coordinator.hc2_modules_absent:
+            return None
+        return self.coordinator.buffer_use.reason_codes.get(self._library_key)
+
     @property
     def available(self):
         return super().available and not self.coordinator.hc2_modules_absent
@@ -677,6 +715,8 @@ class BufferDeltaSensor(BufferUseSensor):
 
 class LastDischargeSensor(BufferDeltaSensor):
     """The last completed and eligible buffer discharge phase."""
+
+    _library_key = "last_restart_margin"
 
     def __init__(self, coordinator):
         super().__init__(coordinator, "last_discharge_restart_margin")
@@ -700,6 +740,8 @@ class LastDischargeSensor(BufferDeltaSensor):
 class DailyDischargeSensor(BufferDeltaSensor):
     """The median of the buffer discharges completed today."""
 
+    _library_key = "median_restart_margin_today"
+
     def __init__(self, coordinator):
         super().__init__(coordinator, "median_restart_margin_today")
         self._evaluator = coordinator.buffer_use
@@ -719,6 +761,8 @@ class DailyDischargeSensor(BufferDeltaSensor):
 
 class BufferJudgementSensor(BufferUseSensor):
     """Whether the observed discharges suggest keeping, lowering or raising the reference."""
+
+    _library_key = "buffer_judgement"
 
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = ["keep", "lower", "raise"]
@@ -740,15 +784,21 @@ class BufferJudgementSensor(BufferUseSensor):
 class CurveGapSensor(BufferDeltaSensor):
     """The live difference between the buffer and circuit 2 set points."""
 
+    _library_key = "curve_gap"
+
     def __init__(self, coordinator):
         super().__init__(coordinator, "curve_gap")
 
     @property
+    def _gap(self):
+        return curve_gap(self.coordinator.data, self.coordinator.thermia.unread)
+
+    def _reason_code(self):
+        return None if self.coordinator.hc2_modules_absent else self._gap.reason_code
+
+    @property
     def native_value(self):
-        if self.coordinator.thermia.unread.intersection(CURVE_INPUTS):
-            return None
-        buffer, circuit = (self.coordinator.data.get(key) for key in CURVE_INPUTS)
-        return buffer - circuit if buffer is not None and circuit is not None else None
+        return self._gap.value
 
     @property
     def available(self):

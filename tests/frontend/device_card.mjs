@@ -189,6 +189,23 @@ for (const [device, register, width] of [['hot_water', 'input_15', 150], ['contr
   const entities = {...hass.entities, [chargeTarget]: {...hass.entities[chargeTarget], device_id: deviceId}};
   checkDashedValue(renderWithStates('internal_heat_pump', undefined, entities), 'input_68', 'calculated');
 }
+// DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-241
+for (const [origin, mark, value] of [['estimated', 'estimated', '≈ 41.5'], ['controller_calculated', 'calculated', '41.5'], ['measured', null, '41.5']]) {
+  const id = byRegister('input_9');
+  assert.equal(hass.states[id].attributes.origin, 'measured');
+  const states = {...hass.states, [id]: {state: '41.5', attributes: {...hass.states[id].attributes, origin}}};
+  for (const layout of [undefined, 'diagram']) {
+    const card = new Card();
+    card.setConfig({device: 'internal_heat_pump', entry: fixture.entry, layout});
+    card.hass = {...hass, states};
+    const chip = layout
+      ? html(card).match(/<div class="chip [^"]*"[^>]*data-register="input_9"[^>]*>[\s\S]*?<\/div>/)[0]
+      : tag(card, 'input_9');
+    const classes = chip.match(/^<\w+ class="([^"]+)"/)[1].split(/\s+/);
+    assert.deepEqual(classes.filter(c => ['estimated', 'calculated'].includes(c)), mark ? [mark] : [], origin);
+    assert.ok(chip.match(/class="value"[^>]*>([^<]+)</)[1].startsWith(value), origin);
+  }
+}
 // DHF-TEST: genesis-wp-ha/requirement-18 genesis-wp-ha/ac-67
 {
   const category = 'internal_heat_pump';

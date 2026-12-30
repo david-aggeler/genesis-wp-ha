@@ -117,3 +117,91 @@ export function enumLabel(hass, entity, value = entity?.state, override) {
 export function demandKey(value) {
   return value?.toLowerCase().replaceAll(' ', '_');
 }
+
+// DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-238
+// Texts for the library's reason codes (genesis_wp.provenance.REASONS), shown in place of a missing value.
+const REASONS = {
+  en: {
+    not_read: 'Not read', not_fitted: 'Not fitted', not_used: 'Not used', disabled_by_setting: 'Off in the settings',
+    not_installed: 'Not installed', warming_up: 'Warming up', conditions_not_met: 'Not in this operating state',
+    input_unavailable: 'Input value missing', not_configured: 'Not configured', not_calibrated: 'Not calibrated',
+    calibration_mismatch: 'Calibration outdated', no_completed_run: 'No completed run yet',
+    no_completed_discharge: 'No completed discharge yet',
+  },
+  de: {
+    not_read: 'Nicht gelesen', not_fitted: 'Nicht vorhanden', not_used: 'Nicht verwendet',
+    disabled_by_setting: 'In den Einstellungen aus', not_installed: 'Nicht installiert', warming_up: 'Sammelt noch Daten',
+    conditions_not_met: 'Nicht in diesem Betriebszustand', input_unavailable: 'Eingangswert fehlt',
+    not_configured: 'Nicht konfiguriert', not_calibrated: 'Nicht kalibriert', calibration_mismatch: 'Kalibrierung veraltet',
+    no_completed_run: 'Noch kein abgeschlossener Lauf', no_completed_discharge: 'Noch keine abgeschlossene Entladung',
+  },
+};
+// DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-237
+// What each estimated or computed value is based on, by register.
+const BASIS = {
+  en: {
+    derived_condenser_flow: 'Estimated from the heat output, the condenser temperatures and the pump speed.',
+    derived_brine_flow: 'Estimated from the heat taken from the ground, the brine temperatures and the pump speed.',
+    derived_hc2_return: 'Estimated from the supply temperature, the heat balance of the buffer tank and the configured circuit flow.',
+    derived_heat_to_rooms: 'Estimated from the condenser heat and the change of the buffer tank temperature.',
+    derived_heat_to_rooms_today: 'Estimated heat to the rooms, added up since midnight.',
+    derived_heat_produced_today: 'Heat output reported by the controller, added up since midnight.',
+    derived_hc2_room_set_point: 'Estimated from the circuit 2 heating curve and the set point given at calibration.',
+    derived_starts_today: 'Compressor starts counted since midnight.',
+    derived_hot_water_starts_today: 'Compressor starts for hot water counted since midnight.',
+    derived_short_heating_runs_today: 'Short heating runs counted since midnight.',
+    derived_running_hours_today: 'Compressor running time since midnight, including the run in progress.',
+    derived_heating_run_minimum: 'Shortest heating run completed today.',
+    derived_heating_run_mean: 'Mean length of the heating runs completed today.',
+    derived_heating_run_maximum: 'Longest heating run completed today.',
+    derived_last_run_length: 'Length of the last compressor run completed today.',
+    derived_last_discharge_restart_margin: 'Temperature at the restart after the last buffer discharge minus the circuit 2 target.',
+    derived_median_restart_margin_today: 'Median restart margin of the buffer discharges completed today.',
+    derived_buffer_judgement: "From today's buffer discharges and the configured reference offset.",
+    derived_curve_gap: 'Buffer charge target minus circuit 2 target.',
+  },
+  de: {
+    derived_condenser_flow: 'Geschätzt aus Heizleistung, Kondensatortemperaturen und Pumpendrehzahl.',
+    derived_brine_flow: 'Geschätzt aus der Entzugsleistung, den Soletemperaturen und der Pumpendrehzahl.',
+    derived_hc2_return: 'Geschätzt aus Vorlauftemperatur, Wärmebilanz des Pufferspeichers und konfiguriertem Durchfluss des Kreises.',
+    derived_heat_to_rooms: 'Geschätzt aus der Kondensatorwärme und der Änderung der Speichertemperatur.',
+    derived_heat_to_rooms_today: 'Geschätzte Wärme an die Räume, seit Mitternacht aufsummiert.',
+    derived_heat_produced_today: 'Vom Regler gemeldete Heizleistung, seit Mitternacht aufsummiert.',
+    derived_hc2_room_set_point: 'Geschätzt aus der Heizkurve von Kreis 2 und dem bei der Kalibrierung angegebenen Sollwert.',
+    derived_starts_today: 'Verdichterstarts, seit Mitternacht gezählt.',
+    derived_hot_water_starts_today: 'Verdichterstarts für Warmwasser, seit Mitternacht gezählt.',
+    derived_short_heating_runs_today: 'Kurze Heizläufe, seit Mitternacht gezählt.',
+    derived_running_hours_today: 'Laufzeit des Verdichters seit Mitternacht, einschliesslich des aktuellen Laufs.',
+    derived_heating_run_minimum: 'Kürzester heute abgeschlossener Heizlauf.',
+    derived_heating_run_mean: 'Mittlere Dauer der heute abgeschlossenen Heizläufe.',
+    derived_heating_run_maximum: 'Längster heute abgeschlossener Heizlauf.',
+    derived_last_run_length: 'Dauer des letzten heute abgeschlossenen Verdichterlaufs.',
+    derived_last_discharge_restart_margin: 'Temperatur beim Neustart nach der letzten Speicherentladung minus Soll Kreis 2.',
+    derived_median_restart_margin_today: 'Median der Reserve beim Neustart über die heute abgeschlossenen Speicherentladungen.',
+    derived_buffer_judgement: 'Aus den heutigen Speicherentladungen und dem konfigurierten Referenz-Offset.',
+    derived_curve_gap: 'Ladesoll des Speichers minus Soll Kreis 2.',
+  },
+};
+
+// The translated reason a value is missing, or undefined when the entity declares none.
+export function reasonText(hass, entity, override) {
+  const code = entity?.attributes?.reason_code;
+  if (!code) return undefined;
+  const text = REASONS[language(hass, override)][code] ?? REASONS.en[code];
+  if (!text) console.warn('No text for reason code', code);
+  return text;
+}
+
+// What an estimated or computed value is based on, or undefined for any other origin.
+export function basisText(hass, entity, override) {
+  const {origin, register} = entity?.attributes || {};
+  if (origin !== 'estimated' && origin !== 'computed') return undefined;
+  return BASIS[language(hass, override)][register] ?? BASIS.en[register];
+}
+
+// DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-236 genesis-wp-ha/ac-241
+// The mark before a numeric value the library declares as estimated.
+export function estimateMark(entity) {
+  const value = String(entity?.state ?? '');
+  return entity?.attributes?.origin === 'estimated' && value.trim() && Number.isFinite(Number(value)) ? '≈ ' : '';
+}

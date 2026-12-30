@@ -3,7 +3,7 @@
 // Styling follows the Home Assistant design guidelines: type, spacing and color come from
 // theme tokens (--ha-font-size-*, --ha-space-*, theme color variables), never fixed values.
 import { patch, debug } from './patch.js';
-import { enumLabel, language, loadTranslations, shortLabel } from './labels.js';
+import { basisText, enumLabel, estimateMark, language, loadTranslations, reasonText, shortLabel } from './labels.js';
 import { diagramRegisters, FLOW_SPEED, GenesisWpDeviceCard, normalizeFlowSpeed, temperatureColor, toCelsius } from './genesis-wp-device-card.js';
 import { GenesisWpHeatingCurveCard } from './genesis-wp-heating-curve-card.js';
 
@@ -83,6 +83,7 @@ h2{margin:0 0 var(--ha-space-3);font-size:var(--ha-font-size-l);font-weight:var(
 .label{font-size:var(--ha-font-size-s);color:var(--secondary-text-color);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 .value{font-size:var(--ha-font-size-l);font-weight:var(--ha-font-weight-medium);overflow-wrap:anywhere}
 .key .value{font-size:var(--ha-font-size-xl)}
+.missing .value{font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-normal)}
 .heat .value{color:var(--state-climate-heat-color)}
 .cool .value{color:var(--state-climate-cool-color)}
 .state{font-size:var(--ha-font-size-s);color:var(--secondary-text-color);margin-top:var(--ha-space-2)}
@@ -181,11 +182,16 @@ export class GenesisWpPanel extends HTMLElement {
  }
  _name(e){const d=this._hass.devices[e.deviceId];return shortLabel(this._hass,e.register,e.state.attributes.friendly_name||e.id,d?.name_by_user||d?.name,this._language);}
  _value(e){const s=e.state;
-  if(['holding_5','derived_hc2_room_set_point'].includes(e.register)&&['unknown','unavailable'].includes(s.state))return this._t('unavailable');
-  if(['unavailable','unknown'].includes(s.state))return this._hass.localize?.(`state.default.${s.state}`)||s.state;
+  // DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-238 genesis-wp-ha/ac-239
+  if(['unavailable','unknown'].includes(s.state))return reasonText(this._hass,s,this._language)||this._hass.localize?.(`state.default.${s.state}`)||s.state;
   if(s.attributes.device_class==='enum')return enumLabel(this._hass,{...s,entity_id:e.id},s.state,this._language);
-  return this._hass.formatEntityState?.(s)??[s.state,s.attributes.unit_of_measurement].filter(Boolean).join(' ');}
- _row(e,tone='',key=false,label){return `<div class="reading${key?' key':''}${tone?' '+tone:''}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span class="label" title="${esc(e.state.attributes.friendly_name||e.id)}">${esc(label?this._t(label):this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`;}
+  return estimateMark(s)+(this._hass.formatEntityState?.(s)??[s.state,s.attributes.unit_of_measurement].filter(Boolean).join(' '));}
+ // DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-237
+ // One tooltip per row: the full name, then what a derived value is based on.
+ _row(e,tone='',key=false,label){const basis=basisText(this._hass,e.state,this._language);
+  const title=[e.state.attributes.friendly_name||e.id,basis].filter(Boolean).join('\n');
+  const missing=['unavailable','unknown'].includes(e.state.state);
+  return `<div class="reading${key?' key':''}${missing?' missing':''}${tone?' '+tone:''}" title="${esc(title)}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span class="label">${esc(label?this._t(label):this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`;}
  _keys(list,entities,key=false){return list.flatMap(([r,tone,label])=>{const e=entities.find(e=>e.register===r);return e?[this._row(e,tone,key,label)]:[];}).join('');}
  _sectionName(s){return s.device.name_by_user||this._t('section.'+s.category)||s.device.name||s.category;}
  // One-line section state: active alarms first, then the alarm count, then the value count.
@@ -232,8 +238,9 @@ export class GenesisWpPanel extends HTMLElement {
    &&(selected.category!=='heating_system'||e.state.attributes.group==='heating_circuit_1')
    &&(!curves.length||!curvePoint(e)));
   const alarms=rows.filter(alarm);
-  // Derived values (requirement-26) are measurements too: estimated from input registers.
-  const measured=e=>/^(input|derived)_/.test(e.register)&&e.state.attributes.unit_of_measurement;
+  // Derived values (requirement-26) are measurements too, with or without a unit.
+  // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-242
+  const measured=e=>e.register.startsWith('derived_')||(e.register.startsWith('input_')&&e.state.attributes.unit_of_measurement);
   // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-201
   const hasDiagram=DIAGRAMS.includes(selected.category);
   const positioned=hasDiagram?diagramRegisters(selected.category,entities):new Set();

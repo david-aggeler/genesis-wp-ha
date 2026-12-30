@@ -1,6 +1,6 @@
 import { registerCard } from './register-card.js';
 import { patch } from './patch.js';
-import { demandKey, enumLabel, language, loadTranslations, shortLabel } from './labels.js';
+import { demandKey, enumLabel, estimateMark, language, loadTranslations, shortLabel } from './labels.js';
 // DHF-REQ: genesis-wp-ha/requirement-18
 // Read-only entity presentation. Register keys are anchors, never wire reads or decoding.
 // Geometry redrawn from genesis-wp interface_spec-6, process control room editions.
@@ -31,10 +31,10 @@ function nonnegativeNumber(value) {
   return Number.isFinite(number) && number >= 0 ? number : null;
 }
 // DHF-REQ: genesis-wp-ha/requirement-27
-const calculated = new Set([17,18,68,122,124,125,126,147].map(key));
-// DHF-REQ: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-113
-const estimated = new Set(['derived_condenser_flow', 'derived_brine_flow', 'derived_hc2_return']);
-const valueSource = register => estimated.has(register) ? ' estimated' : calculated.has(register) ? ' calculated' : '';
+// DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-241
+// The library declares each value's origin; the entity carries it as an attribute.
+const ORIGIN_CLASS = {estimated: ' estimated', controller_calculated: ' calculated'};
+const valueSource = state => ORIGIN_CLASS[state?.attributes.origin] || '';
 const styleLegend = 'solid: measured; faded chip: other section; dashed: calculated by the controller; \u2248: estimated; faded: idle; gray: no sensor';
 // The standalone SVG legend cannot wrap text, so the style legend is split at '; ' into lines of at
 // most STYLE_LEGEND_LINE_CHARS characters (8px text, about 4.2 units per character, inside 460 units).
@@ -405,7 +405,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
   }
   // Home Assistant's formatter applies the entity's display precision and unit (issue-21: a derived
   // flow shows 9.8 L/min, not its raw state); without it, the raw state and unit.
-  _value(state, register) {
+  _value(state) {
     const value=state?.state || 'unavailable';
     if(['unknown','unavailable'].includes(value)) return this._hass.localize?.(`state.default.${value}`)||value;
     if(state.attributes.device_class==='enum') {
@@ -414,7 +414,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
       if(lang!==language(this._hass)) loadTranslations(this._hass, lang, () => this._render?.());
       return enumLabel(this._hass,state,state.state,override);
     }
-    const prefix = estimated.has(register) && value.trim() && Number.isFinite(Number(value)) ? '\u2248 ' : '';
+    const prefix = estimateMark(state);
     if(typeof this._hass.formatEntityState==='function') {
       try { const text=this._hass.formatEntityState(state); if(typeof text==='string' && text) return prefix + text; } catch { /* raw fallback */ }
     }
@@ -423,11 +423,11 @@ export class GenesisWpDeviceCard extends HTMLElement {
   // DHF-REQ: genesis-wp-ha/requirement-18
   _tag(entity, x, y, context=false, panel=false) {
     const {id,state,register}=entity;
-    const cls = `${register==='dinput_251'&&state.state==='on'?'fault ':''}${context?'context':'own'}${valueSource(register)}${id.startsWith('binary_sensor.')?' chip':''}`;
+    const cls = `${register==='dinput_251'&&state.state==='on'?'fault ':''}${context?'context':'own'}${valueSource(state)}${id.startsWith('binary_sensor.')?' chip':''}`;
     const title=state.attributes.friendly_name||id;
     const width = panel ? 260 : 150;
     const label = escapeText(this._short(entity));
-    return `<g class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" transform="translate(${x} ${y})"><title>${escapeText(title)}</title><rect width="${width}" height="40" rx="4"/><foreignObject x="6" y="2" width="${width - 12}" height="18"><div class="tag-label">${label}</div></foreignObject><text class="value" x="6" y="32">${escapeText(this._value(state, register))}</text></g>`;
+    return `<g class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" transform="translate(${x} ${y})"><title>${escapeText(title)}</title><rect width="${width}" height="40" rx="4"/><foreignObject x="6" y="2" width="${width - 12}" height="18"><div class="tag-label">${label}</div></foreignObject><text class="value" x="6" y="32">${escapeText(this._value(state))}</text></g>`;
   }
   // Short tag label: the name without its device's prefix and without a trailing "Temperature".
   _short(entity) {
@@ -436,10 +436,10 @@ export class GenesisWpDeviceCard extends HTMLElement {
   }
   _chip(entity, left, edge, offset, width, context) {
     const {id,state,register}=entity;
-    const source = valueSource(register);
+    const source = valueSource(state);
     const border = source ? '<svg class="chip-border" aria-hidden="true"><rect rx="4"/></svg>' : '';
     const cls=`chip ${context?'context':'own'}${source}${register==='dinput_251'&&state.state==='on'?' fault':''}`;
-    return `<div class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" style="left:${left.toFixed(2)}%;${edge}:${offset.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escapeText(state.attributes.friendly_name||id)}"><span class="label">${escapeText(this._short(entity))}</span><span class="value">${escapeText(this._value(state, register))}</span>${border}</div>`;
+    return `<div class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" style="left:${left.toFixed(2)}%;${edge}:${offset.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escapeText(state.attributes.friendly_name||id)}"><span class="label">${escapeText(this._short(entity))}</span><span class="value">${escapeText(this._value(state))}</span>${border}</div>`;
   }
   _panel(category, entities) {
     const setting=e=>/^(holding|coil)_/.test(e.register)||e.diagnostic;
@@ -506,7 +506,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
       }
       const demand=byRegister.get('input_1')?.state;
       const mode=demand?.attributes.device_class==='enum' ? demand.state : demandKey(demand?.state);
-      modeLabel=this._value(demand,'input_1');
+      modeLabel=this._value(demand);
       const passiveEnabled=byRegister.get('coil_33')?.state.state==='on';
       const exists = r => byRegister.has(typeof r==='number'?key(r):r);
       const drawn=PARTS[category].filter(([sensors])=>sensors.some(exists)).map(([,svg])=>svg);
