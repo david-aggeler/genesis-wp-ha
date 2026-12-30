@@ -48,6 +48,7 @@
           "heating_circuit_4": "Heating circuit 4",
           "external_heater": "External heater",
           "smart_grid": "SG Ready",
+          "building_management": "Building management system",
           "show_absent": "Show modules detected as not installed"
         }
       },
@@ -82,7 +83,8 @@
           "room_sensor": "Room temperature sensor",
           "external_heater": "External heater",
           "electric_meter": "Electric meter",
-          "smart_grid": "SG Ready"
+          "smart_grid": "SG Ready",
+          "building_management": "Building management system"
         }
       }
     },
@@ -120,6 +122,7 @@
           "external_heater": "External heater",
           "electric_meter": "Electric meter",
           "smart_grid": "SG Ready",
+          "building_management": "Building management system",
           "buffer_volume": "Buffer volume",
           "buffer_reference_offset": "Buffer reference offset",
           "circuit_flow": "Heating circuit 2 flow",
@@ -143,7 +146,8 @@
           "room_sensor": "Room temperature sensor",
           "external_heater": "External heater",
           "electric_meter": "Electric meter",
-          "smart_grid": "SG Ready"
+          "smart_grid": "SG Ready",
+          "building_management": "Building management system"
         }
       }
     }

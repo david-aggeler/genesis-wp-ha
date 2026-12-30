@@ -171,3 +171,39 @@ async def test_module_seen_running_stays_present_after_a_reload(hass, start_emul
     assert capability.state == "present" and not capability.overridden
     kept = {unique_id(entry, r) for r in gates("passive_cooling") & candidates()}
     assert kept and kept <= registered(hass, entry)
+
+
+# DHF-REQ: genesis-wp-ha/requirement-12  DHF-TEST: genesis-wp-ha/ac-229
+@pytest.mark.parametrize("profile", PROFILES)
+async def test_no_building_management_temperature_while_the_plant_uses_its_probe(hass, start_emulator, profile):
+    emu = await start_emulator(profile, overrides={("holding_registers", 117): 0})
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(emu))
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    building_management = unique_id(entry, "holding_outdoor_temperature_sensor")
+    # An earlier version registered the entity.
+    registry.async_get_or_create("sensor", DOMAIN, building_management, config_entry=entry)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert building_management not in registered(hass, entry)
+    assert unique_id(entry, "holding_outdoor_temperature_source") in registered(hass, entry)
+    assert emu.writes == []
+
+
+# DHF-REQ: genesis-wp-ha/requirement-12  DHF-TEST: genesis-wp-ha/ac-230
+@pytest.mark.parametrize("profile", PROFILES)
+async def test_building_management_temperature_shows_while_it_is_the_source(hass, start_emulator, profile):
+    raw = round(7.5 * c.REGISTERS["holding_outdoor_temperature_sensor"][c.KEY_SCALE])
+    emu = await start_emulator(
+        profile, overrides={("holding_registers", 117): 1, ("holding_registers", 118): raw}
+    )
+    entry = await setup_entry(hass, emu)
+
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, unique_id(entry, "holding_outdoor_temperature_sensor")
+    )
+    assert entity_id is not None
+    assert float(hass.states.get(entity_id).state) == 7.5
+    assert emu.writes == []

@@ -1,5 +1,19 @@
 {
   "title": "Genesis WP",
+  "config": {
+    "step": {
+      "modules": {
+        "data": {
+          "building_management": "Gebäudeleitsystem"
+        }
+      },
+      "absent_modules": {
+        "data": {
+          "building_management": "Gebäudeleitsystem"
+        }
+      }
+    }
+  },
   "options": {
     "error": {
       "invalid_buffer_reference_offset": "Gib einen Wert von 0 bis 10 K in Schritten von 0,5 K ein.",
@@ -10,7 +24,13 @@
       "init": {
         "data": {
           "buffer_reference_offset": "Puffer-Referenzoffset",
-          "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]"
+          "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]",
+          "building_management": "Gebäudeleitsystem"
+        }
+      },
+      "absent_modules": {
+        "data": {
+          "building_management": "Gebäudeleitsystem"
         }
       }
     }
