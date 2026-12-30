@@ -413,6 +413,9 @@ def flow_calibration_store(hass: HomeAssistant, entry_id: str) -> Store:
 
 
 COMPRESSOR_RUN_SAVE_DELAY = 30  # [s]
+# While the compressor runs, save again after this time even without a start or stop. With the save
+# delay and the poll interval, the stored running hours stay less than 15 minutes behind (ac-234).
+COMPRESSOR_RUN_SAVE_INTERVAL = 600  # [s]
 DATA_RUN_STORES = f"{DOMAIN}_compressor_run_stores"
 DATA_BUFFER_STORES = f"{DOMAIN}_buffer_phase_stores"
 
@@ -581,6 +584,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         )
         self.run_tracker = None
         self._run_store = None
+        self._run_save_requested = None  # run_clock() of the last requested statistics save
         if all(REGISTERS[register][self.kind] for register in (COMPRESSOR_SIGNAL, OPERATING_MODE)):
             self.run_tracker = RunTracker(self.kind)
             self._run_store = compressor_run_store(hass, entry.entry_id)
@@ -716,10 +720,19 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         if self._buffer_store is not None:
             self._buffer_store.async_cancel()
 
+    # DHF-REQ: genesis-wp-ha/requirement-28 genesis-wp-ha/ac-234
     def _track_run(self, signal, demand=None):
-        if self.run_tracker is not None and self.run_tracker.add(
-            dt_util.now(), signal, demand, elapsed=run_clock()
-        ):
+        if self.run_tracker is None:
+            return
+        elapsed = run_clock()
+        changed = self.run_tracker.add(dt_util.now(), signal, demand, elapsed=elapsed)
+        # A run of several days has no start or stop that would save its running hours.
+        due = signal is True and (
+            self._run_save_requested is None
+            or elapsed - self._run_save_requested >= COMPRESSOR_RUN_SAVE_INTERVAL
+        )
+        if changed or due:
+            self._run_save_requested = elapsed
             self._run_store.async_delay_save(self.run_tracker.snapshot)
 
     async def async_close(self):

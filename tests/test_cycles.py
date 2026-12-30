@@ -15,16 +15,20 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from .helpers import setup_entry
 
 
 @pytest.fixture
-async def cycles(hass, start_emulator, monkeypatch):
-    """Drive emulator register samples and the local clock independently."""
+async def cycles(hass, start_emulator, monkeypatch, request):
+    """Drive emulator register samples and the local clock independently.
+
+    The compressor is off at the first refresh, or on with the indirect parameter True.
+    """
     now = datetime(2026, 1, 15, 12, tzinfo=ZoneInfo("Europe/Zurich"))
     elapsed = 0.0
-    signal = False
+    signal = getattr(request, "param", False)
     mode = 4
     original = Emulator._action
 
@@ -134,13 +138,75 @@ async def test_run_crossing_midnight_is_attributed_to_its_end_day(cycles):
     await run(70)
     await sample(True, 625)  # 23:40 local
     await sample(True, 20)
-    assert float(read("running_hours_today").state) == 0
     await sample(False, 20)
     await sample(False, 1)
     assert read("starts_today").state == "1"
     assert read("short_heating_runs_today").state == "0"
     assert float(read("heating_run_maximum").state) == 40
-    assert float(read("running_hours_today").state) == 0.67
+
+
+# DHF-TEST: genesis-wp-ha/requirement-28 genesis-wp-ha/ac-232
+async def test_running_hours_split_at_local_midnight(cycles):
+    sample, _, read, _, _, _ = cycles
+    await sample(False, 690)  # 23:30 local
+    await sample(True, 10)
+    await sample(True, 15)
+    assert float(read("running_hours_today").state) == 0.25  # the run in progress counts
+    await sample(True, 10)  # 00:05, across midnight in one interval
+    assert float(read("running_hours_today").state) == 0.08
+    await sample(False, 15)
+    await sample(False, 1)
+    assert float(read("running_hours_today").state) == 0.33
+    assert float(read("heating_run_maximum").state) == 40
+
+
+# DHF-TEST: genesis-wp-ha/requirement-28 genesis-wp-ha/ac-231
+@pytest.mark.parametrize("cycles", [True], indirect=True)
+async def test_running_hours_include_a_run_whose_start_was_not_observed(cycles):
+    sample, _, read, _, _, _ = cycles
+    for _ in range(9):
+        await sample(True, 10)
+    assert float(read("running_hours_today").state) == 1.5
+    assert read("starts_today").state == "0"
+
+
+# DHF-TEST: genesis-wp-ha/requirement-28 genesis-wp-ha/ac-233
+async def test_running_hours_of_a_run_in_progress_survive_a_reload(cycles):
+    sample, _, read, reload, _, _ = cycles
+    await sample(True)
+    await sample(True, 180)
+    assert float(read("running_hours_today").state) == 3.0
+    await reload(0)
+    assert float(read("running_hours_today").state) == 3.0
+    await sample(True, 30)
+    assert float(read("running_hours_today").state) == 3.5
+
+
+# DHF-TEST: genesis-wp-ha/requirement-28 genesis-wp-ha/ac-234
+@pytest.mark.parametrize("cycles", [True], indirect=True)
+async def test_running_hours_are_saved_during_a_run(hass, hass_storage, cycles):
+    sample, _, read, _, _, entry = cycles
+    for minute in range(1, 61):
+        await sample(True, 1)
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))  # the save delay passes
+        await hass.async_block_till_done()
+        stored = hass_storage[_run_store_key(entry)]["data"]["on_seconds"] / 60
+        assert minute - stored < 15
+    assert read("starts_today").state == "0"
+    assert stored >= 45
+
+
+# DHF-TEST: genesis-wp-ha/requirement-28 genesis-wp-ha/ac-235
+@pytest.mark.parametrize("cycles", [True], indirect=True)
+async def test_running_hours_skip_an_interval_ending_unavailable(cycles):
+    sample, _, read, _, emu, _ = cycles
+    await sample(True, 15)
+    emu.inject_fault("discrete_inputs", 199)
+    await sample(True, 1)
+    emu.clear_faults()
+    await sample(True, 1)
+    await sample(True, 10)
+    assert float(read("running_hours_today").state) == 0.42
 
 
 # DHF-TEST: genesis-wp-ha/requirement-28 genesis-wp-ha/ac-135
