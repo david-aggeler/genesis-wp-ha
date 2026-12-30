@@ -48,14 +48,21 @@ for (const [circuit,reg] of [['heating_system','holding_5'],['additional_heating
  assert.ok(id,reg);
  for (const state of ['21.5','unknown']) {
   const panel=new Panel();
-  panel.hass={...hass,language:'en',states:{...hass.states,[id]:{...hass.states[id],state}}};
+  const attributes={...hass.states[id].attributes};
+  delete attributes.reason_code;
+  if (state==='unknown'&&reg.startsWith('derived')) attributes.reason_code='not_calibrated';
+  panel.hass={...hass,language:'en',states:{...hass.states,[id]:{...hass.states[id],state,attributes}}};
   const tile=panel.shadowRoot.innerHTML.split(`data-tile="${circuit}"`)[1].split('</ha-card>')[0];
   panel.route={path:'/genesis-wp/'+circuit};
   for (const section of [tile,panel.shadowRoot.innerHTML.split('>Measurements<')[0]]) {
    const reading=section.split(`data-entity="${id}"`)[1]?.split('</div>')[0];
    assert.ok(reading,reg);
    if (reg.startsWith('derived')) assert.match(reading,/estimated.*±1 K/i);
-   assert.match(reading,state==='unknown'?/unavailable/i:/21\.5/);
+   if (state==='21.5') assert.match(reading,/21\.5/);
+   else {
+    assert.match(reading,reg.startsWith('derived')?/>Not calibrated</:/>unknown</i);
+    assert.doesNotMatch(reading.split('class="value"')[1],/\d/);
+   }
   }
  }
 }
@@ -257,7 +264,6 @@ for(const c of order.filter(device)) {
   const count=body.split(`data-entity="${id}"`).length-1;
   if(s.attributes.group==='heating_system') assert.equal(count,0,id);
   else if(id.startsWith('binary_sensor.')&&s.attributes.device_class==='problem'&&s.state==='off') assert.equal(count,0);
-  else if(s.attributes.register==='derived_buffer_judgement') assert.equal(count,0);
   else if(c===pump&&chips.has(id)&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
    assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
   else if(!/curve at|heat curve x coordinate/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(keyRegs[c]||[]).includes(s.attributes.register),id);
@@ -676,5 +682,70 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
    german.check(panel.shadowRoot.innerHTML);
  }
  assert.equal(german.seen.size, 15, [...german.seen].join(', '));
+}
+const readingRow=(out,id)=>out.split('<div class="reading').slice(1).map(r=>r.split('</div>')[0]).filter(r=>r.includes(`data-entity="${id}"`));
+const rowValue=r=>r.match(/class="value">([^<]*)</)[1];
+const everyView=panel=>['',...order].map(section=>{panel.route={path:'/genesis-wp/'+section};return panel.shadowRoot.innerHTML;});
+// DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-236
+{
+ const estimated=new Set(), numeric=new Set();
+ const states=Object.fromEntries(Object.entries(hass.states).map(([id,s])=>{
+  if (id.startsWith('binary_sensor.')||s.attributes.device_class==='enum'||s.attributes.curve) return [id,s];
+  numeric.add(id);
+  if (s.attributes.origin==='estimated') estimated.add(id);
+  return [id,{...s,state:'12.5'}];
+ }));
+ assert.ok(estimated.has(entity('derived_heat_to_rooms')));
+ assert.ok(estimated.has(entity('derived_hc2_room_set_point')));
+ const panel=new Panel(); panel.hass={...hass,states};
+ const seen=new Set();
+ for (const out of everyView(panel)) for (const id of Object.keys(states)) for (const r of readingRow(out,id)) {
+  assert.equal(rowValue(r).startsWith('\u2248 '),estimated.has(id),`${id}: ${rowValue(r)}`);
+  seen.add(id);
+ }
+ for (const id of estimated) {
+  const register=states[id].attributes.register;
+  // The drawing holds the estimates placed on it; every other one is listed.
+  if (!['derived_condenser_flow','derived_brine_flow','derived_hc2_return'].includes(register)) assert.ok(seen.has(id),register);
+ }
+}
+// DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-237
+for (const [language,texts] of [
+ ['en',{derived_heat_to_rooms:'Estimated from the condenser heat and the change of the buffer tank temperature.',
+  derived_running_hours_today:'Compressor running time since midnight, including the run in progress.'}],
+ ['de',{derived_heat_to_rooms:'Gesch\u00e4tzt aus der Kondensatorw\u00e4rme und der \u00c4nderung der Speichertemperatur.',
+  derived_running_hours_today:'Laufzeit des Verdichters seit Mitternacht, einschliesslich des aktuellen Laufs.'}],
+]) {
+ const panel=new Panel(); panel.hass={...hass,language};
+ const out=everyView(panel).join('');
+ for (const [register,text] of Object.entries(texts)) {
+  const rows=readingRow(out,entity(register));
+  assert.ok(rows.length,register);
+  for (const r of rows) assert.ok(r.match(/title="([^"]*)"/)[1].endsWith('\n'+text),register);
+ }
+ // A measured value keeps a plain name tooltip.
+ for (const r of readingRow(out,entity('input_13'))) assert.doesNotMatch(r.match(/title="([^"]*)"/)[1],/\n/);
+}
+// DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-238
+// DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-239
+for (const [language,text] of [['en','No completed run yet'],['de','Noch kein abgeschlossener Lauf']]) {
+ const id=entity('derived_last_run_length');
+ for (const state of ['unknown','unavailable']) for (const reason_code of ['no_completed_run',undefined]) {
+  const attributes={...hass.states[id].attributes,reason_code};
+  const panel=new Panel();
+  panel.hass={...hass,language,localize:key=>'HA '+key,states:{...hass.states,[id]:{state,attributes}}};
+  panel.route={path:'/genesis-wp/internal_heat_pump'};
+  const [row]=readingRow(panel.shadowRoot.innerHTML,id);
+  assert.equal(rowValue(row),reason_code?text:'HA state.default.'+state);
+ }
+}
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-242
+{
+ const id=entity('derived_buffer_judgement');
+ assert.ok(id);
+ const panel=new Panel(); panel.hass={...hass,language:'en'}; panel.route={path:'/genesis-wp/internal_heat_pump'};
+ const out=panel.shadowRoot.innerHTML;
+ assert.equal(readingRow(out,id).length,1);
+ assert.equal(readingRow(out.split('>Measurements<')[1].split('</ha-card>')[0],id).length,1);
 }
 console.log("HARNESS-COMPLETE");
