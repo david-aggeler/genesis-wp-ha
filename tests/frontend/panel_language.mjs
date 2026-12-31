@@ -65,7 +65,7 @@ Object.assign(hass, {
 });
 
 const panel = new (customElements.get('genesis-wp-panel'))();
-const diagram = new (customElements.get('genesis-wp-device-card'))();
+const diagram = new (customElements.get('genesis-wp-drawing'))();
 diagram.dataset = {diagram: 'internal_heat_pump', entry: hass.entry};
 panel.shadowRoot.querySelectorAll = selector => selector === '[data-diagram]'
   && panel.shadowRoot.innerHTML.includes('data-diagram=') ? [diagram] : [];

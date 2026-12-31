@@ -8,14 +8,11 @@ class Registry { constructor() { this.items = new Map(); } get(k) { return this.
 globalThis.window = globalThis;
 globalThis.HTMLElement = class { attachShadow() { this.shadowRoot = {innerHTML:''}; } };
 globalThis.customElements = new Registry();
-const { temperatureColor } = await import(pathToFileURL(process.argv[2]));
-// DHF-TEST: genesis-wp-ha/requirement-18 genesis-wp-ha/ac-65
-assert.equal(customElements.get('genesis-wp-device-card'), undefined);
-globalThis.customElements = new Registry();
-customElements.define('hui-view', class {});
-await new Promise(r=>setTimeout(r,600));
-const Card = customElements.get('genesis-wp-device-card');
-assert.ok(Card);
+const { temperatureColor, GenesisWpDeviceCard: Card } = await import(pathToFileURL(process.argv[2]));
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-252
+assert.equal(customElements.items.size, 0);
+assert.equal(globalThis.customCards, undefined);
+assert.equal(Card.getConfigForm, undefined);
 const categories = ['internal_heat_pump','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
 // DHF-TEST: genesis-wp-ha/requirement-18 genesis-wp-ha/ac-66
 const retired = ['buffer_tank','heating_system','additional_heating_circuits'];
@@ -684,59 +681,8 @@ assert.equal(services,0); assert.equal(ws,0);
   const stopped = renderFlow();
   assert.match(pipe(stopped, 'condenser-out'), /data-flow="idle"[^>]*stroke="currentColor" stroke-opacity="0.22"/);
   assert.equal(markers(stopped, 'condenser-out'), '');
-  const field = Card.getConfigForm().schema.find(item => item.name === 'flow_speed');
-  assert.equal(field.default, 0.16);
-  assert.deepEqual(field.selector, {number:{min:0.02,max:1,step:0.01,mode:'slider'}});
   assert.equal(services, 0);
 }
-// DHF-TEST: genesis-wp-ha/requirement-20 genesis-wp-ha/ac-77
-const form = Card.getConfigForm();
-assert.deepEqual(form.schema.map(s=>s.name), ['device','title','entry','flow_speed']);
-const [deviceField,titleField,entryField] = form.schema;
-assert.equal(deviceField.required,true);
-assert.equal(deviceField.selector.select.mode,'dropdown');
-assert.deepEqual(deviceField.selector.select.options.map(o=>o.value),categories);
-assert.deepEqual(deviceField.selector.select.options.map(o=>o.label),[
-  'Internal heat pump',
-  'Hot water','Cooling','Pool','KSM','Electric meter and energy','Controller']);
-assert.deepEqual(titleField.selector,{text:{}});
-assert.deepEqual(entryField.selector,{config_entry:{integration:'genesis_wp'}});
-for(const field of [titleField,entryField]) assert.ok(!field.required);
-for(const field of form.schema) assert.ok(form.computeLabel(field).trim());
-const metadata=window.customCards.find(c=>c.type==='genesis-wp-device-card');
-assert.ok(metadata.name && metadata.description);
-assert.equal(metadata.preview,true);
-// DHF-TEST: genesis-wp-ha/requirement-20 genesis-wp-ha/ac-78
-for(const {value:device} of deviceField.selector.select.options) {
-  for(const optional of [{}, {title:'',entry:''}, {title:'Custom section'}, {entry:fixture.entry,title:'Custom section'}]) {
-    const generated=new Card();
-    assert.doesNotThrow(()=>generated.setConfig({type:'custom:genesis-wp-device-card',device,...optional}));
-    generated.hass=hass;
-    const manual=new Card();
-    manual.setConfig({device,...(optional.title?{title:optional.title}:{}),...(optional.entry?{entry:optional.entry}:{})});
-    manual.hass=hass;
-    assert.equal(html(generated),html(manual),device);
-    assert.doesNotMatch(html(generated),/Device not found/);
-  }
-}
-// DHF-TEST: genesis-wp-ha/requirement-20 genesis-wp-ha/ac-79
-const child=(domain,value)=>({identifiers:[[domain,value]]});
-assert.deepEqual(Card.getStubConfig({devices:{
-  pool:child('genesis_wp','entry_pool'),
-  buffer:child('genesis_wp','entry_buffer_tank'),
-  foreign:child('other','entry_internal_heat_pump'),
-}}),{device:'pool'});
-for (const category of retired) {
-  assert.deepEqual(Card.getStubConfig({devices:{only:child('genesis_wp',`entry_${category}`)}}),
-    {device:'internal_heat_pump'});
-}
-for(const category of categories) {
-  assert.deepEqual(Card.getStubConfig({devices:{only:child('genesis_wp',`entry_${category}`)}}),{device:category});
-}
-for(const empty of [undefined,{}, {devices:{}}, {devices:{root:child('genesis_wp','entry'),foreign:child('other','entry_pool')}}]) {
-  assert.deepEqual(Card.getStubConfig(empty),{device:'internal_heat_pump'});
-}
-
 // DHF-TEST: genesis-wp-ha/requirement-22 genesis-wp-ha/ac-86
 {
   const card = render('internal_heat_pump');

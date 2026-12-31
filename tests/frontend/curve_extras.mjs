@@ -11,9 +11,7 @@ class Registry {
 globalThis.window = globalThis;
 globalThis.HTMLElement = class { attachShadow() { this.shadowRoot = { innerHTML: "" }; return this.shadowRoot; } };
 globalThis.customElements = new Registry();
-await import(pathToFileURL(process.argv[2]).href);
-const Card = customElements.get("genesis-wp-heating-curve-card");
-assert.ok(Card);
+const { GenesisWpHeatingCurveCard: Card } = await import(pathToFileURL(process.argv[2]).href);
 
 const curve = [[17, 23], [10, 28], [5, 30], [0, 33], [-5, 35], [-15, 40], [-25, 44]];
 const states = (over = {}) => ({
