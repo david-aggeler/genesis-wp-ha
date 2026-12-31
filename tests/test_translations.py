@@ -102,3 +102,17 @@ def _assert_entity_rows(table, entities):
             assert any(f"| — | {key} | {item['name']} |" in row for row in rows)
             for state, label in item.get("state", {}).items():
                 assert any(f"| {key}.{state} | {label} |" in row for row in rows)
+
+
+# DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-257
+def test_shared_heating_curve_names():
+    expected = {
+        "en": ("Selected heat curve (both circuits)", "Heat curve outdoor temperature point {} (both circuits)"),
+        "de": ("Gewählte Heizkurve (beide Heizkreise)", "Außentemperaturpunkt {} der Heizkurve (beide Heizkreise)"),
+    }
+    for language, (curve, point) in expected.items():
+        catalog = json.loads((ROOT / f"custom_components/genesis_wp/translations/{language}.json").read_text(encoding="utf-8"))
+        names = catalog["entity"]["sensor"]
+        assert names["input_selected_heat_curve"]["name"] == curve
+        for n in range(1, 8):
+            assert names[f"input_heat_curve_x_coordinate_{n}"]["name"] == point.format(n)
