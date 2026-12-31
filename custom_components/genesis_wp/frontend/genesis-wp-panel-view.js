@@ -68,7 +68,7 @@ const alarmState=e=>e.id.startsWith('binary_sensor.')?{on:'active',off:'inactive
  :e.state.attributes.group==='alarms'&&e.state.state!==''&&Number.isFinite(Number(e.state.state))?(Number(e.state.state)>0?'active':'inactive'):undefined;
 const activeAlarms=entities=>entities.filter(e=>alarm(e)&&alarmState(e)==='active').length;
 // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-250
-const curvePoint=e=>/heat_curve_(x_coordinate|y)_\d|curve_y_coordinate_\d_mix_valve_1$/.test(e.translationKey||'');
+const curvePoint=e=>/selected_heat_curve$|heat_curve_(x_coordinate|y)_\d|curve_y_coordinate_\d_mix_valve_1$/.test(e.translationKey||'');
 const CSS=`
 :host{display:block;min-height:100vh;background:var(--primary-background-color);color:var(--primary-text-color);font-size:var(--ha-font-size-m);font-family:var(--ha-font-family-body,inherit)}
 *{box-sizing:border-box}
@@ -246,7 +246,7 @@ export class GenesisWpPanel extends HTMLElement {
   return `<ha-card data-alarms="${s.category}"><h2>${esc(this._sectionName(s))}</h2>${this._alarmLine(own)}${rows(shown)}${off.length?`<details><summary>${esc(this._t('inactive',off.length))}</summary>${rows(off)}</details>`:''}</ha-card>`;}).join('')}</div>`;}
  _detail(selected,entities,entry,circuit1Tab){
   // DHF-REQ: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-255
-  // Circuit 1 parameters belong on its tab, whichever device holds them. The curves draw the outdoor points.
+  // Circuit 1 parameters belong on its tab, whichever device holds them. The charts replace the shared curve values.
   const circuit1=e=>e.state.attributes.group==='heating_circuit_1'||(e.state.attributes.group==='heating_system'&&curvePoint(e));
   const own=entities.filter(e=>!alarm(e)&&(selected.category==='heating_system'?circuit1(e):e.deviceId===selected.id&&!(circuit1Tab&&circuit1(e))));
   const curves=['heating_system','additional_heating_circuits'].includes(selected.category)?own.filter(e=>Array.isArray(e.state.attributes.curve)):[];

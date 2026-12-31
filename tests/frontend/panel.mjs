@@ -25,7 +25,7 @@ const isAlarmItem=id=>hass.entities[id]&&!hass.entities[id].disabled_by&&['alarm
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
 {
- const moved=['coil_22','dinput_211','dinput_220','input_19','input_30','input_140','holding_16'];
+ const moved=['coil_22','dinput_211','dinput_220','input_30','input_140','holding_16'];
  const expected=moved.map(entity).filter(Boolean).sort();
  assert.ok(expected.includes(entity('holding_16')));
  const rows=body=>[...body.matchAll(/data-entity="([^"]+)"/g)].map(m=>m[1]);
@@ -41,13 +41,11 @@ const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.reg
   const section=panel.shadowRoot.innerHTML.split('>'+title+'<')[1]?.split(/<h[23]|<details|<\/ha-card>/)[0];
   assert.ok(section,title);
   assert.deepEqual(rows(section).sort(),expected);
-  // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-255
-  assert.ok(section.includes(language==='de'?'Basis-Heizkurve (beide Heizkreise)':'Base heating curve (both circuits)'));
  }
 }
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-255
 {
- const axis=['input_20','input_21','input_22','input_23','input_24','input_25','input_26'].map(entity);
+ const axis=['input_19','input_20','input_21','input_22','input_23','input_24','input_25','input_26'].map(entity);
  const listed=['coil_41','holding_116'].map(entity).filter(Boolean);
  assert.ok(axis.every(Boolean)&&listed.length);
  const own=id=>hass.states[id].attributes.group==='heating_circuit_1'||axis.includes(id)||listed.includes(id);
