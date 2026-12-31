@@ -11,7 +11,7 @@ export const TEXTS = {
     'Refrigerant safety module': 'Kältemittel-Sicherheitsmodul', 'Three-phase grid': 'Drehstromnetz',
     'Controller': 'Regler', 'Ground loop': 'Erdsonde', 'Evaporator': 'Verdampfer', 'Condenser': 'Kondensator',
     'Compressor': 'Verdichter', 'Condenser pump': 'Kondensatorpumpe', 'Expansion valve': 'Expansionsventil',
-    'Cooling HX': 'Kühl-WT', 'either way': 'beide Richtungen', 'Heating circuit 1': 'Heizkreis 1',
+    'Cooling HX': 'Kühl-WT', 'either way': 'wechselnd', 'Heating circuit 1': 'Heizkreis 1',
     'Heating circuit 2': 'Heizkreis 2', 'Buffer tank': 'Pufferspeicher', 'Rooms (HC2)': 'Räume (HK2)',
     'solid: measured; faded chip: other section; dashed: calculated by the controller; ≈: estimated; faded: idle; gray: no sensor':
       'durchgezogen: gemessen; blasses Feld: anderer Bereich; gestrichelt: vom Regler berechnet; ≈: geschätzt; blass: inaktiv; grau: kein Sensor',
