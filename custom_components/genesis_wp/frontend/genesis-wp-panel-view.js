@@ -49,14 +49,14 @@ const TEXT={
   supply_hc1:'Circuit 1 supply',supply_hc2:'Circuit 2 supply',heating_curve:'Heating curve {n}',
   room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
   compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
-  alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',inactive:'{n} not active',values:'{n} values',entry:'Plant',language:'Language',
+  alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_data:'No data',without_data:'{n} without data',alarms_blind:'No alarm data',since:'since {n}',since_note:'A Home Assistant restart resets this time.',alarm_active:'Alarm active',values:'{n} values',entry:'Plant',language:'Language',
   section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',
    hot_water:'Hot water',cooling:'Cooling',pool:'Pool',alarms:'Alarms',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
  de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',history:'Verlauf',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
   supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve {n}',
   room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
   compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
-  alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',inactive:'{n} nicht aktiv',values:'{n} Werte',entry:'Anlage',language:'Sprache',
+  alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',no_data:'Keine Daten',without_data:'{n} ohne Daten',alarms_blind:'Keine Alarmdaten',since:'seit {n}',since_note:'Ein Neustart von Home Assistant setzt diese Zeit zurück.',alarm_active:'Alarm aktiv',values:'{n} Werte',entry:'Anlage',language:'Sprache',
   section:{internal_heat_pump:'W\u00e4rmepumpe',heating_system:'Heizkreis 1',additional_heating_circuits:'Heizkreis 2',external_heater:'Externer Zusatzheizer',
    hot_water:'Warmwasser',cooling:'K\u00fchlung',pool:'Pool',alarms:'Alarme',ksm:'Kältemittel-Sicherheitsmodul (KSM)',electric_meter_and_energy:'Energie',controller:'Regler'}},
 };
@@ -66,6 +66,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const alarm=e=>['alarms','ksm'].includes(e.state.attributes.group)&&!/^(holding|coil)_/.test(e.register);
 const alarmState=e=>e.id.startsWith('binary_sensor.')?{on:'active',off:'inactive'}[e.state.state]
  :e.state.attributes.group==='alarms'&&e.state.state!==''&&Number.isFinite(Number(e.state.state))?(Number(e.state.state)>0?'active':'inactive'):undefined;
+// The KSM fan test is a status value in the ksm group; every other alarm item has a light.
+const LIGHT_TEXT={active:'alarm_active',nodata:'no_data',ok:'not_active'};
+const light=e=>e.state.attributes.device_class==='enum'?undefined:{active:'active',inactive:'ok'}[alarmState(e)]||'nodata';
+const worst=lights=>['active','nodata'].find(l=>lights.includes(l))||'ok';
+const lamp=l=>`<i class="light ${l}" aria-hidden="true"></i>`;
 const activeAlarms=entities=>entities.filter(e=>alarm(e)&&alarmState(e)==='active').length;
 // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-250
 const curvePoint=e=>/selected_heat_curve$|heat_curve_(x_coordinate|y)_\d|curve_y_coordinate_\d_mix_valve_1$/.test(e.translationKey||'');
@@ -117,6 +122,25 @@ h2{margin:0 0 var(--ha-space-3);font-size:var(--ha-font-size-l);font-weight:var(
 .head .curves{margin:0}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 var(--ha-space-4);margin-top:var(--ha-space-4)}
 .curves{max-width:720px;margin-top:var(--ha-space-4)}
+main.lights{max-width:1500px}
+.summary{display:flex;align-items:center;gap:var(--ha-space-3);margin-bottom:var(--ha-space-4);font-size:var(--ha-font-size-2xl);font-weight:var(--ha-font-weight-medium)}
+.parts{columns:3 340px;column-gap:var(--ha-space-4)}
+.parts ha-card{break-inside:avoid}
+.lights h2{display:flex;align-items:center;gap:var(--ha-space-3);margin:0 0 var(--ha-space-2);padding-bottom:var(--ha-space-3);border-bottom:1px solid var(--divider-color);font-size:var(--ha-font-size-xl)}
+.alarm{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:var(--ha-space-3);align-items:center;min-height:26px;padding:3px 0;border-radius:var(--ha-border-radius-sm,4px);cursor:pointer;font-size:var(--ha-font-size-s);overflow-wrap:anywhere}
+.alarm:hover{background:var(--secondary-background-color)}
+.alarm.loud{font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-medium)}
+.alarm .name{grid-column:2}
+.alarm .value{font:inherit}
+.since{font-size:var(--ha-font-size-s);font-weight:var(--ha-font-weight-normal);color:var(--secondary-text-color)}
+.legend{display:flex;flex-wrap:wrap;gap:var(--ha-space-1) var(--ha-space-4);font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}
+.legend span{display:flex;align-items:center;gap:var(--ha-space-2)}
+.light{flex:none;justify-self:center;width:10px;height:10px;border-radius:50%;background:var(--success-color)}
+.light.nodata{background:none;border:3px solid var(--warning-color)}
+.light.active{border-radius:0;background:var(--error-color);clip-path:polygon(50% 0,100% 100%,0 100%);transform:scale(1.4)}
+h2 .light{width:16px;height:16px}
+.summary .light{width:26px;height:26px}
+.summary .light.active{transform:none}
 details summary{cursor:pointer;font-size:var(--ha-font-size-l);font-weight:var(--ha-font-weight-medium)}
 details[open] summary{margin-bottom:var(--ha-space-3)}
 [role=button]:focus-visible,button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
@@ -238,12 +262,23 @@ export class GenesisWpPanel extends HTMLElement {
    return `<ha-card data-tile="${s.category}"><button class="tile-head" data-section="${s.category}"><ha-icon icon="mdi:${s.icon}"></ha-icon><span>${esc(this._sectionName(s))}</span></button>${keys?`<div class="readings">${keys}</div>`:''}${state}</ha-card>`;}).join('');
   return `${flow}<div class="tiles">${tiles}</div>`;
  }
- // One block per plant part: active alarms and values first, the inactive alarms collapsed.
- _alarms(alarmSections,entities){return `<div class="groups">${alarmSections.map(s=>{
-  const own=entities.filter(e=>e.deviceId===s.id&&alarm(e)),off=own.filter(e=>alarmState(e)==='inactive');
-  const rows=list=>`<div class="readings">${list.map(e=>this._row(e)).join('')}</div>`;
-  const shown=['active',undefined].flatMap(state=>own.filter(e=>alarmState(e)===state));
-  return `<ha-card data-alarms="${s.category}"><h2>${esc(this._sectionName(s))}</h2>${this._alarmLine(own)}${rows(shown)}${off.length?`<details><summary>${esc(this._t('inactive',off.length))}</summary>${rows(off)}</details>`:''}</ha-card>`;}).join('')}</div>`;}
+ // Last change of the state, with the date unless it was today. Empty when Home Assistant gives none.
+ _since(e){const at=new Date(e.state.last_changed);if(Number.isNaN(at.getTime()))return '';
+  const lang=language(this._hass,this._language),timeZone=this._hass.config?.time_zone,day={day:'numeric',month:'short',timeZone};
+  const today=at.toLocaleDateString(lang,day)===new Date().toLocaleDateString(lang,day)&&Date.now()-at<864e5;
+  return this._t('since',at.toLocaleString(lang,{hour:'2-digit',minute:'2-digit',timeZone,...(today?{}:day)}));}
+ // One line per alarm: the light carries the state, words appear only for active and no-data alarms.
+ _alarmRow(e){const l=light(e),name=this._name(e),value=l?this._t(LIGHT_TEXT[l]):this._value(e);
+  const since=l==='active'?this._since(e):'',note=since||(l==='nodata'?value:'');
+  const title=[`${this._fullName(e)}: ${value}`,since&&this._t('since_note')].filter(Boolean).join('\n');
+  return `<div data-entity="${esc(e.id)}" class="alarm${l&&l!=='ok'?' loud':''}" role="button" tabindex="0" title="${esc(title)}" aria-label="${esc([`${name}: ${value}`,since].filter(Boolean).join(', '))}">${l?lamp(l):''}<span class="name">${esc(name)}${l?'':': '}</span>${l?(note?`<span class="since">${esc(note)}</span>`:''):`<span class="value">${esc(value)}</span>`}</div>`;}
+ _alarms(alarmSections,entities){
+  const lights=entities.filter(alarm).map(light).filter(Boolean),count=l=>lights.filter(x=>x===l).length,on=count('active'),blind=count('nodata');
+  const text=!on&&blind===lights.length?this._t('alarms_blind'):[on?this._t('active',on):this._t('alarms_ok'),blind?this._t('without_data',blind):''].filter(Boolean).join(', ');
+  const parts=alarmSections.map(s=>{const own=entities.filter(e=>e.deviceId===s.id&&alarm(e));
+   return `<ha-card data-alarms="${s.category}"><h2>${lamp(worst(own.map(light)))}${esc(this._sectionName(s))}</h2>${own.map(e=>this._alarmRow(e)).join('')}</ha-card>`;}).join('');
+  const legend=['ok','nodata','active'].map(l=>`<span>${lamp(l)}${esc(this._t(LIGHT_TEXT[l]))}</span>`).join('');
+  return `<div class="summary" role="status">${lamp(blind===lights.length?'nodata':worst(lights))}<span>${esc(text)}</span></div><div class="parts">${parts}</div><div class="legend">${legend}</div>`;}
  _detail(selected,entities,entry,circuit1Tab){
   // DHF-REQ: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-255
   // Circuit 1 parameters belong on its tab, whichever device holds them. The charts replace the shared curve values.
@@ -305,7 +340,7 @@ export class GenesisWpPanel extends HTMLElement {
   const toolbar=`<div class="toolbar"><ha-menu-button></ha-menu-button><div class="name">${esc(this._t('title'))}</div>${languages}${select}</div>`;
   const tabs=`<nav class="tabs" role="tablist"><button role="tab" data-tab="" aria-selected="${!selected&&!history}">${esc(this._t('overview'))}</button>${hasHistory?`<button role="tab" data-tab="history" aria-selected="${history}">${esc(this._t('history'))}</button>`:''}${sections.map(s=>{const n=badge(s);return `<button role="tab" data-tab="${s.category}" aria-selected="${selected?.category===s.category}">${esc(this._sectionName(s))}${n?` <span class="badge">${n}</span>`:''}</button>`;}).join('')}</nav>`;
   const body=history?`<genesis-wp-overview data-overview="${esc(entry)}"></genesis-wp-overview>`:selected?.category==='alarms'?this._alarms(alarmSections,entities):selected?this._detail(selected,entities,entry,sections.some(s=>s.category==='heating_system')):this._overview(sections,entities);
-  const result=patch(this.shadowRoot,`<style>${CSS}</style>${toolbar}${tabs}<main${selected&&DIAGRAMS.includes(selected.category)?' class="wide"':''}>${body}</main>`);
+  const result=patch(this.shadowRoot,`<style>${CSS}</style>${toolbar}${tabs}<main${selected?.category==='alarms'?' class="lights"':selected&&DIAGRAMS.includes(selected.category)?' class="wide"':''}>${body}</main>`);
   if(result!=='unchanged')debug('render',this._section||'overview',result);
   const menu=this.shadowRoot.querySelector?.('ha-menu-button');if(menu){menu.hass=this._hass;menu.narrow=this._narrow;}
   for(const card of this.shadowRoot.querySelectorAll('[data-curve]')){const config=this._curveConfig(card.dataset);const key=JSON.stringify(config);

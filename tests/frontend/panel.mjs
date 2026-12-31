@@ -165,7 +165,7 @@ for (const [language,label,missing,off,on] of [
  }
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-208 genesis-wp-ha/ac-254
-for (const [language,title,ksm,none,inactive] of [['en','Alarms','Refrigerant safety (KSM)','No active alarms','not active'],['de','Alarme','Kältemittel-Sicherheitsmodul (KSM)','Keine aktiven Alarme','nicht aktiv']]) {
+for (const [language,title,ksm,none,quietState,sum,blind,since] of [['en','Alarms','Refrigerant safety (KSM)','No active alarms','Not active','3 active, 1 without data','No alarm data','since'],['de','Alarme','Kältemittel-Sicherheitsmodul (KSM)','Keine aktiven Alarme','Nicht aktiv','3 aktiv, 1 ohne Daten','Keine Alarmdaten','seit']]) {
   const items=Object.keys(hass.states).filter(isAlarmItem);
   const faults=items.filter(id=>hass.states[id].attributes.register!=='input_413');
   const quiet={...hass.states};
@@ -182,30 +182,50 @@ for (const [language,title,ksm,none,inactive] of [['en','Alarms','Refrigerant sa
   assert.ok(tile(calm.overview).includes(`<div class="state">${none}</div>`));
   const parts=sections(calm.views.alarms);
   assert.deepEqual(Object.keys(parts),['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'].filter(c=>device(c)&&items.some(id=>hass.entities[id].device_id===device(c)[0])));
-  assert.equal(parts.ksm.match(/<h2>([^<]+)<\/h2>/)[1],ksm);
+  assert.equal(parts.ksm.match(/<h2>.*?<\/i>([^<]+)<\/h2>/)[1],ksm);
+  // One line per alarm with its own light; the row markup runs up to its closing div.
+  const row=(out,id)=>out.split(`data-entity="${id}"`)[1].split('</div>')[0];
+  const light=out=>out.match(/<i class="light ([a-z]+)"/)?.[1];
+  const top=out=>out.split('class="summary"')[1].split('</div>')[0];
+  assert.doesNotMatch(calm.views.alarms,/<details/);
+  assert.equal(light(top(calm.views.alarms)),'ok'); assert.ok(top(calm.views.alarms).includes(none));
   for(const id of items) {
    const owner=Object.keys(parts).find(c=>device(c)[0]===hass.entities[id].device_id);
    assert.equal(calm.views.alarms.split(`data-entity="${id}"`).length,2,id);
-   const [direct,collapsed='']=parts[owner].split('<details>');
-   assert.ok((faults.includes(id)?collapsed:direct).includes(`data-entity="${id}"`),id);
+   assert.ok(parts[owner].includes(`data-entity="${id}"`),id);
+   assert.equal(light(row(calm.views.alarms,id)),faults.includes(id)?'ok':undefined,id);
+   if(faults.includes(id)) assert.match(row(calm.views.alarms,id),new RegExp(`aria-label="[^"]+: ${quietState}"`));
    for(const [c,out] of Object.entries(calm.views)) if(c!=='alarms') assert.ok(!out.includes(`data-entity="${id}"`),`${c}: ${id}`);
   }
-  for(const part of Object.values(parts)) {
-   const count=(part.split('<details>')[1]?.match(/data-entity=/g)||[]).length;
-   if(count) assert.ok(part.includes(`<summary>${count} ${inactive}</summary>`));
-  }
+  for(const part of Object.values(parts)) assert.equal(light(part),'ok');
+  assert.ok(row(calm.views.alarms,entity('input_413')).includes('</span><span class="value">'),'the fan test shows its value');
   // One active alarm of each kind: a problem sensor, a KSM fault and a secondary-unit register.
   const raised=[items.find(id=>quiet[id].attributes.device_class==='problem'),entity('dinput_251'),entity('input_160')];
   assert.ok(raised.every(Boolean));
   const loud={...quiet,[raised[0]]:{...quiet[raised[0]],state:'on'},[raised[1]]:{...quiet[raised[1]],state:'on'},[raised[2]]:{...quiet[raised[2]],state:'1'}};
   const missing=items.find(id=>quiet[id].attributes.device_class==='problem'&&id!==raised[0]);
   loud[missing]={...loud[missing],state:'unavailable'};
+  loud[raised[0]].last_changed='2026-12-31T08:42:00Z';
   const alert=show(loud);
   assert.match(alert.overview,/data-tab="alarms"[^>]*>[^<]+<span class="badge">3<\/span>/);
   assert.equal((alert.overview.match(/class="badge"/g)||[]).length,2,'only the Alarms tab and tile count');
   assert.match(tile(alert.overview),/class="badge">3 /);
-  const direct=Object.values(sections(alert.views.alarms)).map(x=>x.split('<details>')[0]).join('');
-  for(const id of [...raised,missing]) assert.ok(direct.includes(`data-entity="${id}"`),id);
+  const alarmsOut=alert.views.alarms, loudParts=sections(alarmsOut);
+  for(const id of raised) assert.equal(light(row(alarmsOut,id)),'active',id);
+  assert.match(row(alarmsOut,raised[0]),new RegExp(`<span class="since">${since} [^<]*\\d`));
+  assert.equal(light(row(alarmsOut,missing)),'nodata');
+  assert.equal(light(loudParts.ksm),'active');
+  assert.equal(light(loudParts.heating_system),'ok');
+  assert.equal(light(top(alarmsOut)),'active'); assert.ok(top(alarmsOut).includes(sum),top(alarmsOut));
+  // No data never reads as a quiet plant, and outranks a quiet part.
+  const part=show({...quiet,[raised[1]]:{...quiet[raised[1]],state:'unavailable'}}).views.alarms;
+  assert.equal(light(sections(part).ksm),'nodata'); assert.equal(light(top(part)),'nodata');
+  const dark={...quiet}; for(const id of faults) dark[id]={...dark[id],state:'unavailable'};
+  const out=top(show(dark).views.alarms);
+  assert.equal(light(out),'nodata'); assert.ok(out.includes(blind)&&!out.includes(none));
+  const css=alarmsOut.split('<style>')[1].split('</style>')[0];
+  const size=selector=>css.split(selector+'{')[1].match(/font-size:var\(--ha-font-size-([a-z0-9]+)\)/)[1];
+  assert.deepEqual(['.summary','.lights h2','.alarm.loud','.alarm'].map(size),['2xl','xl','m','s']);
 }
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-200
 for (const [language,first,second] of [['en','Circuit 1','Circuit 2'],['de','Heizkreis 1','Heizkreis 2']]) {
