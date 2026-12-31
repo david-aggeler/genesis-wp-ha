@@ -25,8 +25,7 @@ const isAlarmItem=id=>hass.entities[id]&&!hass.entities[id].disabled_by&&['alarm
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
 {
- const moved=['coil_22','dinput_211','dinput_220','input_19','input_20','input_21',
-  'input_22','input_23','input_24','input_25','input_26','input_30','input_140','holding_16'];
+ const moved=['coil_22','dinput_211','dinput_220','input_30','input_140','holding_16'];
  const expected=moved.map(entity).filter(Boolean).sort();
  assert.ok(expected.includes(entity('holding_16')));
  const rows=body=>[...body.matchAll(/data-entity="([^"]+)"/g)].map(m=>m[1]);
@@ -37,12 +36,29 @@ const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.reg
   const parameters=rows(panel.shadowRoot.innerHTML.split('<div class="groups">')[1]);
   for(const reg of ['input_12','input_18','holding_3','holding_4','coil_9'])
    assert.ok(parameters.includes(entity(reg)),reg);
-  for(const id of parameters) assert.equal(hass.states[id].attributes.group,'heating_circuit_1',id);
+  for(const id of expected) assert.ok(!parameters.includes(id),id);
   panel.route={path:'/genesis-wp/controller'};
   const section=panel.shadowRoot.innerHTML.split('>'+title+'<')[1]?.split(/<h[23]|<details|<\/ha-card>/)[0];
   assert.ok(section,title);
   assert.deepEqual(rows(section).sort(),expected);
  }
+}
+// DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-255
+{
+ const axis=['input_19','input_20','input_21','input_22','input_23','input_24','input_25','input_26'].map(entity);
+ const listed=['coil_41','holding_116'].map(entity).filter(Boolean);
+ assert.ok(axis.every(Boolean)&&listed.length);
+ const own=id=>hass.states[id].attributes.group==='heating_circuit_1'||axis.includes(id)||listed.includes(id);
+ const views=states=>{const panel=new Panel();panel.hass={...hass,language:'en',states};
+  return ['controller','heating_system'].map(c=>{panel.route={path:'/genesis-wp/'+c};return [...panel.shadowRoot.innerHTML.split('<div class="groups">')[1].matchAll(/data-entity="([^"]+)"/g)].map(m=>m[1]);});};
+ const [controller,circuit]=views(hass.states);
+ assert.ok(controller.length);
+ assert.deepEqual(controller.filter(own),[]);
+ for(const id of listed) assert.equal(circuit.filter(x=>x===id).length,1,id);
+ for(const id of axis) assert.ok(!circuit.includes(id),id);
+ // Without a curve the axis values are listed instead of lost.
+ const bare=Object.fromEntries(Object.entries(hass.states).map(([id,s])=>{const {curve,...attributes}=s.attributes;return [id,{...s,attributes}];}));
+ for(const id of axis) assert.equal(views(bare)[1].filter(x=>x===id).length,1,id);
 }
 // DHF-TEST: genesis-wp-ha/requirement-36 genesis-wp-ha/ac-211
 for (const [circuit,reg] of [['heating_system','holding_5'],['additional_heating_circuits','derived_hc2_room_set_point']]) {
@@ -296,6 +312,7 @@ for(const c of order.filter(device)) {
   const s=hass.states[id]; if(!s) continue;
   const count=body.split(`data-entity="${id}"`).length-1;
   if(s.attributes.group==='heating_system') assert.equal(count,0,id);
+  else if(c==='controller'&&s.attributes.group==='heating_circuit_1') assert.equal(count,0,id);
   else if(isAlarmItem(id)) assert.equal(count,0,id);
   else if(c===pump&&chips.has(id)&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
    assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
@@ -546,6 +563,10 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
     const data=Object.fromEntries([...card.matchAll(/data-(\w+)="([^"]+)"/g)].map(m=>[m[1],m[2]]));
     const config=p._curveConfig(data);
     assert.equal(config.entity,data.curve);
+    // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-256
+    const n=c==='heating_system'?1:2;
+    assert.equal(config.title,`Heating curve ${n}`);
+    { const german=new Panel();german.hass={...hass,language:'de'};german.route={path:'/genesis-wp/'+c};assert.equal(german._curveConfig(data).title,`Heizkurve ${n}`); }
     for(const k of Object.keys(want)) assert.equal(config[k],entity(want[k]),c+': config '+k);
     // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
     const chart=new (customElements.get('genesis-wp-heating-curve'))();

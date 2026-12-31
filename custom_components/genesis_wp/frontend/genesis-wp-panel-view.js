@@ -46,14 +46,14 @@ const FLOW_SPEED_STORAGE = 'genesis_wp_flow_speed';
 // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-208
 const TEXT={
  en:{title:'Heat pump',overview:'Overview',history:'History',energy_flow:'Energy flow',ground:'Ground loop',heat_pump:'Heat pump',buffer_tank:'Buffer tank',house:'House',
-  supply_hc1:'Circuit 1 supply',supply_hc2:'Circuit 2 supply',heating_curve:'Heating curve',
+  supply_hc1:'Circuit 1 supply',supply_hc2:'Circuit 2 supply',heating_curve:'Heating curve {n}',
   room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
   compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
   alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',inactive:'{n} not active',values:'{n} values',entry:'Plant',language:'Language',
   section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',
    hot_water:'Hot water',cooling:'Cooling',pool:'Pool',alarms:'Alarms',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
  de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',history:'Verlauf',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
-  supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve',
+  supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve {n}',
   room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
   compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
   alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',inactive:'{n} nicht aktiv',values:'{n} Werte',entry:'Anlage',language:'Sprache',
@@ -68,7 +68,7 @@ const alarmState=e=>e.id.startsWith('binary_sensor.')?{on:'active',off:'inactive
  :e.state.attributes.group==='alarms'&&e.state.state!==''&&Number.isFinite(Number(e.state.state))?(Number(e.state.state)>0?'active':'inactive'):undefined;
 const activeAlarms=entities=>entities.filter(e=>alarm(e)&&alarmState(e)==='active').length;
 // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-250
-const curvePoint=e=>/heat_curve_(x_coordinate|y)_\d|curve_y_coordinate_\d_mix_valve_1$/.test(e.translationKey||'');
+const curvePoint=e=>/selected_heat_curve$|heat_curve_(x_coordinate|y)_\d|curve_y_coordinate_\d_mix_valve_1$/.test(e.translationKey||'');
 const CSS=`
 :host{display:block;min-height:100vh;background:var(--primary-background-color);color:var(--primary-text-color);font-size:var(--ha-font-size-m);font-family:var(--ha-font-family-body,inherit)}
 *{box-sizing:border-box}
@@ -244,18 +244,20 @@ export class GenesisWpPanel extends HTMLElement {
   const rows=list=>`<div class="readings">${list.map(e=>this._row(e)).join('')}</div>`;
   const shown=['active',undefined].flatMap(state=>own.filter(e=>alarmState(e)===state));
   return `<ha-card data-alarms="${s.category}"><h2>${esc(this._sectionName(s))}</h2>${this._alarmLine(own)}${rows(shown)}${off.length?`<details><summary>${esc(this._t('inactive',off.length))}</summary>${rows(off)}</details>`:''}</ha-card>`;}).join('')}</div>`;}
- _detail(selected,entities,entry){
-  const own=entities.filter(e=>e.deviceId===selected.id&&!alarm(e));
+ _detail(selected,entities,entry,circuit1Tab){
+  // DHF-REQ: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-255
+  // Circuit 1 parameters belong on its tab, whichever device holds them. The charts replace the shared curve values.
+  const circuit1=e=>e.state.attributes.group==='heating_circuit_1'||(e.state.attributes.group==='heating_system'&&curvePoint(e));
+  const own=entities.filter(e=>!alarm(e)&&(selected.category==='heating_system'?circuit1(e):e.deviceId===selected.id&&!(circuit1Tab&&circuit1(e))));
   const curves=['heating_system','additional_heating_circuits'].includes(selected.category)?own.filter(e=>Array.isArray(e.state.attributes.curve)):[];
   // DHF-REQ: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-207
   const isCompressor=e=>selected.category==='controller'&&e.state.attributes.group==='compressor';
   const compressor=own.filter(isCompressor);
   // DHF-REQ: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
   // Shared heating registers span devices. Only parameter placement follows the group.
-  const isShared=e=>e.state.attributes.group==='heating_system';
+  const isShared=e=>e.state.attributes.group==='heating_system'&&!circuit1(e);
   const shared=selected.category==='controller'?entities.filter(isShared):[];
   const rows=own.filter(e=>!isCompressor(e)&&!isShared(e)
-   &&(selected.category!=='heating_system'||e.state.attributes.group==='heating_circuit_1')
    &&(!curves.length||!curvePoint(e)));
   // Derived values (requirement-26) are measurements too, with or without a unit.
   // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-242
@@ -302,7 +304,7 @@ export class GenesisWpPanel extends HTMLElement {
   // Keep language first so positional patching never reuses a plant's live selection.
   const toolbar=`<div class="toolbar"><ha-menu-button></ha-menu-button><div class="name">${esc(this._t('title'))}</div>${languages}${select}</div>`;
   const tabs=`<nav class="tabs" role="tablist"><button role="tab" data-tab="" aria-selected="${!selected&&!history}">${esc(this._t('overview'))}</button>${hasHistory?`<button role="tab" data-tab="history" aria-selected="${history}">${esc(this._t('history'))}</button>`:''}${sections.map(s=>{const n=badge(s);return `<button role="tab" data-tab="${s.category}" aria-selected="${selected?.category===s.category}">${esc(this._sectionName(s))}${n?` <span class="badge">${n}</span>`:''}</button>`;}).join('')}</nav>`;
-  const body=history?`<genesis-wp-overview data-overview="${esc(entry)}"></genesis-wp-overview>`:selected?.category==='alarms'?this._alarms(alarmSections,entities):selected?this._detail(selected,entities,entry):this._overview(sections,entities);
+  const body=history?`<genesis-wp-overview data-overview="${esc(entry)}"></genesis-wp-overview>`:selected?.category==='alarms'?this._alarms(alarmSections,entities):selected?this._detail(selected,entities,entry,sections.some(s=>s.category==='heating_system')):this._overview(sections,entities);
   const result=patch(this.shadowRoot,`<style>${CSS}</style>${toolbar}${tabs}<main${selected&&DIAGRAMS.includes(selected.category)?' class="wide"':''}>${body}</main>`);
   if(result!=='unchanged')debug('render',this._section||'overview',result);
   const menu=this.shadowRoot.querySelector?.('ha-menu-button');if(menu){menu.hass=this._hass;menu.narrow=this._narrow;}
@@ -317,7 +319,7 @@ export class GenesisWpPanel extends HTMLElement {
  }
  // DHF-REQ: genesis-wp-ha/requirement-25
  // Curve card config from the element's data attributes: the curve entity plus the extras present.
- _curveConfig(data){const config={entity:data.curve,title:this._t('heating_curve'),panel_language:this._language};
+ _curveConfig(data){const config={entity:data.curve,title:this._t('heating_curve',this._section==='additional_heating_circuits'?2:1),panel_language:this._language};
   for(const k of Object.keys(CURVE_EXTRAS.heating_system))if(data[k])config[k]=data[k];return config;}
  // The scroll hint shows whenever the diagram is wider than its card, whatever the viewport.
  // patch() resets the class to the template's; _render calls this again right after it.
