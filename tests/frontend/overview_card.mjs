@@ -79,6 +79,7 @@ globalThis.setInterval = (callback, delay) => {
 globalThis.clearInterval = id => { timers.delete(id); };
 const englishState = ({state}) => ({
   utility_block:'Utility block', normal:'Normal', comfort:'Comfort', maximum:'Maximum', hot_water:'Hot water',
+  keep:'Keep', lower:'Lower', raise:'Raise',
 })[state] ?? state;
 const hass = {
   formatEntityState: englishState,
@@ -223,12 +224,12 @@ display('Heat today', 'To the rooms', '18.5 kWh');
 display('Heat today', 'Coverage', '80 %');
 display('Buffer', 'Median restart margin', '1.2 K');
 display('Buffer', 'Reference', '2.0 K');
-display('Buffer', 'Judgement', '• keep', '#5fb88a');
+display('Buffer', 'Judgement', '• Keep', '#5fb88a');
 display('Buffer', 'Curve gap', '2.0 K');
-for (const [judgement, marker, color] of [['lower', '↓', '#d4a14d'], ['raise', '↑', '#d46161']]) {
+for (const [judgement, marker, color] of [['lower', '↓ Lower', '#d4a14d'], ['raise', '↑ Raise', '#d46161']]) {
   setState('derived_buffer_judgement', judgement);
   card.hass = hass;
-  display('Buffer', 'Judgement', `${marker} ${judgement}`, color);
+  display('Buffer', 'Judgement', marker, color);
 }
 // DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-150
 setState('derived_heating_run_mean', 'unavailable');
@@ -350,7 +351,7 @@ assert.match(html(), /<title>Hot water · 4\.0 min<\/title>/);
 assert.equal(card.shadowRoot.activeElement?.dataset.entity, byRegister.dinput_209);
 // DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-151
 function compressorLane() {
-  return html().match(/<h3>Compressor(?:<[^/][^>]*>[^<]*<\/span>)?<\/h3>\s*<svg\b[^>]*aria-label="Compressor">[\s\S]*?<\/svg>/)[0];
+  return html().match(/<h3>(?:Compressor|Verdichter)(?:<[^/][^>]*>[^<]*<\/span>)?<\/h3>\s*<svg\b[^>]*aria-label="(?:Compressor|Verdichter)">[\s\S]*?<\/svg>/)[0];
 }
 for (const scenario of ['omitted', 'empty', 'off', 'invalid']) {
   historyScenario = scenario;
@@ -478,8 +479,90 @@ for (const missing of [false, true]) {
   else delete states[byRegister.input_1].attributes.options;
   card.hass = {...localized, states};
   await refreshHistory();
-  display('Starts today', 'Warmwasser', '2');
-  assert.match(html(), /Warmwasser \/ unscored/);
+  display('Starts heute', 'Warmwasser', '2');
+  assert.match(html(), /Warmwasser \/ nicht bewertet/);
+}
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-248
+{
+  const {TEXTS} = await import(new URL('texts.js', url));
+  const judgements = {
+    en: {keep: 'Keep', lower: 'Lower', raise: 'Raise'},
+    de: {keep: 'Beibehalten', lower: 'Senken', raise: 'Anheben'},
+  };
+  card.setConfig({entry: fixture.entry});
+  // Text nodes and labels of every view: all judgements, all bands, and the history messages.
+  const views = async lang => {
+    const seen = new Set();
+    const collect = () => {
+      for (const [, node, label] of `${html()}${hoverMarkup()}`.replace(/<style>[^]*?<\/style>/, '')
+        .matchAll(/>([^<>]+)<|aria-label="([^"]+)"/g)) {
+        const text = (node ?? label).trim();
+        if (text) seen.add(text);
+      }
+    };
+    const base = {...(lang === 'de' ? localized : hass)};
+    const states = structuredClone(base.states);
+    const set = (key, state, attributes) => {
+      states[byRegister[key]].state = String(state);
+      Object.assign(states[byRegister[key]].attributes, attributes);
+    };
+    const format = base.formatEntityState;
+    base.formatEntityState = entity => judgements[lang][entity.state] ?? format(entity);
+    for (const [judgement, minimum, mean] of [['keep', 'good', 'good'], ['lower', 'short', 'acceptable'],
+      ['raise', 'very_short', 'warning'], ['keep', 'short_cycle', 'bad'], ['keep', 'acceptable', 'good']]) {
+      set('derived_buffer_judgement', judgement);
+      set('derived_heating_run_minimum', 5, {band: minimum});
+      set('derived_heating_run_mean', 5, {band: mean});
+      card.hass = {...base, states: structuredClone(states)};
+      collect();
+      assert.ok([...seen].some(text => text.endsWith(` ${judgements[lang][judgement]}`)), judgement);
+    }
+    for (const scenario of ['normal', 'mode-error', 'total-error']) {
+      historyScenario = scenario;
+      if (scenario === 'total-error') now += 3 * 60 * 60_000;
+      await refreshHistory();
+      for (const x of [15, 300]) {
+        card.pointermove({clientX: bounds.left + x, target: {closest: selector => selector === '[data-lane]' ? lane : null}});
+        collect();
+      }
+    }
+    // Without the demand entity no run is scored.
+    historyScenario = 'normal';
+    const withoutDemand = {...states};
+    delete withoutDemand[byRegister.input_1];
+    card.hass = {...base, states: withoutDemand};
+    await refreshHistory();
+    collect();
+    card.hass = {...base, states};
+    // The loading and the no-entities message.
+    const {entry} = fixture;
+    historyScenario = 'normal';
+    card.setConfig({entry: 'gone'});
+    collect();
+    card.setConfig({entry});
+    collect();
+    await new Promise(resolve => setImmediate(resolve));
+    return seen;
+  };
+  const english = await views('en');
+  // Every English table text the card uses must be reached, so the German check below covers it.
+  const own = Object.keys(TEXTS.de).slice(Object.keys(TEXTS.de).indexOf('Compressor and buffer overview'));
+  const contains = (seen, text) => [...seen].some(node => node === text || node.split(/ · | \/ /).includes(text)
+    || node.startsWith(`${text} `) || (['on', 'off', 'ein', 'aus'].includes(text) && node.endsWith(` ${text}`)));
+  for (const text of own) assert.ok(contains(english, text), `not rendered in English: ${text}`);
+  // Any other text on the English card is a number, a time, a state of Home Assistant or the same in German.
+  const same = /^(FR2( on| off| Unavailable locally)?|Minimum|Maximum|[●·\d][^a-z]*|[-\d.,]+ ?(kWh|h|min|K|%|°C|kW)?|[•↓↑] (Keep|Lower|Raise)|Smart Grid.*|(Unknown|Unavailable) locally|Utility block|Normal|Hot water.*)$/;
+  for (const node of english) assert.ok(same.test(node) || own.concat('Compressor').some(text => contains(new Set([node]), text)), `no German entry: ${node}`);
+  const germanTexts = await views('de');
+  for (const text of [...own, 'Compressor']) {
+    const translated = TEXTS.de[text];
+    assert.ok(translated, text);
+    if (translated !== text) assert.ok(!contains(germanTexts, text), `English text in German: ${text}`);
+    assert.ok(contains(germanTexts, translated), `missing German text: ${translated}`);
+  }
+  for (const marker of ['• Beibehalten', '↓ Senken', '↑ Anheben']) assert.ok(germanTexts.has(marker), marker);
+  card.setConfig({entry: fixture.entry, title: 'Starts today'});
+  assert.match(html(), /<h2>Starts today<\/h2>/, 'a configured title is shown as written');
 }
 card.isConnected = false;
 card.disconnectedCallback();

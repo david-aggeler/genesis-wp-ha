@@ -1,4 +1,5 @@
-import {demandKey, enumLabel} from './labels.js';
+import {demandKey, enumLabel, language} from './labels.js';
+import {translate} from './texts.js';
 import {registerCard} from './register-card.js';
 import {morph, patch} from './patch.js';
 import {BAND_COLORS, MEAN_BANDS, RUN_BANDS, bandFor} from './overview-bands.js';
@@ -105,6 +106,8 @@ function runs(points, demand, start, end) {
   return result;
 }
 
+const bandText = band => band?.replaceAll('_', ' ');
+
 function segment(open, end, completeEnd) {
   const minutes = (end - open.time) / 60;
   const mode = open.mode;
@@ -114,7 +117,7 @@ function segment(open, end, completeEnd) {
   // The daily tracker classifies known non-hot-water demand as heating.
   if (mode && !['hot_water', 'unknown', 'unavailable'].includes(mode) && open.completeStart && completeEnd) {
     const band = bandFor(minutes, RUN_BANDS);
-    label = band.replaceAll('_', ' ');
+    label = bandText(band);
     color = BAND_COLORS[band];
   }
   return {start: open.time, end, label, color};
@@ -216,6 +219,9 @@ class OverviewCard extends HTMLElement {
   }
 
   getCardSize() { return 8; }
+
+  // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-248
+  text(english) { return translate(language(this._hass), english); }
 
   set hass(value) {
     this._hass = value;
@@ -372,20 +378,20 @@ class OverviewCard extends HTMLElement {
     const display = value === null ? this.stateWord(raw)
       : `${options.decimals === undefined ? value : value.toFixed(options.decimals)}${unit ? ` ${unit}` : ''}`;
     const color = band ? BAND_COLORS[band] : value > 0 && options.alert ? BAND_COLORS.bad : undefined;
-    return this.valueRow(register, label, display, color, band?.replaceAll('_', ' '), value === null);
+    return this.valueRow(register, label, display, color, bandText(band), value === null);
   }
 
   valueRow(register, label, display, color, caption, unavailable = false) {
-    return `<div class="metric"${this.entityAttributes(register, `tile:${register}:${label}`)}><span>${escape(label)}</span>
+    return `<div class="metric"${this.entityAttributes(register, `tile:${register}:${label}`)}><span>${escape(this.text(label))}</span>
       <strong${unavailable ? ' class="unavailable"' : ''}${color ? ` style="color:${color}"` : ''}>${escape(display)}</strong>
-      ${caption ? `<span class="caption">${escape(caption)}</span>` : ''}</div>`;
+      ${caption ? `<span class="caption">${escape(this.text(caption))}</span>` : ''}</div>`;
   }
 
   tiles() {
     const tile = (title, rows, primaryRegister) => {
       const id = this.entities.get(primaryRegister)?.id;
       const clickTarget = id ? ` data-entity="${escape(id)}"` : '';
-      return `<section class="tile"${clickTarget}><h3>${title}</h3>${rows}</section>`;
+      return `<section class="tile"${clickTarget}><h3>${escape(this.text(title))}</h3>${rows}</section>`;
     };
     const metric = (...args) => this.metric(...args);
     const rooms = this.entities.get('derived_heat_to_rooms_today')?.state;
@@ -393,11 +399,14 @@ class OverviewCard extends HTMLElement {
     const judgement = this.entities.get('derived_buffer_judgement')?.state;
     const reference = number(judgement?.attributes.reference_offset);
     const markers = new Map([
-      ['keep', ['• keep', BAND_COLORS.good]],
-      ['lower', ['↓ lower', BAND_COLORS.warning]],
-      ['raise', ['↑ raise', BAND_COLORS.bad]],
+      ['keep', ['•', BAND_COLORS.good]],
+      ['lower', ['↓', BAND_COLORS.warning]],
+      ['raise', ['↑', BAND_COLORS.bad]],
     ]);
-    const [marker, color] = markers.get(judgement?.state) ?? [this.stateWord(judgement?.state)];
+    // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-248
+    const [symbol, color] = markers.get(judgement?.state) ?? [];
+    const marker = symbol ? `${symbol} ${this.enumState('derived_buffer_judgement', judgement.state)}`
+      : this.stateWord(judgement?.state);
     return [
       tile('Starts today', metric('starts_today', 'Total') + metric('hot_water_starts_today', this.hotWaterLabel()),
         'derived_starts_today'),
@@ -435,17 +444,20 @@ class OverviewCard extends HTMLElement {
 
   strip() {
     if (!this.history) {
-      return `<p>${this.historyFailed ? 'Recorder history unavailable'
-        : this.pending ? 'Loading recorder history…' : 'No history entities available'}</p>`;
+      return `<p>${this.text(this.historyFailed ? 'Recorder history unavailable'
+        : this.pending ? 'Loading recorder history…' : 'No history entities available')}</p>`;
     }
     const {start, end, series} = this.history;
     const x = time => (WIDTH * (time - start) / DAY).toFixed(3);
-    const lane = (title, height, contents, status) => `<h3>${title}${status
+    const lane = (english, height, contents, status) => {
+      const title = this.text(english);
+      return `<h3>${title}${status
       ? `<span class="lane-status">${escape(status)}</span>` : ''}</h3>
       <svg data-lane viewBox="0 0 ${WIDTH} ${height}" preserveAspectRatio="none"
         style="height:${height}px" aria-label="${title}">${contents}</svg>`;
+    };
     const trace = (key, label, y, color, dash = '') =>
-      `<path${this.entityAttributes(key)} aria-label="${escape(label)}" d="${linePath(series.get(key), x, y, end)}"
+      `<path${this.entityAttributes(key)} aria-label="${escape(this.text(label))}" d="${linePath(series.get(key), x, y, end)}"
         stroke="${color}" stroke-dasharray="${dash}"/>`;
     const numericStatus = (...keys) => keys.some(key =>
       series.get(key).some(({state}) => state !== null)) ? undefined : this.stateWord();
@@ -464,7 +476,7 @@ class OverviewCard extends HTMLElement {
       `<rect class="run" x="${x(run.start)}" width="${x(start + run.end - run.start)}"
         fill="${run.color}" fill-opacity="${run.color === 'currentColor' ? 0.35 : 1}"
         y="3" height="18"${this.entityAttributes(COMPRESSOR, `run:${run.start}`)}>
-        <title>${run.label === 'hot_water' ? hotWater : run.label} · ${((run.end - run.start) / 60).toFixed(1)} min</title></rect>`).join('');
+        <title>${run.label === 'hot_water' ? hotWater : this.text(run.label)} · ${((run.end - run.start) / 60).toFixed(1)} min</title></rect>`).join('');
     const gapPoints = compressorPoints[0]?.time > start
       ? [{state: 'unavailable', time: start}, ...compressorPoints] : compressorPoints;
     const gaps = compressorStatus ? '' : gapPoints.map(({state, time}, index) => {
@@ -490,9 +502,9 @@ class OverviewCard extends HTMLElement {
     const ticks = Array.from({length: 5}, (_, i) =>
       `<span style="--tick:${i * 25}%">${escape(this.timeLabel(start + i * DAY / 4))}</span>`);
     const swatch = (color, label) => `<span><span style="color:${color}" aria-hidden="true">●</span> ${label}</span>`;
-    const bandLegend = [...RUN_BANDS].reverse().map(([, label]) => swatch(BAND_COLORS[label], label.replaceAll('_', ' ')));
-    return `<section class="lanes" aria-label="Last 24 hours">
-      <h2>Last 24 hours</h2>
+    const bandLegend = [...RUN_BANDS].reverse().map(([, label]) => swatch(BAND_COLORS[label], this.text(bandText(label))));
+    return `<section class="lanes" aria-label="${this.text('Last 24 hours')}">
+      <h2>${this.text('Last 24 hours')}</h2>
       ${lane('Compressor', 24, compressor + gaps, compressorStatus)}
       ${lane('FR2', 24, trace(FR2, 'FR2', value => value ? 4 : 20, '#50a0cb'), numericStatus(FR2))}
       ${lane('Buffer [°C]', 72, BUFFER.map(([key, label, color, dash]) =>
@@ -500,12 +512,12 @@ class OverviewCard extends HTMLElement {
       ${lane('Heat to the rooms [kW]', 56, trace(ROOM_HEAT, 'Heat to the rooms', heatScale, '#5fb88a'), numericStatus(ROOM_HEAT))}
       ${lane(blockLabel, 24, blocks, gridStatus)}
       <div class="axis">${ticks.join('')}</div>
-      <div class="legend">${bandLegend.join('')} ${swatch('currentColor', hotWater + ' / unscored')}
+      <div class="legend">${bandLegend.join('')} ${swatch('currentColor', `${hotWater} / ${this.text('unscored')}`)}
         ${swatch(BAND_COLORS.warning, blockLabel)}</div>
       <div class="legend">${BUFFER.map(([key, label, color]) =>
-        `<span${this.entityAttributes(key, `legend:${key}`)}>${swatch(color, label)}</span>`).join('')}</div>
+        `<span${this.entityAttributes(key, `legend:${key}`)}>${swatch(color, this.text(label))}</span>`).join('')}</div>
       <output>${this.hoverMarkup()}</output>
-      ${this.historyFailed ? '<p>Recorder history refresh failed</p>' : ''}
+      ${this.historyFailed ? `<p>${this.text('Recorder history refresh failed')}</p>` : ''}
       </section>`;
   }
 
@@ -538,12 +550,12 @@ class OverviewCard extends HTMLElement {
     const get = key => atTime(series.get(key), time);
     const reading = (value, unit) => value === null || value === undefined ? this.stateWord() : `${value.toFixed(1)} ${unit}`;
     const link = (key, label, value) =>
-      `<span${this.entityAttributes(key, `hover:${key}`)}>${escape(label)} ${escape(value)}</span>`;
+      `<span${this.entityAttributes(key, `hover:${key}`)}>${escape(this.text(label))} ${escape(value)}</span>`;
     const compressor = get(COMPRESSOR);
     return [
       escape(this.timeLabel(time)),
-      link(COMPRESSOR, 'Compressor', binaryValue(compressor) === null ? this.stateWord(compressor) : compressor),
-      link(FR2, 'FR2', ['off', 'on'][get(FR2)] ?? this.stateWord()),
+      link(COMPRESSOR, 'Compressor', binaryValue(compressor) === null ? this.stateWord(compressor) : this.text(compressor)),
+      link(FR2, 'FR2', get(FR2) === null || get(FR2) === undefined ? this.stateWord() : this.text(get(FR2) ? 'on' : 'off')),
       ...BUFFER.map(([key, label]) => link(key, label, reading(get(key), '°C'))),
       link(ROOM_HEAT, 'Heat to the rooms', reading(get(ROOM_HEAT), 'kW')),
       link(GRID, 'Smart Grid', this.enumState(GRID, get(GRID))),
@@ -554,7 +566,7 @@ class OverviewCard extends HTMLElement {
     const mode = this.entities.get(GRID)?.state.state;
     const warning = mode === 'utility_block' ? ` style="color:${BAND_COLORS.warning}"` : '';
     const markup = `<style>${STYLES}</style><ha-card>
-      <header><h2>${escape(this.config.title || NAME)}</h2>
+      <header><h2>${escape(this.config.title || this.text(NAME))}</h2>
         <span${this.entityAttributes(GRID)}${warning}>Smart Grid · ${escape(this.enumState(GRID, mode))}</span>
       </header>
       <div class="body"><div class="tiles">${this.tiles()}</div>${this.strip()}</div></ha-card>`;
