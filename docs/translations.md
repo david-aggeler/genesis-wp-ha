@@ -17,12 +17,14 @@ Derived states use their native keys. Register states use controller codes.
 | Device | — | electric_meter_and_energy | Electric meter and energy | Stromzähler und Energie |
 | Device | — | controller | Controller | Regler |
 | Derived | — | derived_brine_flow | Estimated brine flow | Geschätzter Solevolumenstrom |
+| Derived | — | derived_brine_temperature_difference | Brine temperature difference | Temperaturdifferenz Sole |
 | Derived | — | derived_buffer_judgement | Buffer judgement | Pufferbewertung |
 | Derived | keep | derived_buffer_judgement.keep | Keep | Beibehalten |
 | Derived | lower | derived_buffer_judgement.lower | Lower | Senken |
 | Derived | raise | derived_buffer_judgement.raise | Raise | Anheben |
 | Derived | — | derived_condenser_flow | Estimated condenser flow | Geschätzter Volumenstrom des Verflüssigers |
 | Derived | — | derived_curve_gap | Curve gap | Heizkurvenabstand |
+| Derived | — | derived_ground_heat | Estimated heat from the ground | Geschätzte Wärme aus der Erdsonde |
 | Derived | — | derived_hc2_return | Estimated circuit 2 return | Geschätzte Rücklauftemperatur Heizkreis 2 |
 | Derived | — | derived_hc2_room_set_point | Estimated room set point | Geschätzte Raumsolltemperatur |
 | Derived | — | derived_heat_produced_today | Heat produced today | Wärmeerzeugung heute |

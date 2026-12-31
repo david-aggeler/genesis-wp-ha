@@ -192,6 +192,12 @@
       "derived_curve_gap": {
         "name": "Curve gap"
       },
+      "derived_brine_temperature_difference": {
+        "name": "Brine temperature difference"
+      },
+      "derived_ground_heat": {
+        "name": "Estimated heat from the ground"
+      },
       "derived_heat_to_rooms": {
         "name": "Estimated heat to the rooms"
       },

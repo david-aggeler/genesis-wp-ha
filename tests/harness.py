@@ -20,6 +20,7 @@ WPE_I_KIND = "stiebel_wpe_i_07_1"
 
 
 DERIVED_SENSOR_KEYS = (
+    "brine_temperature_difference", "ground_heat",
     "condenser_flow",
     "brine_flow",
     "hc2_return",
