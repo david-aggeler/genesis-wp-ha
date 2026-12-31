@@ -14,6 +14,7 @@ const DEMAND = 'input_1';
 const GRID = 'input_82';
 const FR2 = 'dinput_209';
 const ROOM_HEAT = 'derived_heat_to_rooms';
+const DEMAND_LEVEL = 'input_30';
 const BUFFER = [
   ['input_41', 'T31 buffer', '#50a0cb', ''],
   ['input_12', 'T33 supply', '#8e6cc0', ''],
@@ -21,7 +22,7 @@ const BUFFER = [
   ['input_68', 'Charge set point', '#d4a14d', '6 4'],
 ];
 const MODE_HISTORY_KEYS = [COMPRESSOR, DEMAND, FR2, GRID];
-const NUMERIC_HISTORY_KEYS = [...BUFFER.map(([key]) => key), ROOM_HEAT];
+const NUMERIC_HISTORY_KEYS = [...BUFFER.map(([key]) => key), ROOM_HEAT, DEMAND_LEVEL];
 const HISTORY_KEYS = [...MODE_HISTORY_KEYS, ...NUMERIC_HISTORY_KEYS];
 const MINUTES = new Map([
   ['μs', 1 / 60e6], ['ms', 1 / 60e3], ['s', 1 / 60], ['min', 1],
@@ -161,6 +162,7 @@ const STYLES = `
   .lane-status {margin-inline-start:.5em;color:var(--secondary-text-color);font-size:.8em;}
   svg {display:block;width:100%;background:var(--secondary-background-color);border-radius:4px;}
   .gap {fill:none;stroke:var(--secondary-text-color);stroke-dasharray:3 2;vector-effect:non-scaling-stroke;}
+  .zero {stroke:var(--secondary-text-color);stroke-opacity:.5;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;}
   svg path {fill:none;stroke-width:2;vector-effect:non-scaling-stroke;}
   .axis,.legend {color:var(--secondary-text-color);font-size:.75rem;}
   .lanes {container-type:inline-size;}
@@ -307,6 +309,7 @@ export class GenesisWpOverview extends HTMLElement {
       const series = new Map(HISTORY_KEYS.map(key => {
         const convert = key === ROOM_HEAT ? (value, unit) => scaled(value, KW, unit, 'kW')
           : key === FR2 ? binaryValue
+          : key === DEMAND_LEVEL ? number
           : MODE_HISTORY_KEYS.includes(key) ? value => value : temperature;
         return [key, historyPoints(data[this.entities.get(key)?.id], start, end, convert)];
       }));
@@ -476,6 +479,10 @@ export class GenesisWpOverview extends HTMLElement {
     const bufferScale = range(BUFFER.flatMap(([key]) =>
       series.get(key).map(({state}) => state)), 72);
     const heatScale = range([0, ...series.get(ROOM_HEAT).map(({state}) => state)], 56);
+    // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-261
+    const demandScale = range([0, ...series.get(DEMAND_LEVEL).map(({state}) => state)], 56);
+    const demandStatus = numericStatus(DEMAND_LEVEL);
+    const zero = demandStatus ? '' : `<line class="zero" x1="0" x2="${WIDTH}" y1="${demandScale(0)}" y2="${demandScale(0)}"/>`;
     const ticks = Array.from({length: 5}, (_, i) =>
       `<span style="--tick:${i * 25}%">${escape(this.timeLabel(start + i * DAY / 4))}</span>`);
     const swatch = (color, label) => `<span><span style="color:${color}" aria-hidden="true">●</span> ${label}</span>`;
@@ -487,6 +494,7 @@ export class GenesisWpOverview extends HTMLElement {
       ${lane('Buffer [°C]', 72, BUFFER.map(([key, label, color, dash]) =>
         trace(key, label, bufferScale, color, dash)).join(''), numericStatus(...BUFFER.map(([key]) => key)))}
       ${lane('Heat to the rooms [kW]', 56, trace(ROOM_HEAT, 'Heat to the rooms', heatScale, '#5fb88a'), numericStatus(ROOM_HEAT))}
+      ${lane('Calculated heating demand [–]', 56, zero + trace(DEMAND_LEVEL, 'Calculated heating demand', demandScale, '#8e6cc0'), demandStatus)}
       ${lane(blockLabel, 24, blocks, gridStatus)}
       <div class="axis">${ticks.join('')}</div>
       <div class="legend">${bandLegend.join('')} ${swatch('currentColor', `${this.text('Hot water')} / ${this.text('unscored')}`)}
@@ -525,7 +533,7 @@ export class GenesisWpOverview extends HTMLElement {
     const {start, series} = this.history;
     const time = start + DAY * this.hoverFraction;
     const get = key => atTime(series.get(key), time);
-    const reading = (value, unit) => value === null || value === undefined ? this.stateWord() : `${value.toFixed(1)} ${unit}`;
+    const reading = (value, unit) => value === null || value === undefined ? this.stateWord() : `${value.toFixed(1)} ${unit}`.trim();
     const link = (key, label, value) =>
       `<span${this.entityAttributes(key, `hover:${key}`)}>${escape(this.text(label))} ${escape(value)}</span>`;
     const compressor = get(COMPRESSOR);
@@ -535,6 +543,7 @@ export class GenesisWpOverview extends HTMLElement {
       link(FR2, 'FR2', get(FR2) === null || get(FR2) === undefined ? this.stateWord() : this.text(get(FR2) ? 'on' : 'off')),
       ...BUFFER.map(([key, label]) => link(key, label, reading(get(key), '°C'))),
       link(ROOM_HEAT, 'Heat to the rooms', reading(get(ROOM_HEAT), 'kW')),
+      link(DEMAND_LEVEL, 'Calculated heating demand', reading(get(DEMAND_LEVEL), '')),
       link(GRID, 'Smart Grid', this.enumState(GRID, get(GRID))),
     ].join(' · ');
   }
