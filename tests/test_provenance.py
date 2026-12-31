@@ -65,6 +65,22 @@ async def test_every_entity_carries_the_declared_origin(hass, start_emulator, pr
         assert state.attributes["origin"] == expected, register
 
 
+# DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-263
+async def test_estimated_values_are_named_estimated(hass, start_emulator):
+    _, states = await _anchored(hass, start_emulator, PROFILES[0])
+    names = {
+        language: json.loads((ROOT / f"custom_components/genesis_wp/translations/{language}.json").read_text())["entity"]["sensor"]
+        for language in ("en", "de")
+    }
+    estimated = {register for register, state in states.items() if state.attributes["origin"] == ESTIMATED}
+    assert {"derived_heat_to_rooms", "derived_heat_to_rooms_today", "derived_hc2_room_set_point"} <= estimated
+    for register in DERIVED.keys() | INTEGRALS.keys():
+        marked = register in estimated
+        assert names["en"][register]["name"].startswith("Estimated ") is marked, register
+        assert names["de"][register]["name"].startswith("Geschätzt") is marked, register
+        assert ("_estimated_" in states[register].entity_id) is marked, register
+
+
 # DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-238
 @pytest.mark.parametrize("profile", PROFILES)
 async def test_missing_values_carry_the_library_reason(hass, start_emulator, profile):

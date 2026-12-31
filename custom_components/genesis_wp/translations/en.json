@@ -193,13 +193,13 @@
         "name": "Curve gap"
       },
       "derived_heat_to_rooms": {
-        "name": "Heat to the rooms"
+        "name": "Estimated heat to the rooms"
       },
       "derived_heat_produced_today": {
         "name": "Heat produced today"
       },
       "derived_heat_to_rooms_today": {
-        "name": "Heat to the rooms today"
+        "name": "Estimated heat to the rooms today"
       },
       "derived_starts_today": {
         "name": "Starts today",

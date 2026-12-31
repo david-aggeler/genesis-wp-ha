@@ -128,7 +128,7 @@ if (scenario === 'failed') {
   assert.equal(row(runs).value, lang === 'de' ? '3 Läufe' : '3 runs');
   assert.equal(row(switchedOn).value, binary.on);
   assert.ok(all.some(({id}) => id === renamed));
-  assert.ok(all.some(r => r.section === 'internal_heat_pump' && r.id === byRegister('coil_9') && r.title === catalogEntry(lang, r.id).name));
+  assert.ok(all.some(r => r.section === 'internal_heat_pump' && r.id === byRegister('coil_33') && r.title === catalogEntry(lang, r.id).name));
 }
 // DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-250
 {

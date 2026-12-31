@@ -69,7 +69,8 @@ const POSITIONS = {
     // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-203 genesis-wp-ha/ac-204
     // Align chips to the bottom of each slot to keep the compressor gap fixed as
     // theme-sized text takes up fewer drawing units. The fan test stays on KSM.
-    [5,475,0,'bottom'],[61,635,0,'bottom'],[319,475,46,'bottom'],[48,635,46,'bottom'],
+    // The compressor symbol shows the speed (input 5) itself.
+    [61,395,46,'bottom'],[319,555,46,'bottom'],[48,715,46,'bottom'],
     [7,640,218],[128,640,264],
     [122,640,340],[129,640,386],[126,640,432],
     // Expansion valve opening centered right below the valve symbol at (630, 510) (ac-109).
@@ -78,12 +79,13 @@ const POSITIONS = {
     // Both circuits keep supply limits on their settings tabs only.
     // Heating circuit 1: settings at the top of the circuit, T33 and its set point by the T-piece.
     // Side-by-side columns keep a 4-unit gap, rows a 2-unit gap (issue-21).
-    ['holding_5',940,60],['coil_9',1094,60],[18,1095,186],[12,1095,232],
+    // The enable switches (coils 9 and 11) are listed on their circuit's tab only.
+    ['holding_5',940,184],[18,1095,186],[12,1095,232],
     // Buffer tank: T31 reads the tank-bottom water, so its chip sits on the tank (issue-21).
     // Input 68 (charge target) has no chip: the owner dropped it from the drawing (ac-93).
     [41,1165,500],
     // Heating circuit 2: right of TR12/13, above FR2 and the rooms (ac-105).
-    ['coil_11',1565,102],[43,1565,216],[147,1735,170],[40,1735,216],['derived_hc2_return',1565,500]],
+    ['derived_hc2_room_set_point',1565,170],[43,1565,216],[147,1735,170],[40,1735,216],['derived_hc2_return',1565,500]],
   hot_water: [[9,10,20],[47,180,20],[15,410,130],[16,410,330],[17,410,380],[45,10,200],[117,10,430],[118,220,430]],
   cooling: [[11,10,20],[106,410,20],[103,410,380],[104,220,160],[105,220,290],[92,410,220]],
   pool: [[9,10,20],[119,410,20],[120,410,330],[94,220,150]],
@@ -105,14 +107,27 @@ function chipPositions(category, byRegister) {
 }
 
 export function diagramRegisters(category, entities) {
-  return new Set(chipPositions(category,new Set(entities.map(e=>e.register))).keys());
+  const drawn=new Set(chipPositions(category,new Set(entities.map(e=>e.register))).keys());
+  if(category==='internal_heat_pump')drawn.add('input_5');
+  return drawn;
 }
 const VIEWS = {hot_water:'0 0 590 500',cooling:'0 0 590 450',pool:'0 0 590 400',ksm:'0 0 550 100',electric_meter_and_energy:'0 0 550 290',controller:'0 0 550 40',internal_heat_pump:'0 -40 1900 670'};
 const rect = (x,y,w,h,label) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor"/><text x="${x+6}" y="${y+22}">${label}</text>`;
 // The triangle points along the pipe in the flow direction; the label sits right, left or above the symbol.
 const FLOW_ANGLE = {down:0, left:90, up:180, right:-90};
 // Pumps are drawn in front of the pipes (see _render), on a card-colored disc that hides the line.
-const pump = (x,y,label,flow='down',place='right') => `<circle class="pump" cx="${x}" cy="${y}" r="13" style="fill:var(--card-background-color)" stroke="currentColor"/><path data-flow-direction="${flow}" d="M${x-8},${y-6} l8,14 l8,-14 z" transform="rotate(${FLOW_ANGLE[flow]} ${x} ${y})" fill="currentColor"/>${
+// DHF-REQ: genesis-wp-ha/requirement-18 genesis-wp-ha/ac-259
+// Rings show that a machine runs, not how fast: one fixed turning speed (.turning). Their markup
+// keeps the same nodes in every state, so an update never restarts the rotation.
+// The unpainted full circle centers the group's box on the symbol.
+const RUNNING = '#3f9e70';
+const ring = (x,y,r,arcs,span,width,running) => {
+  const half=span*Math.PI/360, dx=(r*Math.sin(half)).toFixed(2), dy=(r*Math.cos(half)).toFixed(2);
+  return `<g data-running="${running ?? 'unknown'}"${running?' class="turning"':''} fill="none" stroke="${running?RUNNING:'currentColor'}" stroke-opacity="${running?1:running===false?0.3:0}" stroke-width="${width}" stroke-linecap="round"><circle cx="${x}" cy="${y}" r="${r}" stroke="none"/>${Array.from({length:arcs},(_,i)=>
+    `<path d="M${x-dx},${y-dy} A${r},${r} 0 0 1 ${x+Number(dx)},${y-dy}" transform="rotate(${i*360/arcs} ${x} ${y})"/>`).join('')}</g>`;
+};
+const compressor = ({running,speed,unit,entity,oilBoost}) => `<g${entity?` role="button" tabindex="0" data-entity="${escapeText(entity.id)}"`:''}><title>${escapeText(entity?.title)}</title><circle cx="630" cy="172" r="38" style="fill:var(--card-background-color)" stroke="currentColor"/>${ring(630,172,32,2,100,5,running)}</g><text x="630" y="173" text-anchor="middle">${running?Math.round(speed):running===false?'off':'–'}</text><text x="630" y="190" text-anchor="middle">${running?escapeText(unit):''}</text><text x="630" y="124" text-anchor="middle">Compressor</text><g data-oil-boost="${oilBoost?'on':'off'}"${oilBoost?` role="button" tabindex="0" data-entity="${escapeText(oilBoost.id)}"`:''}>${oilBoost?`<title>${escapeText(oilBoost.title)}</title><circle cx="659" cy="143" r="13" style="fill:var(--card-background-color)" stroke="#b07d18" stroke-width="2"/><path d="M659,135 c5,7 6,9 6,11.5 a6,6 0 0 1 -12,0 c0,-2.5 1,-4.5 6,-11.5 z" fill="#d4a14d"/>`:''}</g>`;
+const pump = (x,y,label,flow='down',place='right') => running => `<circle cx="${x}" cy="${y}" r="19" style="fill:var(--card-background-color)" fill-opacity="${running===null?0:1}"/>${ring(x,y,17,3,70,3,running)}<circle class="pump" cx="${x}" cy="${y}" r="13" style="fill:var(--card-background-color)" stroke="currentColor"/><path data-flow-direction="${flow}" d="M${x-8},${y-6} l8,14 l8,-14 z" transform="rotate(${FLOW_ANGLE[flow]} ${x} ${y})" fill="${running?RUNNING:'currentColor'}"/>${
   !label ? ''
   : place==='above' ? `<text x="${x}" y="${y-20}" text-anchor="middle">${label}</text>`
   : place==='below' ? `<text x="${x}" y="${y+30}" text-anchor="middle">${label}</text>`
@@ -127,6 +142,7 @@ const part = (name,x,svg) => `<g data-part="${name}" data-x="${x}">${svg}</g>`;
 const valve3 = (x,y,port) => `<path d="M${x-12},${y-8} l24,16 v-16 l-24,16 z" style="fill:var(--card-background-color)" stroke="currentColor"/><path d="M${x},${y} l-8,${port==='up'?-14:14} h16 z" style="fill:var(--card-background-color)" stroke="currentColor"/>`;
 const heater = (x,y) => `<g class="heater"><rect x="${x-18}" y="${y-10}" width="36" height="20" rx="3" style="fill:var(--card-background-color)" stroke="currentColor"/>${[-8,0,8].map(d=>`<line x1="${x+d}" y1="${y-6}" x2="${x+d}" y2="${y+6}" stroke="currentColor"/>`).join('')}</g>`;
 const valve = (x,y,label) => `<path d="M${x-12},${y-8} l24,16 v-16 l-24,16 z" fill="none" stroke="currentColor"/><text x="${x+18}" y="${y-12}">${label}</text>`;
+// A part is its SVG, or a function of the live machine states (_machines).
 // A part is omitted if none of its sensor entities exists. Disabled entities do not count.
 const PARTS = {
   hot_water: [[[15,16,17],rect(390,90,180,330,'Hot water tank')],
@@ -143,17 +159,17 @@ const PARTS = {
     // The ground loop sits at the bottom; brine runs up to the evaporator and back down.
     [[10,11],rect(30,480,120,110,'Ground loop')+'<path d="M50,512 L130,528 L50,544 L130,560 L50,576" fill="none" stroke="currentColor"/>'],
     [[10,130],exchanger(290,255,'Evaporator')], [[7,9],exchanger(830,255,'Condenser')],
-    [[5,61],'<circle cx="630" cy="172" r="38" fill="none" stroke="currentColor"/><text x="630" y="124" text-anchor="middle">Compressor</text>'],
-    [[44],pump(225,200,'','down')], [[39],pump(1040,390,'Condenser pump','left','above')], [[129,124],valve(630,510,'Expansion valve')],
+    [[5,61],live=>compressor(live.compressor)],
+    [[44],live=>pump(225,200,'','down')(live.brine)], [[39],live=>pump(1040,390,'Condenser pump','left','above')(live.condenser)], [[129,124],valve(630,510,'Expansion valve')],
     // Passive-cooling exchanger 24 on the brine up-leg; its water side feeds TR9 port A.
     [['coil_33','holding_302'],part('passive_hx',185,rect(130,10,110,100,'Cooling HX')+'<path d="M200,60 C200,38 225,38 225,60" fill="none" stroke="currentColor"/><path d="M145,50 L175,62 L145,74 L175,86 L145,98" fill="none" stroke="currentColor" stroke-opacity="0.4"/>')],
     // Heating circuit 1 -> buffer tank -> heating circuit 2, in plant order.
     [[67],heater(1040,290)],
-    [[12,18],part('t33',1220,'<text x="1228" y="318">either way</text>')+'<text x="940" y="48">Heating circuit 1</text>'],
+    [[12,18],part('t33',1220,'<text x="1228" y="318">either way</text>')+'<text x="940" y="174">Heating circuit 1</text>'],
     [[41,68],part('buffer',1240,rect(1160,330,160,250,'Buffer tank'))],
-    [[40,43],part('tr9',1420,valve3(1420,290,'up')+'<text x="1412" y="320" text-anchor="end">TR9</text>')+'<text x="1565" y="44">Heating circuit 2</text>'],
+    [[40,43],part('tr9',1420,valve3(1420,290,'up')+'<text x="1412" y="320" text-anchor="end">TR9</text>')+'<text x="1565" y="160">Heating circuit 2</text>'],
     [[43],part('mixer',1540,valve3(1540,290,'down')+'<text x="1528" y="320" text-anchor="end">TR12/13</text>')],
-    [[40],part('fr2',1660,pump(1660,290,'FR2','right','below'))],
+    [[40],live=>part('fr2',1660,pump(1660,290,'FR2','right','below')(live.fr2))],
     [[40,147],part('rooms',1815,rect(1750,270,130,200,'Rooms (HC2)'))]],
 };
 // [path id, temperature register, flow group, path geometry, phase dash]
@@ -442,6 +458,20 @@ export class GenesisWpDeviceCard extends HTMLElement {
     }
     return tags?`<svg class="values" viewBox="0 0 550 ${y}" aria-label="${this._t('Values')}">${tags}</svg>`:'';
   }
+  // true: runs, false: stands still, null: no usable state.
+  _machines(byRegister) {
+    const turning=register=>{const speed=nonnegativeNumber(byRegister.get(register)?.state.state); return speed===null?null:speed>0;};
+    const speed=byRegister.get('input_5'), boost=byRegister.get('dinput_86'), fr2=byRegister.get('dinput_209')?.state.state;
+    return {
+      brine:turning('input_44'), condenser:turning('input_39'), fr2:fr2==='on'?true:fr2==='off'?false:null,
+      compressor:{
+        running:turning('input_5'), speed:Number(speed?.state.state), unit:speed?.state.attributes.unit_of_measurement||'',
+        entity:speed ? {id:speed.id,title:this._fullName(speed)} : null,
+        // DHF-REQ: genesis-wp-ha/requirement-18 genesis-wp-ha/ac-260
+        oilBoost:boost?.state.state==='on' ? {id:boost.id,title:this._fullName(boost)} : null,
+      },
+    };
+  }
   // DHF-REQ: genesis-wp-ha/requirement-35
   _disabledEntitiesNotice(resolved) {
     const states = this._hass.states;
@@ -483,7 +513,8 @@ export class GenesisWpDeviceCard extends HTMLElement {
       modeLabel=this._value(demand, byRegister.get('input_1')?.id);
       const passiveEnabled=byRegister.get('coil_33')?.state.state==='on';
       const exists = r => byRegister.has(typeof r==='number'?key(r):r);
-      const drawn=PARTS[category].filter(([sensors])=>sensors.some(exists)).map(([,svg])=>translateSvg(this._language(), svg));
+      const machines=this._machines(byRegister);
+      const drawn=PARTS[category].filter(([sensors])=>sensors.some(exists)).map(([,svg])=>translateSvg(this._language(), typeof svg==='function' ? svg(machines) : svg));
       const front=svg=>svg.includes('class="pump"')||svg.includes('class="heater"');
       const parts=drawn.filter(svg=>!front(svg)).join(''), frontParts=drawn.filter(front).join('');
       const styles=new Map();
@@ -592,6 +623,6 @@ export class GenesisWpDeviceCard extends HTMLElement {
       }
     }
     const diagram=this._config.layout==='diagram';
-    patch(this.shadowRoot, `<style>@media (prefers-reduced-motion:reduce){.flow-motion{display:none}}[role=button]{cursor:pointer}[role=button]:focus-visible{outline:2px solid var(--primary-color)}:host{display:block;color:var(--primary-text-color)}ha-card{padding:16px}h2{font-size:var(--ha-font-size-xl);font-weight:var(--ha-font-weight-normal)}.mode{color:var(--secondary-text-color)}svg{display:block;width:100%;height:auto}text{fill:currentColor;font-family:inherit;font-size:11px}.tag-label{font-size:11px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.own rect,.context rect{fill:var(--card-background-color);stroke:var(--tag-color);stroke-width:1.5}.context{opacity:.75}.calculated rect,.estimated rect{stroke-dasharray:6 3}.style-legend{font-size:8px}.alarms{color:var(--error-color,#d46161);padding:8px}.value{font-size:13px;font-weight:bold}.chip rect{rx:10px}.stage{position:relative}.stage .drawing{position:absolute;inset:0;width:100%;height:100%}.stage .drawing text{font-size:12px}div.chip{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;padding:0 var(--ha-space-1);border:1.5px solid var(--tag-color);border-radius:var(--ha-border-radius-sm,4px);background:var(--card-background-color);overflow:hidden;cursor:pointer;line-height:1.1}.part-label{position:absolute;white-space:nowrap;line-height:1;font-size:var(--ha-font-size-s);color:var(--primary-text-color);pointer-events:none}div.chip.calculated,div.chip.estimated{border-color:transparent;overflow:visible}.chip-border{position:absolute;inset:-1.5px;width:calc(100% + 3px);height:calc(100% + 3px);pointer-events:none}.chip-border rect{x:.75px;y:.75px;width:calc(100% - 1.5px);height:calc(100% - 1.5px);fill:none}div.chip .label{font-size:var(--ha-font-size-s);color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}div.chip .value{font-size:var(--ha-font-size-s);font-weight:var(--ha-font-weight-medium);white-space:nowrap;overflow:hidden}.legend{display:flex;flex-wrap:wrap;gap:var(--ha-space-1) var(--ha-space-4);margin-top:var(--ha-space-2);font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}.scale{display:inline-flex;align-items:center;gap:var(--ha-space-1)}.bar{display:inline-block;width:160px;height:8px;border-radius:4px}.fault{color:var(--error-color,#d46161)}.fault rect{stroke:var(--error-color,#d46161)}</style>${diagram?'<div class="diagram"':'<ha-card'} style="--tag-color:${CATEGORY_COLORS[category]}">${diagram?'':`<h2>${escapeText(title)}</h2><div class="mode">${escapeText(modeLabel)}</div>`}${resolved ? this._disabledEntitiesNotice(resolved) : ''}${body}${diagram?'</div>':'</ha-card>'}`);
+    patch(this.shadowRoot, `<style>@keyframes turn{to{transform:rotate(360deg)}}.turning{animation:turn 10s linear infinite;transform-box:fill-box;transform-origin:center}@media (prefers-reduced-motion:reduce){.flow-motion{display:none}.turning{animation:none}}.part-label{pointer-events:none}[role=button]{cursor:pointer}[role=button]:focus-visible{outline:2px solid var(--primary-color)}:host{display:block;color:var(--primary-text-color)}ha-card{padding:16px}h2{font-size:var(--ha-font-size-xl);font-weight:var(--ha-font-weight-normal)}.mode{color:var(--secondary-text-color)}svg{display:block;width:100%;height:auto}text{fill:currentColor;font-family:inherit;font-size:11px}.tag-label{font-size:11px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.own rect,.context rect{fill:var(--card-background-color);stroke:var(--tag-color);stroke-width:1.5}.context{opacity:.75}.calculated rect,.estimated rect{stroke-dasharray:6 3}.style-legend{font-size:8px}.alarms{color:var(--error-color,#d46161);padding:8px}.value{font-size:13px;font-weight:bold}.chip rect{rx:10px}.stage{position:relative}.stage .drawing{position:absolute;inset:0;width:100%;height:100%}.stage .drawing text{font-size:12px}div.chip{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;padding:0 var(--ha-space-1);border:1.5px solid var(--tag-color);border-radius:var(--ha-border-radius-sm,4px);background:var(--card-background-color);overflow:hidden;cursor:pointer;line-height:1.1}.part-label{position:absolute;white-space:nowrap;line-height:1;font-size:var(--ha-font-size-s);color:var(--primary-text-color);pointer-events:none}div.chip.calculated,div.chip.estimated{border-color:transparent;overflow:visible}.chip-border{position:absolute;inset:-1.5px;width:calc(100% + 3px);height:calc(100% + 3px);pointer-events:none}.chip-border rect{x:.75px;y:.75px;width:calc(100% - 1.5px);height:calc(100% - 1.5px);fill:none}div.chip .label{font-size:var(--ha-font-size-s);color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}div.chip .value{font-size:var(--ha-font-size-s);font-weight:var(--ha-font-weight-medium);white-space:nowrap;overflow:hidden}.legend{display:flex;flex-wrap:wrap;gap:var(--ha-space-1) var(--ha-space-4);margin-top:var(--ha-space-2);font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}.scale{display:inline-flex;align-items:center;gap:var(--ha-space-1)}.bar{display:inline-block;width:160px;height:8px;border-radius:4px}.fault{color:var(--error-color,#d46161)}.fault rect{stroke:var(--error-color,#d46161)}</style>${diagram?'<div class="diagram"':'<ha-card'} style="--tag-color:${CATEGORY_COLORS[category]}">${diagram?'':`<h2>${escapeText(title)}</h2><div class="mode">${escapeText(modeLabel)}</div>`}${resolved ? this._disabledEntitiesNotice(resolved) : ''}${body}${diagram?'</div>':'</ha-card>'}`);
   }
 }

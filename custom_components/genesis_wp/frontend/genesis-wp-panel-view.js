@@ -246,7 +246,9 @@ export class GenesisWpPanel extends HTMLElement {
   const mode=entities.find(e=>e.register==='input_1');
   const flow=nodes?`<ha-card data-flow><h2>${esc(this._t('energy_flow'))}</h2>${mode?`<div class="readings">${this._row(mode)}</div>`:''}<div class="flow">${nodes}</div></ha-card>`:'';
   const inFlow=new Set(FLOW.flatMap(([,,k])=>k.map(([r])=>r)));
-  const tiles=sections.map(s=>{const own=entities.filter(e=>s.category==='alarms'?alarm(e):e.deviceId===s.id&&!alarm(e));let keys=this._keys((KEYS[s.category]||[]).filter(([r])=>!inFlow.has(r)),entities);
+  // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-82
+  // The energy flow shows the controller's key values, so the controller has a tab but no tile.
+  const tiles=sections.filter(s=>s.category!=='controller').map(s=>{const own=entities.filter(e=>s.category==='alarms'?alarm(e):e.deviceId===s.id&&!alarm(e));let keys=this._keys((KEYS[s.category]||[]).filter(([r])=>!inFlow.has(r)),entities);
    let state=s.category==='alarms'?this._alarmLine(own):s.category==='internal_heat_pump'&&mode?`<div class="state">${esc(this._value(mode))}</div>`:'';
    // Never an empty tile: fall back to the section's own key readings, then to its binary signals.
    if(!keys&&!state)keys=this._keys(KEYS[s.category]||[],entities);

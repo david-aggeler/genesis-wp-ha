@@ -223,13 +223,13 @@ for (const [origin, mark, value] of [['estimated', 'estimated', '≈ 41.5'], ['c
 // Expected full-plant tag inventory, independent of the card's position table.
 const plantAnchors = [
   // Heat pump and passive cooling
-  ...[10,11,130,127,124,125,5,61,48,7,128,122,129,126,9,8,39,44].map(address => `input_${address}`),
+  ...[10,11,130,127,124,125,61,48,7,128,122,129,126,9,8,39,44].map(address => `input_${address}`),
   'derived_brine_flow', 'derived_condenser_flow', 'coil_33', 'holding_302',
   // Controller
   'input_315', 'input_319', 'input_67',
   // HC1, buffer tank and HC2
-  'holding_5', 'coil_9', 'input_18', 'input_12', 'input_41',
-  'coil_11', 'input_43', 'input_147', 'input_40', 'derived_hc2_return',
+  'holding_5', 'input_18', 'input_12', 'input_41',
+  'derived_hc2_room_set_point', 'input_43', 'input_147', 'input_40', 'derived_hc2_return',
 ];
 let card=render('internal_heat_pump');
 for (const key of plantAnchors) {
@@ -750,6 +750,44 @@ assert.equal(services,0); assert.equal(ws,0);
   assert.ok(drawing.lastIndexOf('data-path=') < drawing.indexOf('class="pump"'), 'pumps after pipes');
   assert.match(drawing, /class="pump"[^>]*style="fill:var\(--card-background-color\)"/);
 }
+// DHF-TEST: genesis-wp-ha/requirement-18 genesis-wp-ha/ac-259 genesis-wp-ha/ac-260
+{
+  const states = structuredClone(hass.states);
+  const card = new Card();
+  card.setConfig({device:'internal_heat_pump', entry:fixture.entry, layout:'diagram'});
+  const show = values => {
+    for (const [register, value] of Object.entries(values)) states[byRegister(register)].state = value;
+    card.hass = {...hass, states};
+    return html(card);
+  };
+  const rings = out => [...out.matchAll(/<g data-running="(\w+)"( class="turning")? fill="none" stroke="([^"]+)" stroke-opacity="([\d.]+)"/g)]
+    .map(([, state, turning, stroke, opacity]) => [state, Boolean(turning), stroke, opacity]);
+  const inside = out => [...out.matchAll(/translate\(-50%,-80%\)">([^<]*)<\/span>/g)].map(([, text]) => text).slice(0, 2);
+  const running = show({input_5:'2698', input_44:'64', input_39:'41', dinput_209:'on', dinput_86:'off'});
+  assert.deepEqual(rings(running), Array(4).fill(['true', true, '#3f9e70', '1']));
+  assert.deepEqual(inside(running), ['2698', 'rpm']);
+  assert.match(running, /\.turning\{animation:turn 10s linear infinite;/);
+  // The stop rule comes after the turning rule; the other order would never stop the rings.
+  assert.match(running, /\.turning\{animation:turn[^}]*\}@media \(prefers-reduced-motion:reduce\)\{[^@]*\.turning\{animation:none\}/);
+  const shape = out => out.match(/<svg class="drawing"[\s\S]*?<\/svg>/)[0].match(/<g data-running[\s\S]*?<\/g>/g).map(g => g.match(/<\w+/g));
+  // The speed changes the number only; the ring keeps its nodes, so the rotation goes on.
+  const faster = show({input_5:'4798'});
+  assert.deepEqual(rings(faster), rings(running));
+  assert.deepEqual(inside(faster), ['4798', 'rpm']);
+  const stopped = show({input_5:'0', input_44:'0', input_39:'0', dinput_209:'off'});
+  assert.deepEqual(rings(stopped), Array(4).fill(['false', false, 'currentColor', '0.3']));
+  assert.deepEqual(inside(stopped), ['off', '']);
+  assert.deepEqual(shape(stopped), shape(running));
+  const unknown = show({input_5:'unavailable', input_44:'unknown', input_39:'unavailable', dinput_209:'unavailable'});
+  assert.deepEqual(rings(unknown), Array(4).fill(['unknown', false, 'currentColor', '0']));
+  assert.deepEqual(inside(unknown), ['–', '']);
+  const speed = byRegister('input_5');
+  assert.equal(running.split(`data-entity="${speed}"`).length, 2, 'the speed is shown once and opens its more-info');
+  assert.match(running, /data-oil-boost="off"><\/g>/);
+  const boost = byRegister('dinput_86');
+  assert.match(show({dinput_86:'on'}), new RegExp(`data-oil-boost="on" role="button" tabindex="0" data-entity="${boost}"><title>`));
+  assert.match(show({dinput_86:'unavailable'}), /data-oil-boost="off"><\/g>/);
+}
 // DHF-TEST: genesis-wp-ha/requirement-24 genesis-wp-ha/ac-92 genesis-wp-ha/ac-93 genesis-wp-ha/ac-94 genesis-wp-ha/ac-95 genesis-wp-ha/ac-96
 // DHF-TEST: genesis-wp-ha/ac-102 genesis-wp-ha/ac-103 genesis-wp-ha/ac-104 genesis-wp-ha/ac-105 genesis-wp-ha/ac-109
 // DHF-TEST: genesis-wp-ha/requirement-26 genesis-wp-ha/ac-108
@@ -797,7 +835,8 @@ assert.equal(services,0); assert.equal(ws,0);
     assert.ok(a.box[0] >= vx && a.box[2] <= vx + vw && a.box[1] >= vy && a.box[3] <= vy + vh, `${a.register} inside the view`);
   });
   // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-203
-  const compressor = [5, 61, 319, 48].map(reg);
+  const compressor = [61, 319, 48].map(reg);
+  assert.ok(!chips.some(c => c.register === 'input_5'), 'the symbol shows the speed');
   // At wider stages a 29 CSS pixel chip occupies fewer drawing units.
   for (const width of [1273, 1900, 2850]) {
     const layout = width === 1273 ? chips : chipBoxes(29 * vw / width);
@@ -808,10 +847,9 @@ assert.equal(services,0); assert.equal(ws,0);
     });
     const columns = [...new Set(boxes.map(b => b[0]))].sort((a,b) => a-b);
     const rows = [...new Set(boxes.map(b => b[1]))].sort((a,b) => a-b);
-    assert.equal(columns.length, 2);
-    assert.equal(rows.length, 2);
-    assert.ok(columns[1] - columns[0] <= 160);
-    assert.equal(rows[1] - rows[0], 46);
+    assert.equal(columns.length, 3);
+    assert.equal(rows.length, 1);
+    for (const i of [1, 2]) assert.ok(columns[i] - columns[i - 1] <= 160);
     const block = [columns[0], rows[0], Math.max(...boxes.map(b => b[2])), Math.max(...boxes.map(b => b[3]))];
     const gap = Math.hypot(Math.max(block[0]-630, 630-block[2], 0), Math.max(block[1]-172, 172-block[3], 0)) - 38;
     assert.ok(gap >= 0 && gap <= 46, `compressor gap at ${width}px: ${gap}`);
@@ -821,9 +859,22 @@ assert.equal(services,0); assert.equal(ws,0);
   }
   // ac-94: settings chips sit in their circuit's region.
   const between = (register, lo, hi) => { const c = chips.find(c => c.register === register); assert.ok(c, register); assert.ok(c.box[0] >= lo && c.box[2] <= hi, `${register} ${c.box}`); };
-  for (const r of ['holding_5','coil_9']) between(r, 930, xs.t33 + 30);
+  between('holding_5', 930, xs.t33 + 30);
   // HC2 settings run from TR9 to the end of the circuit, the rooms, at the right edge (ac-105).
-  between('coil_11', xs.tr9, vx + vw);
+  between('derived_hc2_room_set_point', xs.tr9, vx + vw);
+  // DHF-TEST: genesis-wp-ha/requirement-24 genesis-wp-ha/ac-262
+  for (const [target, below, heading] of [
+    ['holding_5', 'input_9', 'Heating circuit 1'], ['derived_hc2_room_set_point', 'input_43', 'Heating circuit 2'],
+  ]) {
+    const [top, bottom] = [target, below].map(r => chips.find(c => c.register === r).box);
+    assert.ok(Math.abs(top[0] - bottom[0]) < 0.5, `${target} in the column of ${below}`);
+    assert.ok(bottom[1] - top[3] >= 1.5 && bottom[1] - top[3] <= 3, `${target} directly above ${below}`);
+    const [, left, y] = out.match(new RegExp(`left:([\\d.]+)%;top:([\\d.]+)%;[^>]*>${heading}<`)).map(Number);
+    assert.ok(Math.abs(vx + left / 100 * vw - top[0]) < 0.5, `${heading} aligned`);
+    const gap = top[1] - (vy + y / 100 * vh);
+    assert.ok(gap > 4 && gap < 20, `${heading} ${gap} above ${target}`);
+  }
+  for (const r of ['coil_9', 'coil_11']) assert.ok(!chips.some(c => c.register === r), `${r} is a list value`);
   // ac-95: passive cooling and TR9 port A idle while heating; HC2 from the buffer through port B active.
   const flow = name => out.match(new RegExp(`data-path="${name}" data-flow="(\\w+)"`))[1];
   assert.equal(flow('passive-port-a'), 'idle');
@@ -1066,7 +1117,7 @@ assert.equal(services,0); assert.equal(ws,0);
   }
   // ac-105: HC2 chips right of the TR12/13 mixer, inside the view, clear of the Rooms (HC2) box.
   const rooms = [1750, 270, 1880, 470];
-  for (const r of ['coil_11','input_147','input_43','input_40']) {
+  for (const r of ['derived_hc2_room_set_point','input_147','input_43','input_40']) {
     const c = chips.find(c => c.register === r); if (!c) continue;
     assert.ok(c.box[0] > xs.mixer, `${r} left edge ${c.box[0]} right of TR12/13 at ${xs.mixer}`);
     assert.ok(!hit(c.box, rooms), `${r} on the Rooms box`);
@@ -1145,7 +1196,7 @@ for (const [text, device, path] of [['Heat','internal_heat_pump','condenser-out'
   const {TEXTS} = await import(new URL('texts.js', pathToFileURL(process.argv[2])));
   // Text outside entity tags and chips; those show entity names and values.
   const fixedText = out => [...out.replace(/<style>[^]*?<\/style>/, '')
-    .replace(/<g class="[^"]*" role="button"[^]*?<\/text><\/g>/g, '').replace(/<div class="chip[^]*?<\/div>/g, '')
+    .replace(/<g class="[^"]*" role="button"[^]*?<\/text><\/g>/g, '').replace(/<title>[^]*?<\/title>/g, '').replace(/<div class="chip[^]*?<\/div>/g, '')
     .replace(/<h2>[^]*?<\/h2><div class="mode">[^<]*<\/div>/, '')
     .matchAll(/>([^<>]+)<|aria-label="([^"]+)"/g)].map(m => (m[1] ?? m[2]).trim()).filter(Boolean);
   const views = (options, extra = {}) => categories.flatMap(device => [undefined, 'diagram'].map(layout => {
@@ -1155,12 +1206,13 @@ for (const [text, device, path] of [['Heat','internal_heat_pump','condenser-out'
     return fixedText(html(card));
   }));
   // Every fixed text has a German entry, or is one of the designations used in both languages.
-  const same = new Set(['Titel','L1','L2','L3','TR9','TR12/13','FR2','0','45']);
+  const same = new Set(['Titel','L1','L2','L3','TR9','TR12/13','FR2','0','45','rpm','–']);
   const known = new Set(Object.keys(TEXTS.de));
   const legendParts = [...known].find(t => t.startsWith('solid')).split('; ');
   const isLegend = text => text.split('; ').every(part => legendParts.includes(part.replace(/;$/, '')));
   const english = new Set([...views({}).flat(), ...views({}, {entities:{}}).flat(), ...views({entry:'gone'}).flat()]);
-  for (const text of english) assert.ok(same.has(text) || known.has(text) || isLegend(text)
+  // The compressor speed inside its symbol is a value.
+  for (const text of english) assert.ok(same.has(text) || known.has(text) || /^\d+$/.test(text) || isLegend(text)
     || text.endsWith(' - Settings') && known.has(text.slice(0, -11)), `no German entry: ${text}`);
   for (const text of ['Ground loop','Hot water tank','Pool exchanger','Three-phase grid','either way','Rooms (HC2)',
     'Device not found','No enabled entities for this device']) assert.ok(english.has(text), text);
