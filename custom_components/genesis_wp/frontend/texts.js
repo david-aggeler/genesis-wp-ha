@@ -29,6 +29,21 @@ export const TEXTS = {
     'heating limit: no space heating above': 'Heizgrenze: kein Heizbetrieb über',
     'measured supply': 'gemessener Vorlauf', 'outdoor temperature [°C]': 'Aussentemperatur [°C]',
     'supply temperature [°C]': 'Vorlauftemperatur [°C]',
+    // Overview card
+    'Compressor and buffer overview': 'Verdichter und Puffer im Überblick',
+    'Starts today': 'Starts heute', 'Total': 'Gesamt', 'Short heating runs': 'Kurze Heizläufe', 'Today': 'Heute',
+    'Heating run length': 'Heizlaufdauer', 'Heating run mean': 'Mittelwert', 'Running hours': 'Laufzeit',
+    'Heat today': 'Wärme heute', 'Produced': 'Erzeugt', 'To the rooms': 'An die Räume', 'Coverage': 'Abdeckung',
+    'Buffer': 'Puffer', 'Median restart margin': 'Mediane Neustartreserve', 'Reference': 'Referenz',
+    'Judgement': 'Bewertung', 'Curve gap': 'Heizkurvenabstand',
+    'good': 'gut', 'acceptable': 'akzeptabel', 'warning': 'Warnung', 'bad': 'schlecht', 'short': 'kurz',
+    'very short': 'sehr kurz', 'short cycle': 'Takten', 'Unscored': 'Nicht bewertet', 'unscored': 'nicht bewertet',
+    'Last 24 hours': 'Letzte 24 Stunden', 'Buffer [°C]': 'Puffer [°C]', 'Heat to the rooms': 'Wärme an die Räume',
+    'Heat to the rooms [kW]': 'Wärme an die Räume [kW]', 'T31 buffer': 'T31 Puffer', 'T33 supply': 'T33 Vorlauf',
+    'Circuit 2 set point': 'Soll Kreis 2', 'Charge set point': 'Ladesoll', 'on': 'ein', 'off': 'aus',
+    'Recorder history unavailable': 'Verlauf nicht verfügbar', 'Loading recorder history…': 'Verlauf wird geladen…',
+    'No history entities available': 'Keine Entitäten mit Verlauf vorhanden',
+    'Recorder history refresh failed': 'Verlauf konnte nicht aktualisiert werden',
   },
 };
 
