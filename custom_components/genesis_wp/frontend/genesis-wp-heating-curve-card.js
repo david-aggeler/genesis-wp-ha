@@ -1,11 +1,10 @@
-import { registerCard } from './register-card.js';
 import { patch } from './patch.js';
 import { ensureTranslations, language, translatedName } from './labels.js';
 import { translate } from './texts.js';
-// Heating curve card for genesis_wp (requirement-11): the heating curves of one or more heating
+// Heating curve chart of the panel's circuit tabs (requirement-11): the heating curves of one or more heating
 // circuits in one chart as supply temperature over outdoor temperature, each with its current
 // operating point. Read-only, no dependencies.
-// Config: { type: custom:genesis-wp-heating-curve-card, entities: [<set temperature sensor>, ...] | entity: <one>, title?: str,
+// Config: { entities: [<set temperature sensor>, ...] | entity: <one>, title?: str,
 //           min?: <entity>, max?: <entity>, stop?: <entity>, measured?: <entity> }
 // The optional keys (requirement-25) add the supply limit lines, the heating limit line (holding 16, Heizgrenze) and
 // a measured-supply tick at the current outdoor temperature. Each is drawn only from an entity
@@ -102,15 +101,6 @@ export class GenesisWpHeatingCurveCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this._render();
-  }
-
-  getCardSize() {
-    return 5;
-  }
-
-  static getStubConfig(hass) {
-    const entities = Object.keys(hass.states).filter((id) => Array.isArray(hass.states[id].attributes.curve));
-    return entities.length ? { entities } : { entity: "" };
   }
 
   // The device's name, when Home Assistant's registry tables are present and all entities share it.
@@ -281,9 +271,3 @@ export class GenesisWpHeatingCurveCard extends HTMLElement {
     </svg>`;
   }
 }
-
-const TAG = "genesis-wp-heating-curve-card";
-registerCard(TAG, GenesisWpHeatingCurveCard, {
-  name: 'Genesis WP heating curve',
-  description: 'Heating curves of one or more heating circuits in one chart, each with its current operating point.',
-});

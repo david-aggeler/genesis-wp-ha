@@ -65,7 +65,8 @@ Object.assign(hass, {
 });
 
 const panel = new (customElements.get('genesis-wp-panel'))();
-const diagram = new (customElements.get('genesis-wp-device-card'))();
+const {GenesisWpDeviceCard} = await import(new URL('genesis-wp-device-card.js', pathToFileURL(process.argv[2])));
+const diagram = new GenesisWpDeviceCard();
 diagram.dataset = {diagram: 'internal_heat_pump', entry: hass.entry};
 panel.shadowRoot.querySelectorAll = selector => selector === '[data-diagram]'
   && panel.shadowRoot.innerHTML.includes('data-diagram=') ? [diagram] : [];

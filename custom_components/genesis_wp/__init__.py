@@ -44,8 +44,6 @@ from genesis_wp.emulator import Emulator
 from genesis_wp.emulator import get_profile
 from genesis_wp.emulator import Profile
 from genesis_wp.groups import ROLE_MEASUREMENT
-from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
-from homeassistant.components.frontend import add_extra_js_url
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.components.http import StaticPathConfig
@@ -74,7 +72,6 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .const import BUFFER_REFERENCE_OFFSET, DEFAULT_BUFFER_REFERENCE_OFFSET
-from .const import CARD_MODULES
 from .const import CONF_CAPABILITIES
 from .const import CONF_CAPABILITIES_SEEN
 from .const import CONF_MODE
@@ -202,8 +199,8 @@ class RetiredFrontendView(HomeAssistantView):
 
 # DHF-REQ: genesis-wp-ha/requirement-35
 async def async_setup(hass: HomeAssistant, config: ConfigType):
-    """Serve and register the read-only dashboard cards (requirements 11 and 18)."""
-    # DHF-REQ: genesis-wp-ha/requirement-18
+    """Serve the panel's modules. The integration offers no dashboard cards."""
+    # DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-252
     if _DATA_FRONTEND_URL in hass.data:
         return True
 
@@ -213,8 +210,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType):
         frontend = Path(__file__).parent / "frontend"
         # Keep the previous URLs working for tabs opened before the update.
         legacy_modules = (
-            *CARD_MODULES, PANEL_MODULE, "genesis-wp-panel-view.js", "genesis-wp-overview.js",
-            "register-card.js", "patch.js", "labels.js", "texts.js", "overview-bands.js",
+            PANEL_MODULE, "genesis-wp-panel-view.js", "genesis-wp-device-card.js",
+            "genesis-wp-heating-curve-card.js", "genesis-wp-overview.js", "patch.js", "labels.js", "texts.js", "overview-bands.js",
         )
         await hass.http.async_register_static_paths([
             StaticPathConfig(frontend_url, str(frontend), False),
@@ -224,9 +221,6 @@ async def async_setup(hass: HomeAssistant, config: ConfigType):
             ),
         ])
         hass.http.register_view(RetiredFrontendView(integration.version, frontend / PANEL_MODULE))
-    if DATA_EXTRA_MODULE_URL in hass.data:
-        for name in CARD_MODULES:
-            add_extra_js_url(hass, f"{frontend_url}/{name}")
     hass.data[_DATA_FRONTEND_URL] = frontend_url
     return True
 

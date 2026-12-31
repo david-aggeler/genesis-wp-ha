@@ -32,19 +32,9 @@ The heat pump's entities sit on child devices of the heat pump, one per plant se
 
 An emulator on another machine also works: run `genesis-wp-emulator --host 0.0.0.0 --port 5020 --dynamics` there (from the genesis-wp library's `emulator` extra), then add a **Real heat pump** with that host and port 5020.
 
-## Heating curve card
+## Heat pump panel
 
-The integration ships a dashboard card and loads it automatically; there is no resource to add. The card draws the heating curves of the listed circuits in one chart: supply temperature over outdoor temperature through the seven curve points of each circuit, a marker for each circuit's current operating point, and a legend with each circuit's current set temperature.
-
-```yaml
-type: custom:genesis-wp-heating-curve-card
-entities:
-  - sensor.stiebel_eltron_wpe_i_07_1_heating_circuit_1_set_temperature
-  - sensor.stiebel_eltron_wpe_i_07_1_heating_circuit_2_set_temperature
-# title: Heating curves   (optional; defaults to the device name)
-```
-
-For a single circuit, use `entity: <set temperature sensor>` instead of `entities`. The card only reads; it cannot change the curves.
+The integration adds a **Heat pump** entry to the sidebar; there is nothing to configure. Its tabs show an overview, the compressor and buffer tank history of the last 24 hours, the process drawing of the plant, the heating curve of each circuit and the values of every plant section. The panel only reads. It follows the language of your Home Assistant profile, or the language you pick in the panel. The integration has no dashboard cards.
 
 ## Contributions are welcome!
 

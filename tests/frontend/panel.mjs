@@ -17,9 +17,9 @@ assert.ok(Panel);
 const p=new Panel(); p.hass=hass;
 const html=()=>p.shadowRoot.innerHTML;
 const styles=()=>html().split('<style>')[1].split('</style>')[0];
-const order=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
+const order=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
 const device=c=>Object.entries(hass.devices).find(([,d])=>d.identifiers.some(([dom,id])=>dom==='genesis_wp'&&id===`${hass.entry}_${c}`));
-const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['holding_5','input_12','input_18'],additional_heating_circuits:['derived_hc2_room_set_point','input_40','input_147'],buffer_tank:['input_41'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
+const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['holding_5','input_12','input_18'],additional_heating_circuits:['derived_hc2_room_set_point','input_40','input_147'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
 {
@@ -201,7 +201,7 @@ for(const id of alarms) hass.states[id].state='off'; p.hass=hass; assert.doesNot
 hass.states[alarms[0]].state='on'; p.hass=hass; assert.match(html(),/1 active/);
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-201
 const pump='internal_heat_pump';
-const diagram=new (customElements.get('genesis-wp-device-card'))();
+const diagram=new (customElements.get('genesis-wp-drawing'))();
 diagram.setConfig({device:pump,entry:hass.entry,layout:'diagram'});
 diagram.hass=hass;
 const chips=new Set([...diagram.shadowRoot.innerHTML.matchAll(/<div class="chip [^"]*"[^>]*data-entity="([^"]+)"/g)].map(m=>m[1]));
@@ -268,7 +268,7 @@ for(const c of order.filter(device)) {
    assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
   else if(!/curve at|heat curve x coordinate/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(keyRegs[c]||[]).includes(s.attributes.register),id);
  }
- if(['heating_system','additional_heating_circuits'].includes(c)) assert.match(body,/<genesis-wp-heating-curve-card/);
+ if(['heating_system','additional_heating_circuits'].includes(c)) assert.match(body,/<genesis-wp-heating-curve/);
 }
 p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
 // DHF-TEST: genesis-wp-ha/requirement-22 genesis-wp-ha/ac-86
@@ -397,9 +397,9 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   assert.doesNotMatch(css,/#[0-9a-f]{3,6}\b|rgba?\(/i,'colors come from theme variables');
   p._activate({target:{closest:()=>({dataset:{tab:'internal_heat_pump'}})}});
   const body=html();
-  assert.ok(body.indexOf('<genesis-wp-device-card data-diagram="internal_heat_pump"')<body.indexOf('>Measurements<'),'diagram heads the tab');
+  assert.ok(body.indexOf('<genesis-wp-drawing data-diagram="internal_heat_pump"')<body.indexOf('>Measurements<'),'diagram heads the tab');
   p._activate({target:{closest:()=>({dataset:{tab:'heating_system'}})}});
-  assert.ok(html().indexOf('<genesis-wp-heating-curve-card')<html().indexOf('>Measurements<'),'curve above the lists');
+  assert.ok(html().indexOf('<genesis-wp-heating-curve')<html().indexOf('>Measurements<'),'curve above the lists');
   assert.match(html(),/\.curves\{max-width:720px/);
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-91 (energy flow)
@@ -409,14 +409,22 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   const nodes=[...flow.matchAll(/data-node="([^"]+)"/g)].map(m=>m[1]);
   assert.ok(nodes.length>=2,nodes.join());
   assert.equal((flow.match(/class="pipe"/g)||[]).length,nodes.length-1);
-  if(nodes.includes('buffer_tank')) assert.match(flow,/<\/ha-icon>Buffer tank<\/h3>/);
+  // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-253
+  if(device('buffer_tank')) {
+    assert.match(flow,/<\/ha-icon>Buffer tank<\/h3>/);
+    assert.ok(flow.includes(`data-entity="${entity('input_41')}"`));
+    const overview=html();
+    assert.doesNotMatch(overview,/data-(tab|tile|section)="buffer_tank"/);
+    p.route={path:'/genesis-wp/buffer_tank'};
+    assert.equal(html(),overview);
+  }
   if(entity('input_12')&&entity('input_40')) { assert.match(flow,/>Circuit 1 supply</); assert.match(flow,/>Circuit 2 supply</); }
   for(const m of flow.matchAll(/--pipe:([^"]+)"/g)) assert.match(m[1],/^(#[0-9a-f]{6}|var\(--divider-color\))$/);
   // Heating sections head with the curve, titled as such.
   p._activate({target:{closest:()=>({dataset:{tab:'heating_system'}})}});
   const head=html().split('<div class="head')[1].split('<div class="groups">')[0];
-  if(device('heating_system')&&Object.values(hass.states).some(s=>Array.isArray(s.attributes.curve))) assert.match(head,/<genesis-wp-heating-curve-card/);
-  assert.doesNotMatch(head,/<genesis-wp-device-card/);
+  if(device('heating_system')&&Object.values(hass.states).some(s=>Array.isArray(s.attributes.curve))) assert.match(head,/<genesis-wp-heating-curve/);
+  assert.doesNotMatch(head,/<genesis-wp-drawing/);
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-91 (tiles are never empty)
 {
@@ -450,8 +458,9 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
 }
 // DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-251 genesis-wp-ha/ac-147
 {
- assert.ok(!(globalThis.customCards||[]).some(c=>c.type.includes('overview')));
- assert.equal(customElements.get('genesis-wp-overview-card'),undefined);
+ // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-252
+ assert.equal(globalThis.customCards,undefined);
+ assert.deepEqual([...customElements.items.keys()].sort(),['genesis-wp-drawing','genesis-wp-heating-curve','genesis-wp-overview','genesis-wp-panel','hui-view']);
  const selected=root=>[...root.innerHTML.matchAll(/data-tab="([^"]*)" aria-selected="true"/g)].map(m=>m[1]);
  for(const [language,label] of [['en','History'],['de','Verlauf']]) for(const open of [
   panel=>{panel.route={path:'/genesis-wp/history'};},
@@ -481,7 +490,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
 {
   for(const c of order.filter(device)) {
     p._activate({target:{closest:()=>({dataset:{tab:c}})}});
-    const drawings=(html().match(/<genesis-wp-device-card/g)||[]).length;
+    const drawings=(html().match(/<genesis-wp-drawing/g)||[]).length;
     assert.equal(drawings,c==='internal_heat_pump'?1:0,c);
     if(c!=='internal_heat_pump') assert.doesNotMatch(html(),/<main class="wide">/,c);
   }
@@ -493,7 +502,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   for(const [c,want] of Object.entries(extras)) {
     if(!device(c)) continue;
     p._activate({target:{closest:()=>({dataset:{tab:c}})}});
-    const card=html().match(/<genesis-wp-heating-curve-card[^>]*>/)?.[0];
+    const card=html().match(/<genesis-wp-heating-curve[^>]*>/)?.[0];
     assert.ok(card,c);
     for(const [k,r] of Object.entries(want)) {
       const id=entity(r);
@@ -506,21 +515,21 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
     assert.equal(config.entity,data.curve);
     for(const k of Object.keys(want)) assert.equal(config[k],entity(want[k]),c+': config '+k);
     // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
-    const chart=new (customElements.get('genesis-wp-heating-curve-card'))();
+    const chart=new (customElements.get('genesis-wp-heating-curve'))();
     chart.setConfig(config);
     chart.hass=hass;
     assert.match(chart.shadowRoot.innerHTML,/<line class="stop"/,c);
     assert.equal(chart.shadowRoot.innerHTML.match(/<circle class="dot"/g)?.length,7,c);
     // ac-101: parameters after the curve, no curve-point rows.
     const body=html();
-    assert.ok(body.indexOf('<genesis-wp-heating-curve-card')<body.indexOf('>Measurements<'),c);
+    assert.ok(body.indexOf('<genesis-wp-heating-curve')<body.indexOf('>Measurements<'),c);
     assert.doesNotMatch(body.split('<div class="groups">')[1],/curve at [^<]* outdoor/i,c);
   }
   // A missing extra entity: no attribute, so the card config has no key for it.
   const without={...hass,states:{...hass.states}};
   const max=entity('holding_3'); if(max){delete without.states[max]; p.hass=without;
    p._activate({target:{closest:()=>({dataset:{tab:'heating_system'}})}});
-   assert.doesNotMatch(html().match(/<genesis-wp-heating-curve-card[^>]*>/)[0],/data-max=/);
+   assert.doesNotMatch(html().match(/<genesis-wp-heating-curve[^>]*>/)[0],/data-max=/);
    assert.equal(p._curveConfig({curve:'sensor.x'}).max,undefined);
    p.hass=hass;}
 }
@@ -550,7 +559,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  assert.match(restored.shadowRoot.innerHTML, /data-tab="heating_system"[^>]*>Heizkreis 1</);
  panel.route = {path:'/genesis-wp/heating_system'};
  assert.match(root.innerHTML, /<h2>Heizkreis 1<\/h2>/);
- const card = new (customElements.get('genesis-wp-device-card'))();
+ const card = new (customElements.get('genesis-wp-drawing'))();
  card.dataset = {diagram:'internal_heat_pump', entry:hass.entry};
  root.querySelectorAll = selector => selector === '[data-diagram]' ? [card] : [];
  panel.route = {path:'/genesis-wp/internal_heat_pump'};
@@ -637,7 +646,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  const stored = new Map();
  globalThis.localStorage = {getItem:key=>stored.get(key),setItem:(key,value)=>stored.set(key,value)};
  const settings = new Panel();
- const diagram = new (customElements.get('genesis-wp-device-card'))();
+ const diagram = new (customElements.get('genesis-wp-drawing'))();
  diagram.dataset = {diagram:'internal_heat_pump',entry:hass.entry};
  const states = structuredClone(hass.states);
  const entities = structuredClone(hass.entities);
@@ -676,7 +685,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  const [childId] = device('internal_heat_pump');
  const parent = 'heat-pump-parent';
  const id = 'sensor.renamed_diagnostic';
- const card = new (customElements.get('genesis-wp-device-card'))();
+ const card = new (customElements.get('genesis-wp-drawing'))();
  p.shadowRoot.querySelectorAll = selector => {
   if (selector !== '[data-diagram]') return [];
   const diagram = html().match(/data-diagram="([^"]+)" data-entry="([^"]+)"/);

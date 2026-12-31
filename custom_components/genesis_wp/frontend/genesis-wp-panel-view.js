@@ -10,13 +10,16 @@ import { GenesisWpOverview } from './genesis-wp-overview.js';
 
 // DHF-REQ: genesis-wp-ha/requirement-15
 const SECTIONS=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
-const ICONS={internal_heat_pump:'heat-pump',heating_system:'radiator',additional_heating_circuits:'radiator',external_heater:'water-boiler',buffer_tank:'storage-tank',hot_water:'water-boiler',cooling:'snowflake',pool:'pool',ksm:'shield-check',electric_meter_and_energy:'meter-electric',controller:'chip'};
+// DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-253
+// The energy flow, the drawing and the History tab show the buffer tank; it gets no tab or tile.
+const HIDDEN_SECTIONS=['buffer_tank'];
+const ICONS={internal_heat_pump:'heat-pump',heating_system:'radiator',additional_heating_circuits:'radiator',external_heater:'water-boiler',hot_water:'water-boiler',cooling:'snowflake',pool:'pool',ksm:'shield-check',electric_meter_and_energy:'meter-electric',controller:'chip'};
 // Key readings per section, as [register, tone]. Tone picks a theme state color.
 // DHF-REQ: genesis-wp-ha/requirement-36
 const KEYS={internal_heat_pump:[['input_54'],['input_9','heat'],['input_10','cool'],['input_11','cool']],
  heating_system:[['holding_5','','room_set_point'],['input_12','heat'],['input_18']],
  additional_heating_circuits:[['derived_hc2_room_set_point','','estimated_room'],['input_40','heat'],['input_147']],
- buffer_tank:[['input_41','heat']],hot_water:[['input_15','heat'],['input_17']],cooling:[['input_106','cool']],
+ hot_water:[['input_15','heat'],['input_17']],cooling:[['input_106','cool']],
  pool:[['input_119','heat'],['input_120']],controller:[['input_13','cool'],['input_157'],['input_158']]};
 // DHF-REQ: genesis-wp-ha/requirement-25
 // Only the Heat pump tab draws: its one full-plant drawing (requirement-24). The heating tabs
@@ -46,14 +49,14 @@ const TEXT={
   room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
   compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
   alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_alarms:'No alarms',values:'{n} values',entry:'Plant',language:'Language',
-  section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',buffer_tank:'Buffer tank',
+  section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',
    hot_water:'Hot water',cooling:'Cooling',pool:'Pool',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
  de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',history:'Verlauf',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
   supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve',
   room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
   compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
   alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',no_alarms:'Keine Alarme',values:'{n} Werte',entry:'Anlage',language:'Sprache',
-  section:{internal_heat_pump:'W\u00e4rmepumpe',heating_system:'Heizkreis 1',additional_heating_circuits:'Heizkreis 2',external_heater:'Externer Zusatzheizer',buffer_tank:'Pufferspeicher',
+  section:{internal_heat_pump:'W\u00e4rmepumpe',heating_system:'Heizkreis 1',additional_heating_circuits:'Heizkreis 2',external_heater:'Externer Zusatzheizer',
    hot_water:'Warmwasser',cooling:'K\u00fchlung',pool:'Pool',ksm:'Kältemittel-Sicherheitsmodul (KSM)',electric_meter_and_energy:'Energie',controller:'Regler'}},
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -103,7 +106,7 @@ h2{margin:0 0 var(--ha-space-3);font-size:var(--ha-font-size-l);font-weight:var(
 .head .readings{grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr))}
 .diagram{overflow-x:auto}
 .diagram .hint{display:none;font-size:var(--ha-font-size-s);color:var(--secondary-text-color);margin-bottom:var(--ha-space-2)}
-.diagram genesis-wp-device-card{display:block}
+.diagram genesis-wp-drawing{display:block}
 .diagram.overflow .hint{display:block}
 .head .curves{margin:0}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 var(--ha-space-4);margin-top:var(--ha-space-4)}
@@ -181,7 +184,7 @@ export class GenesisWpPanel extends HTMLElement {
   const entry=entries.includes(this._entry)?this._entry:entries[0];
   const sections=SECTIONS.flatMap(category=>{const found=devices.find(([,d])=>(d.identifiers||[]).some(([dom,id])=>dom==='genesis_wp'&&id===`${entry}_${category}`));return found?[{category,id:found[0],device:found[1],icon:ICONS[category]}]:[];});
   const entities=Object.entries(this._hass.entities||{}).flatMap(([id,e])=>{const state=this._hass.states[id];return !e.disabled_by&&state?.attributes.register&&sections.some(s=>s.id===e.device_id)?[{id,state,register:state.attributes.register,deviceId:e.device_id,translationKey:e.translation_key}]:[];});
-  return {entries,entry,sections,entities};
+  return {entries,entry,sections:sections.filter(s=>!HIDDEN_SECTIONS.includes(s.category)),entities};
  }
  // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-244 genesis-wp-ha/ac-245
  _deviceName(e){const d=this._hass.devices[e.deviceId];return d?.name_by_user||d?.name;}
@@ -258,11 +261,11 @@ export class GenesisWpPanel extends HTMLElement {
   if(compressor.length)groups.unshift(['compressor',compressor]);
   if(shared.length)groups.unshift(['heating_system',shared]);
   const keys=this._keys(KEYS[selected.category]||[],entities,true);
-  const diagram=hasDiagram?`<ha-card class="diagram"><div class="hint">${esc(this._t('scroll'))} \u2192</div><genesis-wp-device-card data-diagram="${selected.category}" data-entry="${esc(entry)}"></genesis-wp-device-card></ha-card>`:'';
+  const diagram=hasDiagram?`<ha-card class="diagram"><div class="hint">${esc(this._t('scroll'))} \u2192</div><genesis-wp-drawing data-diagram="${selected.category}" data-entry="${esc(entry)}"></genesis-wp-drawing></ha-card>`:'';
   const head=`<ha-card class="keys"><h2>${esc(this._sectionName(selected))}</h2>${keys?`<div class="readings">${keys}</div>`:''}${this._state(own)}</ha-card>`;
   // An extra whose entity does not exist (not fitted, disabled) gets no attribute and is not drawn.
   const extras=Object.entries(CURVE_EXTRAS[selected.category]||{}).flatMap(([k,r])=>{const e=entities.find(e=>e.register===r);return e?[` data-${k}="${esc(e.id)}"`]:[];}).join('');
-  const curveHtml=curves.length?`<div class="curves">${curves.map(e=>`<genesis-wp-heating-curve-card data-curve="${esc(e.id)}"${extras}></genesis-wp-heating-curve-card>`).join('')}</div>`:'';
+  const curveHtml=curves.length?`<div class="curves">${curves.map(e=>`<genesis-wp-heating-curve data-curve="${esc(e.id)}"${extras}></genesis-wp-heating-curve>`).join('')}</div>`:'';
   const graphic=diagram||curveHtml;
   const groupHtml=groups.map(([name,items])=>{
    const flowControl = name === 'settings' && diagram
@@ -277,7 +280,7 @@ export class GenesisWpPanel extends HTMLElement {
  _render(){if(!this._hass)return;
   // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
   ensureTranslations(this._hass,this._language,this._rerender);
-  for(const [tag,cls] of [['genesis-wp-device-card',GenesisWpDeviceCard],['genesis-wp-heating-curve-card',GenesisWpHeatingCurveCard],['genesis-wp-overview',GenesisWpOverview]])
+  for(const [tag,cls] of [['genesis-wp-drawing',GenesisWpDeviceCard],['genesis-wp-heating-curve',GenesisWpHeatingCurveCard],['genesis-wp-overview',GenesisWpOverview]])
    if(!customElements.get(tag))customElements.define(tag,cls);
   const {entries,entry,sections,entities}=this._data();const selected=sections.find(s=>s.category===this._section);
   // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-251

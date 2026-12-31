@@ -1,4 +1,3 @@
-import { registerCard } from './register-card.js';
 import { patch } from './patch.js';
 import { demandKey, enumLabel, ensureTranslations, language, missingText, shortLabel, stateText, translatedName } from './labels.js';
 import { translate, translateSvg } from './texts.js';
@@ -9,11 +8,6 @@ const CATEGORIES = ['internal_heat_pump',
   'hot_water', 'cooling', 'pool', 'ksm', 'electric_meter_and_energy', 'controller'];
 // These child devices still supply entities to the full-plant drawing.
 const PLANT_CATEGORIES = [...CATEGORIES, 'buffer_tank', 'heating_system', 'additional_heating_circuits'];
-const LABELS = {
-  internal_heat_pump: 'Internal heat pump',
-  hot_water: 'Hot water', cooling: 'Cooling', pool: 'Pool', ksm: 'KSM',
-  electric_meter_and_energy: 'Electric meter and energy', controller: 'Controller',
-};
 const CATEGORY_COLORS = {
   internal_heat_pump: '#8e6cc0', hot_water: '#8e6cc0', cooling: '#d4a14d', pool: '#5fb88a',
   ksm: '#50a0cb', electric_meter_and_energy: '#8e6cc0', controller: '#d4a14d',
@@ -373,28 +367,6 @@ export class GenesisWpDeviceCard extends HTMLElement {
     this.dispatchEvent(new CustomEvent('hass-more-info', {detail:{entityId:target.dataset.entity}, bubbles:true, composed:true}));
   }
   set hass(value) { this._hass=value; this._render(); }
-  getCardSize() { return 8; }
-  // DHF-REQ: genesis-wp-ha/requirement-20 genesis-wp-ha/requirement-27 genesis-wp-ha/ac-122
-  static getConfigForm() {
-    return {
-      schema: [
-        {name:'device', required:true, selector:{select:{mode:'dropdown',
-          options:CATEGORIES.map(value=>({value,label:LABELS[value]}))}}},
-        {name:'title', selector:{text:{}}},
-        {name:'entry', selector:{config_entry:{integration:'genesis_wp'}}},
-        {name:'flow_speed', default:FLOW_SPEED.default,
-          selector:{number:{min:FLOW_SPEED.min,max:FLOW_SPEED.max,step:FLOW_SPEED.step,mode:'slider'}}},
-      ],
-      computeLabel: ({name}) => ({device:'Plant section',title:'Title',entry:'Config entry',flow_speed:'Flow animation speed'})[name],
-    };
-  }
-  // DHF-REQ: genesis-wp-ha/requirement-20
-  static getStubConfig(hass) {
-    const devices=Object.values(hass?.devices || {});
-    const device=CATEGORIES.find(category=>devices.some(d=>(d.identifiers || []).some(
-      ([domain,value])=>domain==='genesis_wp' && value.endsWith(`_${category}`))));
-    return {device:device || 'internal_heat_pump'};
-  }
   _resolve() {
     const {device,entry} = this._config;
     const devices=Object.entries(this._hass.devices||{});
@@ -623,8 +595,3 @@ export class GenesisWpDeviceCard extends HTMLElement {
     patch(this.shadowRoot, `<style>@media (prefers-reduced-motion:reduce){.flow-motion{display:none}}[role=button]{cursor:pointer}[role=button]:focus-visible{outline:2px solid var(--primary-color)}:host{display:block;color:var(--primary-text-color)}ha-card{padding:16px}h2{font-size:var(--ha-font-size-xl);font-weight:var(--ha-font-weight-normal)}.mode{color:var(--secondary-text-color)}svg{display:block;width:100%;height:auto}text{fill:currentColor;font-family:inherit;font-size:11px}.tag-label{font-size:11px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.own rect,.context rect{fill:var(--card-background-color);stroke:var(--tag-color);stroke-width:1.5}.context{opacity:.75}.calculated rect,.estimated rect{stroke-dasharray:6 3}.style-legend{font-size:8px}.alarms{color:var(--error-color,#d46161);padding:8px}.value{font-size:13px;font-weight:bold}.chip rect{rx:10px}.stage{position:relative}.stage .drawing{position:absolute;inset:0;width:100%;height:100%}.stage .drawing text{font-size:12px}div.chip{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;padding:0 var(--ha-space-1);border:1.5px solid var(--tag-color);border-radius:var(--ha-border-radius-sm,4px);background:var(--card-background-color);overflow:hidden;cursor:pointer;line-height:1.1}.part-label{position:absolute;white-space:nowrap;line-height:1;font-size:var(--ha-font-size-s);color:var(--primary-text-color);pointer-events:none}div.chip.calculated,div.chip.estimated{border-color:transparent;overflow:visible}.chip-border{position:absolute;inset:-1.5px;width:calc(100% + 3px);height:calc(100% + 3px);pointer-events:none}.chip-border rect{x:.75px;y:.75px;width:calc(100% - 1.5px);height:calc(100% - 1.5px);fill:none}div.chip .label{font-size:var(--ha-font-size-s);color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}div.chip .value{font-size:var(--ha-font-size-s);font-weight:var(--ha-font-weight-medium);white-space:nowrap;overflow:hidden}.legend{display:flex;flex-wrap:wrap;gap:var(--ha-space-1) var(--ha-space-4);margin-top:var(--ha-space-2);font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}.scale{display:inline-flex;align-items:center;gap:var(--ha-space-1)}.bar{display:inline-block;width:160px;height:8px;border-radius:4px}.fault{color:var(--error-color,#d46161)}.fault rect{stroke:var(--error-color,#d46161)}</style>${diagram?'<div class="diagram"':'<ha-card'} style="--tag-color:${CATEGORY_COLORS[category]}">${diagram?'':`<h2>${escapeText(title)}</h2><div class="mode">${escapeText(modeLabel)}</div>`}${resolved ? this._disabledEntitiesNotice(resolved) : ''}${body}${diagram?'</div>':'</ha-card>'}`);
   }
 }
-registerCard('genesis-wp-device-card', GenesisWpDeviceCard, {
-  preview: true,
-  name: 'Genesis WP device',
-  description: 'Read-only process diagram for one plant sub-device.',
-});
