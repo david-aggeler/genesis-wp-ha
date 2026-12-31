@@ -23,6 +23,7 @@ const LABELS = {
     holding_107: 'Min supply', holding_108: 'Max supply', coil_11: 'Circuit 2 on',
     coil_33: 'Passive cooling', holding_302: 'Passive target',
     derived_hc2_return: 'HC2 return', derived_hc2_room_set_point: 'Room target', derived_condenser_flow: 'Cond. flow', derived_brine_flow: 'Brine flow',
+    derived_brine_temperature_difference: 'Difference', derived_ground_heat: 'Heat from ground',
   },
   de: {
     input_1: 'Betriebsart', input_5: 'Drehzahl', input_7: 'Heissgas', input_8: 'Kondensator ein',
@@ -45,6 +46,7 @@ const LABELS = {
     coil_33: 'Passivk\u00fchlung', holding_302: 'Passiv-Soll',
     // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
     derived_hc2_return: 'HK2 R\u00fccklauf', derived_hc2_room_set_point: 'Raum-Soll', derived_condenser_flow: 'Kond.-Fluss', derived_brine_flow: 'Sole-Fluss',
+    derived_brine_temperature_difference: 'Differenz', derived_ground_heat: 'W\u00e4rme aus Erdsonde',
   },
 };
 
@@ -216,6 +218,8 @@ const BASIS = {
     derived_condenser_flow: 'Estimated from the heat output, the condenser temperatures and the pump speed.',
     derived_brine_flow: 'Estimated from the heat taken from the ground, the brine temperatures and the pump speed.',
     derived_hc2_return: 'Estimated from the supply temperature, the heat balance of the buffer tank and the configured circuit flow.',
+    derived_brine_temperature_difference: 'Temperature from the ground minus temperature to the ground while the brine pump runs.',
+    derived_ground_heat: 'Heat output minus power input while the compressor runs. An upper limit: all power is counted as heat.',
     derived_heat_to_rooms: 'Estimated from the condenser heat and the change of the buffer tank temperature.',
     derived_heat_to_rooms_today: 'Estimated heat to the rooms, added up since midnight.',
     derived_heat_produced_today: 'Heat output reported by the controller, added up since midnight.',
@@ -237,6 +241,8 @@ const BASIS = {
     derived_condenser_flow: 'Geschätzt aus Heizleistung, Kondensatortemperaturen und Pumpendrehzahl.',
     derived_brine_flow: 'Geschätzt aus der Entzugsleistung, den Soletemperaturen und der Pumpendrehzahl.',
     derived_hc2_return: 'Geschätzt aus Vorlauftemperatur, Wärmebilanz des Pufferspeichers und konfiguriertem Durchfluss des Kreises.',
+    derived_brine_temperature_difference: 'Temperatur von der Erdsonde minus Temperatur zur Erdsonde, solange die Solepumpe läuft.',
+    derived_ground_heat: 'Heizleistung minus Leistungsaufnahme, solange der Verdichter läuft. Obergrenze: Die ganze Leistung zählt als Wärme.',
     derived_heat_to_rooms: 'Geschätzt aus der Kondensatorwärme und der Änderung der Speichertemperatur.',
     derived_heat_to_rooms_today: 'Geschätzte Wärme an die Räume, seit Mitternacht aufsummiert.',
     derived_heat_produced_today: 'Vom Regler gemeldete Heizleistung, seit Mitternacht aufsummiert.',

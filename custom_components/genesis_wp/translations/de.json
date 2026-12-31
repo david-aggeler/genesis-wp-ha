@@ -101,6 +101,12 @@
       "derived_curve_gap": {
         "name": "Heizkurvenabstand"
       },
+      "derived_brine_temperature_difference": {
+        "name": "Temperaturdifferenz Sole"
+      },
+      "derived_ground_heat": {
+        "name": "Geschätzte Wärme aus der Erdsonde"
+      },
       "derived_heat_to_rooms": {
         "name": "Geschätzte Wärme an die Räume"
       },

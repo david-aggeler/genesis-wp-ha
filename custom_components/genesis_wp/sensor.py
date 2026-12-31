@@ -14,6 +14,7 @@ from genesis_wp.const import REGISTERS
 from homeassistant.components.sensor import RestoreSensor
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntityDescription
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
 from homeassistant.const import UnitOfTemperature
@@ -27,6 +28,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import COMPRESSOR_SIGNAL, POWER_OUTPUT
 from genesis_wp.buffer_use import curve_gap
 from genesis_wp.cycles import HOT_WATER, mean_band, run_band
+from genesis_wp import ground_loop
 from genesis_wp.provenance import integral_origin, value_origin
 
 from .register_entity import ANCHOR_ATTRIBUTES, ProvenanceAnchor, RegisterAnchor
@@ -106,6 +108,11 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
         ))
     if coordinator.supports_curve_gap:
         sensors.append(CurveGapSensor(coordinator))
+    sensors.extend(
+        GroundLoopSensor(coordinator, description, function)
+        for description, function, inputs in GROUND_LOOP
+        if all(REGISTERS[key][coordinator.kind] and key not in coordinator.excluded for key in inputs)
+    )
     async_add_entities(sensors, False)
     coordinator.setup_entity_ids["sensor"] = {sensor.unique_id for sensor in sensors}
 
@@ -559,6 +566,65 @@ class RoomHeatSensor(HeatSensor):
     @property
     def available(self):
         return super().available and self.native_value is not None
+
+
+# DHF-REQ: genesis-wp-ha/requirement-41 genesis-wp-ha/ac-264
+GROUND_LOOP = (
+    (
+        SensorEntityDescription(
+            key="brine_temperature_difference",
+            translation_key="derived_brine_temperature_difference",
+            device_class=SensorDeviceClass.TEMPERATURE_DELTA,
+            native_unit_of_measurement=UnitOfTemperature.KELVIN,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=1,
+        ),
+        ground_loop.brine_temperature_difference,
+        (ground_loop.BRINE_PUMP, ground_loop.BRINE_IN, ground_loop.BRINE_OUT),
+    ),
+    (
+        SensorEntityDescription(
+            key="ground_heat",
+            translation_key="derived_ground_heat",
+            device_class=SensorDeviceClass.POWER,
+            native_unit_of_measurement=UnitOfPower.KILO_WATT,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=2,
+        ),
+        ground_loop.ground_heat,
+        (ground_loop.COMPRESSOR, ground_loop.HEAT_OUTPUT, ground_loop.CONSUMED_POWER),
+    ),
+)
+
+
+class GroundLoopSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
+    """A ground loop value the library derives from one update."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, description, function):
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._function = function
+        self._attr_unique_id = f"{coordinator.entry_id}_{description.translation_key}"
+        self._attr_device_info = coordinator.device_info_for(COMPRESSOR_SIGNAL)
+
+    @property
+    def _result(self):
+        return self._function(self.coordinator.data, self.coordinator.thermia.unread)
+
+    def _anchor(self):
+        return {"register": self.entity_description.translation_key}
+
+    def _origin(self):
+        return value_origin(self.coordinator.kind, self.entity_description.key)
+
+    def _reason_code(self):
+        return self._result.reason_code
+
+    @property
+    def native_value(self):
+        return self._result.value
 
 
 # DHF-REQ: genesis-wp-ha/requirement-29 genesis-wp-ha/ac-140

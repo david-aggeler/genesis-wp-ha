@@ -485,6 +485,13 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   const nodes=[...flow.matchAll(/data-node="([^"]+)"/g)].map(m=>m[1]);
   assert.ok(nodes.length>=2,nodes.join());
   assert.equal((flow.match(/class="pipe"/g)||[]).length,nodes.length-1);
+  // DHF-TEST: genesis-wp-ha/requirement-41 genesis-wp-ha/ac-264
+  {
+    const node=flow.split('data-node="ground"')[1].split('data-node=')[0];
+    const at=['input_10','input_11','derived_brine_temperature_difference','derived_ground_heat'].map(r=>node.indexOf(`data-entity="${entity(r)}"`));
+    assert.ok(at.every((x,i)=>x>(i?at[i-1]:0)),at.join());
+    assert.match(node.slice(at[3]),/≈/); assert.doesNotMatch(node.slice(at[2],at[3]),/≈/);
+  }
   // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-253
   if(device('buffer_tank')) {
     assert.match(flow,/<\/ha-icon>Buffer tank<\/h3>/);

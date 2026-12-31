@@ -34,6 +34,8 @@ DERIVED = {
     "derived_median_restart_margin_today": "median_restart_margin_today",
     "derived_buffer_judgement": "buffer_judgement",
     "derived_curve_gap": "curve_gap",
+    "derived_brine_temperature_difference": "brine_temperature_difference",
+    "derived_ground_heat": "ground_heat",
 }
 INTEGRALS = {"derived_heat_to_rooms_today": ESTIMATED, "derived_heat_produced_today": COMPUTED}
 
