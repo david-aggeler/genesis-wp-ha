@@ -12,8 +12,9 @@ import { GenesisWpOverview } from './genesis-wp-overview.js';
 const SECTIONS=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
 // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-253
 // The energy flow, the drawing and the History tab show the buffer tank; it gets no tab or tile.
-const HIDDEN_SECTIONS=['buffer_tank'];
-const ICONS={internal_heat_pump:'heat-pump',heating_system:'radiator',additional_heating_circuits:'radiator',external_heater:'water-boiler',hot_water:'water-boiler',cooling:'snowflake',pool:'pool',ksm:'shield-check',electric_meter_and_energy:'meter-electric',controller:'chip'};
+// The Alarms tab takes the place of the refrigerant safety module, which is a section in it (ac-254).
+const TAB_OF={buffer_tank:null,ksm:'alarms'};
+const ICONS={internal_heat_pump:'heat-pump',heating_system:'radiator',additional_heating_circuits:'radiator',external_heater:'water-boiler',hot_water:'water-boiler',cooling:'snowflake',pool:'pool',alarms:'alert',electric_meter_and_energy:'meter-electric',controller:'chip'};
 // Key readings per section, as [register, tone]. Tone picks a theme state color.
 // DHF-REQ: genesis-wp-ha/requirement-36
 const KEYS={internal_heat_pump:[['input_54'],['input_9','heat'],['input_10','cool'],['input_11','cool']],
@@ -48,19 +49,24 @@ const TEXT={
   supply_hc1:'Circuit 1 supply',supply_hc2:'Circuit 2 supply',heating_curve:'Heating curve',
   room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
   compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
-  alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_alarms:'No alarms',values:'{n} values',entry:'Plant',language:'Language',
+  alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',inactive:'{n} not active',values:'{n} values',entry:'Plant',language:'Language',
   section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',
-   hot_water:'Hot water',cooling:'Cooling',pool:'Pool',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
+   hot_water:'Hot water',cooling:'Cooling',pool:'Pool',alarms:'Alarms',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
  de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',history:'Verlauf',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
   supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve',
   room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
   compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
-  alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',no_alarms:'Keine Alarme',values:'{n} Werte',entry:'Anlage',language:'Sprache',
+  alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',inactive:'{n} nicht aktiv',values:'{n} Werte',entry:'Anlage',language:'Sprache',
   section:{internal_heat_pump:'W\u00e4rmepumpe',heating_system:'Heizkreis 1',additional_heating_circuits:'Heizkreis 2',external_heater:'Externer Zusatzheizer',
-   hot_water:'Warmwasser',cooling:'K\u00fchlung',pool:'Pool',ksm:'Kältemittel-Sicherheitsmodul (KSM)',electric_meter_and_energy:'Energie',controller:'Regler'}},
+   hot_water:'Warmwasser',cooling:'K\u00fchlung',pool:'Pool',alarms:'Alarme',ksm:'Kältemittel-Sicherheitsmodul (KSM)',electric_meter_and_energy:'Energie',controller:'Regler'}},
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const alarm=e=>e.id.startsWith('binary_sensor.')&&(e.register.includes('alarm')||e.state.attributes.device_class==='problem');
+// DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-254
+// The library's group decides what is an alarm; alarm limits are settings and stay in their section.
+const alarm=e=>['alarms','ksm'].includes(e.state.attributes.group)&&!/^(holding|coil)_/.test(e.register);
+const alarmState=e=>e.id.startsWith('binary_sensor.')?{on:'active',off:'inactive'}[e.state.state]
+ :e.state.attributes.group==='alarms'&&e.state.state!==''&&Number.isFinite(Number(e.state.state))?(Number(e.state.state)>0?'active':'inactive'):undefined;
+const activeAlarms=entities=>entities.filter(e=>alarm(e)&&alarmState(e)==='active').length;
 // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-250
 const curvePoint=e=>/heat_curve_(x_coordinate|y)_\d|curve_y_coordinate_\d_mix_valve_1$/.test(e.translationKey||'');
 const CSS=`
@@ -184,7 +190,10 @@ export class GenesisWpPanel extends HTMLElement {
   const entry=entries.includes(this._entry)?this._entry:entries[0];
   const sections=SECTIONS.flatMap(category=>{const found=devices.find(([,d])=>(d.identifiers||[]).some(([dom,id])=>dom==='genesis_wp'&&id===`${entry}_${category}`));return found?[{category,id:found[0],device:found[1],icon:ICONS[category]}]:[];});
   const entities=Object.entries(this._hass.entities||{}).flatMap(([id,e])=>{const state=this._hass.states[id];return !e.disabled_by&&state?.attributes.register&&sections.some(s=>s.id===e.device_id)?[{id,state,register:state.attributes.register,deviceId:e.device_id,translationKey:e.translation_key}]:[];});
-  return {entries,entry,sections:sections.filter(s=>!HIDDEN_SECTIONS.includes(s.category)),entities};
+  const alarmSections=sections.filter(s=>entities.some(e=>e.deviceId===s.id&&alarm(e)));
+  const tabs=SECTIONS.flatMap(c=>{const tab=c in TAB_OF?TAB_OF[c]:c;
+   return tab==='alarms'?(alarmSections.length?[{category:tab,icon:ICONS[tab]}]:[]):sections.filter(s=>s.category===tab);});
+  return {entries,entry,sections:tabs,alarmSections,entities};
  }
  // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-244 genesis-wp-ha/ac-245
  _deviceName(e){const d=this._hass.devices[e.deviceId];return d?.name_by_user||d?.name;}
@@ -202,13 +211,9 @@ export class GenesisWpPanel extends HTMLElement {
   const missing=['unavailable','unknown'].includes(e.state.state);
   return `<div class="reading${key?' key':''}${missing?' missing':''}${tone?' '+tone:''}" title="${esc(title)}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span class="label">${esc(label?this._t(label):this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`;}
  _keys(list,entities,key=false){return list.flatMap(([r,tone,label])=>{const e=entities.find(e=>e.register===r);return e?[this._row(e,tone,key,label)]:[];}).join('');}
- _sectionName(s){return s.device.name_by_user||this._t('section.'+s.category)||s.device.name||s.category;}
- // One-line section state: active alarms first, then the alarm count, then the value count.
- // Optional mode entity first, e.g. "Heat - 18 alarms ok". No line when there is nothing to say.
- _state(own,mode){const alarms=own.filter(alarm),on=alarms.filter(e=>e.state.state==='on').length;
-  const parts=[];if(mode)parts.push(esc(this._value(mode)));
-  if(on)parts.push(`<span class="badge">${esc(this._t('active',on))}</span>`);else if(alarms.length)parts.push(esc(this._t('alarms_ok',alarms.length)));
-  return parts.length?`<div class="state">${parts.join(' \u00b7 ')}</div>`:'';}
+ _sectionName(s){return s.device?.name_by_user||this._t('section.'+s.category)||s.device?.name||s.category;}
+ _alarmLine(own){const on=activeAlarms(own);
+  return `<div class="state">${on?`<span class="badge">${esc(this._t('active',on))}</span>`:esc(this._t('alarms_ok'))}</div>`;}
  _overview(sections,entities){
   const pipe=r=>{const e=entities.find(e=>e.register===r);const c=e?toCelsius(e.state.state,e.state.attributes.unit_of_measurement):null;
    return `<div class="pipe" aria-hidden="true" style="--pipe:${c===null?'var(--divider-color)':temperatureColor(c)}"></div>`;};
@@ -217,8 +222,8 @@ export class GenesisWpPanel extends HTMLElement {
   const mode=entities.find(e=>e.register==='input_1');
   const flow=nodes?`<ha-card data-flow><h2>${esc(this._t('energy_flow'))}</h2>${mode?`<div class="readings">${this._row(mode)}</div>`:''}<div class="flow">${nodes}</div></ha-card>`:'';
   const inFlow=new Set(FLOW.flatMap(([,,k])=>k.map(([r])=>r)));
-  const tiles=sections.map(s=>{const own=entities.filter(e=>e.deviceId===s.id);let keys=this._keys((KEYS[s.category]||[]).filter(([r])=>!inFlow.has(r)),entities);
-   let state=this._state(own,s.category==='internal_heat_pump'?mode:null);
+  const tiles=sections.map(s=>{const own=entities.filter(e=>s.category==='alarms'?alarm(e):e.deviceId===s.id&&!alarm(e));let keys=this._keys((KEYS[s.category]||[]).filter(([r])=>!inFlow.has(r)),entities);
+   let state=s.category==='alarms'?this._alarmLine(own):s.category==='internal_heat_pump'&&mode?`<div class="state">${esc(this._value(mode))}</div>`:'';
    // Never an empty tile: fall back to the section's own key readings, then to its binary signals.
    if(!keys&&!state)keys=this._keys(KEYS[s.category]||[],entities);
    // DHF-REQ: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-206
@@ -233,8 +238,14 @@ export class GenesisWpPanel extends HTMLElement {
    return `<ha-card data-tile="${s.category}"><button class="tile-head" data-section="${s.category}"><ha-icon icon="mdi:${s.icon}"></ha-icon><span>${esc(this._sectionName(s))}</span></button>${keys?`<div class="readings">${keys}</div>`:''}${state}</ha-card>`;}).join('');
   return `${flow}<div class="tiles">${tiles}</div>`;
  }
+ // One block per plant part: active alarms and values first, the inactive alarms collapsed.
+ _alarms(alarmSections,entities){return `<div class="groups">${alarmSections.map(s=>{
+  const own=entities.filter(e=>e.deviceId===s.id&&alarm(e)),off=own.filter(e=>alarmState(e)==='inactive');
+  const rows=list=>`<div class="readings">${list.map(e=>this._row(e)).join('')}</div>`;
+  const shown=['active',undefined].flatMap(state=>own.filter(e=>alarmState(e)===state));
+  return `<ha-card data-alarms="${s.category}"><h2>${esc(this._sectionName(s))}</h2>${this._alarmLine(own)}${rows(shown)}${off.length?`<details><summary>${esc(this._t('inactive',off.length))}</summary>${rows(off)}</details>`:''}</ha-card>`;}).join('')}</div>`;}
  _detail(selected,entities,entry){
-  const own=entities.filter(e=>e.deviceId===selected.id);
+  const own=entities.filter(e=>e.deviceId===selected.id&&!alarm(e));
   const curves=['heating_system','additional_heating_circuits'].includes(selected.category)?own.filter(e=>Array.isArray(e.state.attributes.curve)):[];
   // DHF-REQ: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-207
   const isCompressor=e=>selected.category==='controller'&&e.state.attributes.group==='compressor';
@@ -246,23 +257,21 @@ export class GenesisWpPanel extends HTMLElement {
   const rows=own.filter(e=>!isCompressor(e)&&!isShared(e)
    &&(selected.category!=='heating_system'||e.state.attributes.group==='heating_circuit_1')
    &&(!curves.length||!curvePoint(e)));
-  const alarms=rows.filter(alarm);
   // Derived values (requirement-26) are measurements too, with or without a unit.
   // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-242
   const measured=e=>e.register.startsWith('derived_')||(e.register.startsWith('input_')&&e.state.attributes.unit_of_measurement);
   // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-201
   const hasDiagram=DIAGRAMS.includes(selected.category);
   const positioned=hasDiagram?diagramRegisters(selected.category,entities):new Set();
-  const readings=rows.filter(e=>!alarm(e)&&!positioned.has(e.register));
+  const readings=rows.filter(e=>!positioned.has(e.register));
   const groups=[['measurements',readings.filter(measured)],
    ['status',readings.filter(e=>e.register.startsWith('dinput_')||(e.register.startsWith('input_')&&!measured(e)))],
-   ['alarms',alarms.filter(e=>e.state.state!=='off')],
-   ['settings',rows.filter(e=>!alarm(e)&&/^(holding|coil)_/.test(e.register))]];
+   ['settings',rows.filter(e=>/^(holding|coil)_/.test(e.register))]];
   if(compressor.length)groups.unshift(['compressor',compressor]);
   if(shared.length)groups.unshift(['heating_system',shared]);
   const keys=this._keys(KEYS[selected.category]||[],entities,true);
   const diagram=hasDiagram?`<ha-card class="diagram"><div class="hint">${esc(this._t('scroll'))} \u2192</div><genesis-wp-drawing data-diagram="${selected.category}" data-entry="${esc(entry)}"></genesis-wp-drawing></ha-card>`:'';
-  const head=`<ha-card class="keys"><h2>${esc(this._sectionName(selected))}</h2>${keys?`<div class="readings">${keys}</div>`:''}${this._state(own)}</ha-card>`;
+  const head=`<ha-card class="keys"><h2>${esc(this._sectionName(selected))}</h2>${keys?`<div class="readings">${keys}</div>`:''}</ha-card>`;
   // An extra whose entity does not exist (not fitted, disabled) gets no attribute and is not drawn.
   const extras=Object.entries(CURVE_EXTRAS[selected.category]||{}).flatMap(([k,r])=>{const e=entities.find(e=>e.register===r);return e?[` data-${k}="${esc(e.id)}"`]:[];}).join('');
   const curveHtml=curves.length?`<div class="curves">${curves.map(e=>`<genesis-wp-heating-curve data-curve="${esc(e.id)}"${extras}></genesis-wp-heating-curve>`).join('')}</div>`:'';
@@ -271,7 +280,7 @@ export class GenesisWpPanel extends HTMLElement {
    const flowControl = name === 'settings' && diagram
     ? `<label>${esc(this._t('flow_speed'))} <input type="range" data-flow-speed min="${FLOW_SPEED.min}" max="${FLOW_SPEED.max}" step="${FLOW_SPEED.step}" value="${this._flowSpeed}"></label>`
     : '';
-   const content=flowControl+`<div class="readings">${items.map(e=>this._row(e)).join('')}</div>`+(name==='alarms'&&!items.length?`<div class="state">${esc(this._t('alarms_ok',alarms.filter(e=>e.state.state==='off').length))}</div>`:'');
+   const content=flowControl+`<div class="readings">${items.map(e=>this._row(e)).join('')}</div>`;
    const title=esc(this._t(name));
    return name==='settings'?`<ha-card><details><summary>${title}</summary>${content}</details></ha-card>`:`<ha-card><h2>${title}</h2>${content}</ha-card>`;}).join('');
   const layout=diagram?' stacked':curveHtml?' curve':' single';
@@ -282,10 +291,10 @@ export class GenesisWpPanel extends HTMLElement {
   ensureTranslations(this._hass,this._language,this._rerender);
   for(const [tag,cls] of [['genesis-wp-drawing',GenesisWpDeviceCard],['genesis-wp-heating-curve',GenesisWpHeatingCurveCard],['genesis-wp-overview',GenesisWpOverview]])
    if(!customElements.get(tag))customElements.define(tag,cls);
-  const {entries,entry,sections,entities}=this._data();const selected=sections.find(s=>s.category===this._section);
+  const {entries,entry,sections,alarmSections,entities}=this._data();const selected=sections.find(s=>s.category===this._section);
   // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-251
   const hasHistory=sections.some(s=>s.category==='internal_heat_pump'),history=hasHistory&&this._section==='history';
-  const badge=s=>entities.filter(e=>e.deviceId===s.id&&alarm(e)&&e.state.state==='on').length;
+  const badge=s=>s.category==='alarms'?activeAlarms(entities):0;
   const select=entries.length>1?`<select data-entry aria-label="${esc(this._t('entry'))}">${entries.map(e=>`<option value="${esc(e)}"${e===entry?' selected':''}>${esc(this._titles?.[e]||e)}</option>`).join('')}</select>`:'';
   const options = Object.entries(LANGUAGES).map(([value, label]) =>
    `<option value="${value}"${value === this._language ? ' selected' : ''}>${label}</option>`).join('');
@@ -293,7 +302,7 @@ export class GenesisWpPanel extends HTMLElement {
   // Keep language first so positional patching never reuses a plant's live selection.
   const toolbar=`<div class="toolbar"><ha-menu-button></ha-menu-button><div class="name">${esc(this._t('title'))}</div>${languages}${select}</div>`;
   const tabs=`<nav class="tabs" role="tablist"><button role="tab" data-tab="" aria-selected="${!selected&&!history}">${esc(this._t('overview'))}</button>${hasHistory?`<button role="tab" data-tab="history" aria-selected="${history}">${esc(this._t('history'))}</button>`:''}${sections.map(s=>{const n=badge(s);return `<button role="tab" data-tab="${s.category}" aria-selected="${selected?.category===s.category}">${esc(this._sectionName(s))}${n?` <span class="badge">${n}</span>`:''}</button>`;}).join('')}</nav>`;
-  const body=history?`<genesis-wp-overview data-overview="${esc(entry)}"></genesis-wp-overview>`:selected?this._detail(selected,entities,entry):this._overview(sections,entities);
+  const body=history?`<genesis-wp-overview data-overview="${esc(entry)}"></genesis-wp-overview>`:selected?.category==='alarms'?this._alarms(alarmSections,entities):selected?this._detail(selected,entities,entry):this._overview(sections,entities);
   const result=patch(this.shadowRoot,`<style>${CSS}</style>${toolbar}${tabs}<main${selected&&DIAGRAMS.includes(selected.category)?' class="wide"':''}>${body}</main>`);
   if(result!=='unchanged')debug('render',this._section||'overview',result);
   const menu=this.shadowRoot.querySelector?.('ha-menu-button');if(menu){menu.hass=this._hass;menu.narrow=this._narrow;}
