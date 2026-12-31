@@ -66,27 +66,100 @@ export function shortLabel(hass, register, friendlyName, deviceName, override) {
   return name.replace(/\s+Temperature$/, '').trim() || name;
 }
 
-// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
-// Entity translations of genesis_wp per language, for a panel language other than Home Assistant's
-// (issue-43). Loaded once per language over the frontend/get_translations websocket call.
+// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228 genesis-wp-ha/ac-246 genesis-wp-ha/ac-247
+// Entity translations of genesis_wp and Home Assistant's binary states per language, for a panel
+// language other than Home Assistant's (issue-43, issue-48). Loaded once per language over the
+// frontend/get_translations websocket call. A failed call leaves its texts out.
 const translations = {};
-export function loadTranslations(hass, lang, onLoad) {
+function loadTranslations(hass, lang, onLoad) {
   let entry = translations[lang];
   if (!entry && typeof hass?.callWS !== 'function') return null;
   if (!entry) {
     entry = translations[lang] = {resources: null, listeners: new Set()};
-    const done = resources => {
-      entry.resources = resources;
+    const load = async (category, integration) => {
+      try {
+        const result = await hass.callWS({type: 'frontend/get_translations', language: lang, category, integration: [integration]});
+        return result?.resources;
+      } catch (error) {
+        console.warn('Cannot load translations', lang, category, integration, error);
+        return {};
+      }
+    };
+    Promise.all([load('entity', 'genesis_wp'), load('entity_component', 'binary_sensor')]).then(parts => {
+      entry.resources = Object.assign({}, ...parts);
       for (const listener of entry.listeners) listener();
       entry.listeners.clear();
-    };
-    Promise.resolve(hass.callWS({type: 'frontend/get_translations', language: lang,
-      category: 'entity', integration: ['genesis_wp']}))
-      .then(result => done(result?.resources || {}))
-      .catch(error => { console.warn('Cannot load genesis_wp translations', lang, error); done({}); });
+    });
   }
   if (!entry.resources && onLoad) entry.listeners.add(onLoad);
   return entry.resources;
+}
+
+// Entity names and units are in the server's language; states are in the user's language.
+const serverLanguage = hass => hass?.config?.language || language(hass);
+
+// Loads what the texts below need; onLoad runs once for each language that arrives later.
+export function ensureTranslations(hass, override, onLoad) {
+  const lang = language(hass, override), server = serverLanguage(hass);
+  if (lang !== language(hass) || lang !== server) loadTranslations(hass, lang, onLoad);
+  if (lang !== server) loadTranslations(hass, server, onLoad);
+}
+
+function entityResource(hass, id, field, lang) {
+  const key = hass.entities?.[id]?.translation_key;
+  return key ? loadTranslations(hass, lang)?.[`component.genesis_wp.entity.${id.split('.')[0]}.${key}.${field}`] : undefined;
+}
+
+// Home Assistant strips the device name from an entity name, whatever its case.
+function comparableName(name, deviceName) {
+  const text = (name || '').trim().toLowerCase(), prefix = (deviceName || '').trim().toLowerCase();
+  return prefix && text.startsWith(prefix) ? text.slice(prefix.length).replace(/^[ :-]+/, '') || text : text;
+}
+
+// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-244 genesis-wp-ha/ac-245
+// The entity's name in the effective language, or undefined to use Home Assistant's: the same
+// language, not translated, not loaded, or renamed by the user. The registry's display data does not
+// mark a renamed entity, so its name is compared with the integration's name in the server language.
+export function translatedName(hass, id, state, deviceName, override) {
+  const lang = language(hass, override), server = serverLanguage(hass);
+  if (lang === server) return undefined;
+  const wanted = entityResource(hass, id, 'name', lang), original = entityResource(hass, id, 'name', server);
+  if (!wanted || !original) return undefined;
+  const current = hass.entities[id].name ?? state?.attributes.friendly_name;
+  return comparableName(current, deviceName) === comparableName(original, deviceName) ? wanted : undefined;
+}
+
+// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-246
+// The displayed value of a state that is neither an enum nor missing.
+export function stateText(hass, id, state, override) {
+  const lang = language(hass, override), server = serverLanguage(hass);
+  const {device_class: deviceClass, unit_of_measurement: unit} = state.attributes;
+  if (lang !== language(hass) && id.startsWith('binary_sensor.')) {
+    const label = loadTranslations(hass, lang)?.[
+      `component.binary_sensor.entity_component.${deviceClass || '_'}.state.${state.state}`];
+    if (label) return label;
+  }
+  let text;
+  // Home Assistant's formatter applies the entity's display precision and unit (issue-21: a derived
+  // flow shows 9.8 L/min, not its raw state); without it, the raw state and unit.
+  try { text = hass.formatEntityState?.(state); } catch { /* raw fallback */ }
+  if (typeof text !== 'string' || !text) text = [state.state, unit].filter(Boolean).join(' ');
+  if (unit && lang !== server && text.endsWith(unit) && entityResource(hass, id, 'unit_of_measurement', server) === unit) {
+    const wanted = entityResource(hass, id, 'unit_of_measurement', lang);
+    if (wanted) text = text.slice(0, -unit.length) + wanted;
+  }
+  return estimateMark(state) + text;
+}
+
+const MISSING = {
+  en: {unknown: 'Unknown', unavailable: 'Unavailable'},
+  de: {unknown: 'Unbekannt', unavailable: 'Nicht verfügbar'},
+};
+// The word for a missing value: Home Assistant's own in its language.
+export function missingText(hass, state, override) {
+  const lang = language(hass, override);
+  if (lang !== language(hass)) return MISSING[lang][state];
+  return hass.localize?.(`state.default.${state}`) || state;
 }
 
 // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-217 genesis-wp-ha/ac-228
@@ -109,7 +182,7 @@ export function enumLabel(hass, entity, value = entity?.state, override) {
       console.warn('Cannot format enum state', entity.entity_id, error);
     }
   }
-  return hass.localize?.('state.default.unknown') || 'unknown';
+  return missingText(hass, 'unknown', override);
 }
 
 // DHF-REQ: genesis-wp-ha/requirement-37

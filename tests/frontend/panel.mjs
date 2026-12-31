@@ -595,8 +595,10 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  resolve();
  await loaded; await new Promise(r => setTimeout(r, 0));
  assert.equal(mode(), 'Heizen');
- assert.equal(calls.length, 1);
- assert.deepEqual(calls[0], {type:'frontend/get_translations', language:'de', category:'entity', integration:['genesis_wp']});
+ // One call per language and category; the server language is needed to recognize renamed entities.
+ assert.deepEqual(calls.map(({type, ...call}) => call), ['de', 'en'].flatMap(language => [
+  {language, category:'entity', integration:['genesis_wp']},
+  {language, category:'entity_component', integration:['binary_sensor']}]));
  panel.shadowRoot.listeners.change({target:{dataset:{language:''}, value:'en'}});
  assert.equal(mode(), 'Heat');
  delete globalThis.localStorage;

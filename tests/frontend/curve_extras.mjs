@@ -135,5 +135,20 @@ const close = (a, b, label) => assert.ok(Math.abs(a - b) < 1e-6, `${label}: ${a}
     assert.match(t, /text-anchor="start"/);
   }
 }
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-249
+{
+  const { TEXTS } = await import(new URL("texts.js", pathToFileURL(process.argv[2])));
+  const renderIn = (language, cfg, st) => { const card = new Card(); card.setConfig(cfg); card.hass = { language, states: st }; return card.shadowRoot.innerHTML.replace(/<style>[^]*?<\/style>/, ""); };
+  const cases = [[config, states()], [{ ...config, entities: ["sensor.hc1", "sensor.gone"] }, states()], [{ entity: "sensor.gone" }, states()]];
+  const text = (html) => [...html.matchAll(/>([^<>]+)<|aria-label="([^"]+)"/g)].map((m) => m[1] ?? m[2]).join("\n");
+  const words = ["heating limit", "outdoor", "measured supply", "min supply", "max supply", "supply temperature", "now:", " set", "No heating curve", "unavailable", "eating curves"];
+  const english = cases.map(([c, s]) => text(renderIn("en", c, s))).join("\n");
+  for (const word of words) assert.ok(english.includes(word), word);
+  for (const [language, extra] of [["de", {}], ["en", { panel_language: "de" }]]) {
+    const german = cases.map(([c, s]) => text(renderIn(language, { ...c, ...extra }, s))).join("\n");
+    for (const word of words) assert.ok(!german.includes(word), word);
+    for (const word of ["Heizgrenze 17 \u00b0C", "gemessener Vorlauf: 30.5", TEXTS.de["outdoor temperature [\u00b0C]"], TEXTS.de["supply temperature [\u00b0C]"]]) assert.ok(german.includes(word), word);
+  }
+}
 console.log("ok");
 console.log("HARNESS-COMPLETE");

@@ -1,5 +1,7 @@
 import { registerCard } from './register-card.js';
 import { patch } from './patch.js';
+import { ensureTranslations, language, translatedName } from './labels.js';
+import { translate } from './texts.js';
 // Heating curve card for genesis_wp (requirement-11): the heating curves of one or more heating
 // circuits in one chart as supply temperature over outdoor temperature, each with its current
 // operating point. Read-only, no dependencies.
@@ -64,6 +66,13 @@ function ticks({ low, high, step }) {
 }
 
 export class GenesisWpHeatingCurveCard extends HTMLElement {
+  _rerender = () => this._render();
+
+  // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-249
+  _t(text) {
+    return translate(language(this._hass, this._config.panel_language), text);
+  }
+
   setConfig(config) {
     const entities = config && (config.entities || (config.entity ? [config.entity] : []));
     if (!Array.isArray(entities) || entities.length === 0 || !entities.every((e) => typeof e === "string" && e)) {
@@ -117,7 +126,7 @@ export class GenesisWpHeatingCurveCard extends HTMLElement {
     const device = this._deviceName();
     return this._entities.map((entity, index) => {
       const state = this._hass.states[entity];
-      const fullName = (state && state.attributes.friendly_name) || entity;
+      const fullName = translatedName(this._hass, entity, state, device, this._config.panel_language) || (state && state.attributes.friendly_name) || entity;
       const name = device && fullName.startsWith(`${device} `) ? fullName.slice(device.length + 1) : fullName;
       const curve = state && Array.isArray(state.attributes.curve) ? state.attributes.curve : [];
       const setPoint = state ? Number.parseFloat(state.state) : Number.NaN;
@@ -147,14 +156,15 @@ export class GenesisWpHeatingCurveCard extends HTMLElement {
 
   _render() {
     if (!this._config || !this._hass || !this.shadowRoot) return;
+    ensureTranslations(this._hass, this._config.panel_language, this._rerender);
     const series = this._series();
     const single = series.length === 1;
-    const title = this._config.title || (single ? series[0].fullName : this._deviceName() || "Heating curves");
+    const title = this._config.title || (single ? series[0].fullName : this._deviceName() || this._t("Heating curves"));
     const drawn = series.filter((s) => s.curve.length >= 2);
 
     let body;
     if (drawn.length === 0) {
-      body = `<div class="empty">No heating curve on ${escapeText(this._entities.join(", "))}</div>`;
+      body = `<div class="empty">${this._t("No heating curve on")} ${escapeText(this._entities.join(", "))}</div>`;
     } else {
       body = this._svg(drawn, single);
     }
@@ -162,7 +172,7 @@ export class GenesisWpHeatingCurveCard extends HTMLElement {
       ? ""
       : `<div class="legend">${series
           .map((s) => {
-            const value = s.curve.length >= 2 && Number.isFinite(s.setPoint) ? `${s.setPoint} \u00b0C` : "unavailable";
+            const value = s.curve.length >= 2 && Number.isFinite(s.setPoint) ? `${s.setPoint} \u00b0C` : this._t("unavailable");
             return `<span class="legend-item"><span class="swatch" style="background:${s.color}"></span>${escapeText(s.name)}: ${value}</span>`;
           })
           .join("")}</div>`;
@@ -220,7 +230,7 @@ export class GenesisWpHeatingCurveCard extends HTMLElement {
         const sorted = [...s.curve].sort((a, b) => a[0] - b[0]);
         const line = sorted.map((p) => `${px(p[0])},${py(p[1])}`).join(" ");
         const dots = sorted
-          .map((p) => `<circle class="dot" style="fill:${s.color}" cx="${px(p[0])}" cy="${py(p[1])}" r="3.5"><title>${escapeText(s.name)}: ${p[0]} \u00b0C outdoor, ${p[1]} \u00b0C</title></circle>`)
+          .map((p) => `<circle class="dot" style="fill:${s.color}" cx="${px(p[0])}" cy="${py(p[1])}" r="3.5"><title>${escapeText(s.name)}: ${p[0]} \u00b0C ${this._t("outdoor")}, ${p[1]} \u00b0C</title></circle>`)
           .join("");
         return `<polyline class="curve" style="stroke:${s.color}" points="${line}"/>${dots}`;
       })
@@ -229,7 +239,7 @@ export class GenesisWpHeatingCurveCard extends HTMLElement {
       .filter((s) => s.now)
       .map((s) => {
         const fill = single ? "" : ` style="fill:${s.color}"`;
-        return `<circle class="now"${fill} cx="${px(s.now[0])}" cy="${py(s.now[1])}" r="6"><title>${escapeText(s.name)} now: ${s.now[0]} \u00b0C outdoor, ${s.now[1]} \u00b0C set</title></circle>`;
+        return `<circle class="now"${fill} cx="${px(s.now[0])}" cy="${py(s.now[1])}" r="6"><title>${escapeText(s.name)} ${this._t("now")}: ${s.now[0]} \u00b0C ${this._t("outdoor")}, ${s.now[1]} \u00b0C ${this._t("set")}</title></circle>`;
       })
       .join("");
     // Limits and the stop line lie under the curves; the measured tick sits with the markers.
@@ -248,26 +258,26 @@ export class GenesisWpHeatingCurveCard extends HTMLElement {
       l.x = crossed ? W - PAD.right - 4 : left;
     }
     const limits = limitLabels
-      .map((l) => `<line class="limit" data-limit="${l.key}" x1="${PAD.left}" x2="${W - PAD.right}" y1="${py(extra[l.key])}" y2="${py(extra[l.key])}"><title>${l.key} supply: ${extra[l.key]} \u00b0C</title></line>
+      .map((l) => `<line class="limit" data-limit="${l.key}" x1="${PAD.left}" x2="${W - PAD.right}" y1="${py(extra[l.key])}" y2="${py(extra[l.key])}"><title>${this._t(`${l.key} supply`)}: ${extra[l.key]} \u00b0C</title></line>
         <text class="label" data-label="${l.key}" x="${l.x}" y="${l.y}" text-anchor="${l.anchor}">${l.text}</text>`)
       .join("");
     let stop = "";
     if (stopX !== null) {
-      const text = `heating limit ${extra.stop} \u00b0C`;
+      const text = `${this._t("heating limit")} ${extra.stop} \u00b0C`;
       const onLeft = stopX - PAD.left > W - PAD.right - stopX;
       const label = { text, anchor: onLeft ? "end" : "start", x: onLeft ? stopX - 4 : stopX + 4, y: H - PAD.bottom - 4 };
       for (let i = 0; i < 4 && limitLabels.some((l) => overlaps(labelBox(l), labelBox(label))); i++) label.y -= LINE_H;
-      stop = `<line class="stop" x1="${stopX}" x2="${stopX}" y1="${PAD.top}" y2="${H - PAD.bottom}"><title>heating limit: no space heating above ${extra.stop} \u00b0C outdoor</title></line>
+      stop = `<line class="stop" x1="${stopX}" x2="${stopX}" y1="${PAD.top}" y2="${H - PAD.bottom}"><title>${this._t("heating limit: no space heating above")} ${extra.stop} \u00b0C ${this._t("outdoor")}</title></line>
         <text class="label" data-label="stop" x="${label.x}" y="${label.y}" text-anchor="${label.anchor}">${text}</text>`;
     }
-    const tick = extra.tick ? `<line class="measured" x1="${px(extra.tick[0]) - 9}" x2="${px(extra.tick[0]) + 9}" y1="${py(extra.tick[1])}" y2="${py(extra.tick[1])}"><title>measured supply: ${extra.tick[1]} \u00b0C</title></line>` : "";
+    const tick = extra.tick ? `<line class="measured" x1="${px(extra.tick[0]) - 9}" x2="${px(extra.tick[0]) + 9}" y1="${py(extra.tick[1])}" y2="${py(extra.tick[1])}"><title>${this._t("measured supply")}: ${extra.tick[1]} \u00b0C</title></line>` : "";
 
-    return `<svg class="${single ? "single" : "overlay"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="heating curves">
+    return `<svg class="${single ? "single" : "overlay"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${this._t("heating curves")}">
       ${xGrid}${yGrid}
       ${limits}${stop}
       ${curves}${tick}${markers}
-      <text class="axis" x="${(PAD.left + W - PAD.right) / 2}" y="${H - 6}" text-anchor="middle">outdoor temperature [\u00b0C]</text>
-      <text class="axis" transform="translate(12 ${(PAD.top + H - PAD.bottom) / 2}) rotate(-90)" text-anchor="middle">supply temperature [\u00b0C]</text>
+      <text class="axis" x="${(PAD.left + W - PAD.right) / 2}" y="${H - 6}" text-anchor="middle">${this._t("outdoor temperature [\u00b0C]")}</text>
+      <text class="axis" transform="translate(12 ${(PAD.top + H - PAD.bottom) / 2}) rotate(-90)" text-anchor="middle">${this._t("supply temperature [\u00b0C]")}</text>
     </svg>`;
   }
 }

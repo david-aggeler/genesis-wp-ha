@@ -1191,4 +1191,40 @@ for (const [text, device, path] of [['Heat','internal_heat_pump','condenser-out'
   legacy.hass = {...german.hass, states};
   assert.match(pipe(legacy, path), /data-flow="active"/);
 }
+// DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-243
+{
+  const {TEXTS} = await import(new URL('texts.js', pathToFileURL(process.argv[2])));
+  // Text outside entity tags and chips; those show entity names and values.
+  const fixedText = out => [...out.replace(/<style>[^]*?<\/style>/, '')
+    .replace(/<g class="[^"]*" role="button"[^]*?<\/text><\/g>/g, '').replace(/<div class="chip[^]*?<\/div>/g, '')
+    .replace(/<h2>[^]*?<\/h2><div class="mode">[^<]*<\/div>/, '')
+    .matchAll(/>([^<>]+)<|aria-label="([^"]+)"/g)].map(m => (m[1] ?? m[2]).trim()).filter(Boolean);
+  const views = (options, extra = {}) => categories.flatMap(device => [undefined, 'diagram'].map(layout => {
+    const card = new Card();
+    card.setConfig({device, entry:fixture.entry, layout, title:'Titel', ...options});
+    card.hass = {...hass, ...extra};
+    return fixedText(html(card));
+  }));
+  // Every fixed text has a German entry, or is one of the designations used in both languages.
+  const same = new Set(['Titel','L1','L2','L3','TR9','TR12/13','FR2','0','45']);
+  const known = new Set(Object.keys(TEXTS.de));
+  const legendParts = [...known].find(t => t.startsWith('solid')).split('; ');
+  const isLegend = text => text.split('; ').every(part => legendParts.includes(part.replace(/;$/, '')));
+  const english = new Set([...views({}).flat(), ...views({}, {entities:{}}).flat(), ...views({entry:'gone'}).flat()]);
+  for (const text of english) assert.ok(same.has(text) || known.has(text) || isLegend(text)
+    || text.endsWith(' - Settings') && known.has(text.slice(0, -11)), `no German entry: ${text}`);
+  for (const text of ['Ground loop','Hot water tank','Pool exchanger','Three-phase grid','either way','Rooms (HC2)',
+    'Device not found','No enabled entities for this device']) assert.ok(english.has(text), text);
+  for (const [options, extra] of [[{}, {language:'de', locale:{language:'de'}}], [{panel_language:'de'}, {language:'en', callWS:() => new Promise(() => {})}]]) {
+    const german = new Set([...views(options, extra).flat(), ...views(options, {...extra, entities:{}}).flat(),
+      ...views({...options, entry:'gone'}, extra).flat()]);
+    for (const text of german) {
+      assert.ok(!(known.has(text) && TEXTS.de[text] !== text), `English text in German: ${text}`);
+      assert.ok(!legendParts.some(part => text.includes(part)), text);
+      assert.doesNotMatch(text, /Settings/);
+    }
+    for (const text of ['Erdsonde','Warmwasserspeicher','Leitungsfarbe = gemessene Temperatur [\u00b0C]',' - Einstellungen',
+      'Keine aktivierten Entit\u00e4ten f\u00fcr dieses Ger\u00e4t']) assert.ok(german.has(text) || [...german].some(t => t.endsWith(text)), text);
+  }
+}
 console.log("HARNESS-COMPLETE");
