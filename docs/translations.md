@@ -26,8 +26,8 @@ Derived states use their native keys. Register states use controller codes.
 | Derived | — | derived_hc2_return | Estimated circuit 2 return | Geschätzte Rücklauftemperatur Heizkreis 2 |
 | Derived | — | derived_hc2_room_set_point | Estimated room set point | Geschätzte Raumsolltemperatur |
 | Derived | — | derived_heat_produced_today | Heat produced today | Wärmeerzeugung heute |
-| Derived | — | derived_heat_to_rooms | Heat to the rooms | Wärme an die Räume |
-| Derived | — | derived_heat_to_rooms_today | Heat to the rooms today | Wärme an die Räume heute |
+| Derived | — | derived_heat_to_rooms | Estimated heat to the rooms | Geschätzte Wärme an die Räume |
+| Derived | — | derived_heat_to_rooms_today | Estimated heat to the rooms today | Geschätzte Wärme an die Räume heute |
 | Derived | — | derived_heating_run_maximum | Heating run maximum | Längster Heizlauf |
 | Derived | — | derived_heating_run_mean | Heating run mean | Mittlere Heizlaufdauer |
 | Derived | — | derived_heating_run_minimum | Heating run minimum | Kürzester Heizlauf |

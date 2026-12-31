@@ -246,14 +246,19 @@ for (const [language,first,second] of [['en','Circuit 1','Circuit 2'],['de','Hei
   }
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-82
-assert.deepEqual([...html().matchAll(/data-section="([^"]+)"/g)].map(m=>m[1]),order.filter(present));
+assert.deepEqual([...html().matchAll(/data-section="([^"]+)"/g)].map(m=>m[1]),order.filter(present).filter(c=>c!=='controller'));
+if(present('controller')) {
+ assert.match(html(),/data-tab="controller"/);
+ const flow=html().split('data-flow>')[1].split('</ha-card>')[0];
+ for(const r of ['input_13','input_157','input_158']) if(entity(r)) assert.ok(flow.includes(`data-entity="${entity(r)}"`),r);
+}
 // Tiles carry only key readings the energy flow does not already show.
 for(const [c,keys] of Object.entries({internal_heat_pump:[9],heating_system:[18],additional_heating_circuits:[147],hot_water:[15,17],cooling:[106],pool:[119,120]})) {
  const tile=html().split(`data-tile="${c}"`)[1]?.split('</ha-card>')[0]; assert.ok(tile,c);
  for(const k of keys){const id=entity('input_'+k); if(id) assert.ok(tile.includes(`data-entity="${id}"`),c+': '+k);}
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-91
-for(const c of order.filter(device)) {
+for(const c of order.filter(device).filter(c=>c!=='controller')) {
  const tile=html().split(`data-tile="${c}"`)[1].split('</ha-card>')[0];
  const [did]=device(c);
  if(c==='internal_heat_pump') assert.match(tile,/<div class="state">/,c);
@@ -302,12 +307,12 @@ assert.ok(chips.has(entity('input_9')));
  assert.ok(panel.shadowRoot.innerHTML.includes(`data-entity="${fan}"`));
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-202
-for(const register of ['holding_5','coil_9','coil_11']) {
+for(const register of ['holding_5','derived_hc2_room_set_point']) {
  assert.ok(chips.has(entity(register)),register);
 }
 for(const [circuit,limits] of [
- ['heating_system',['holding_4','holding_3']],
- ['additional_heating_circuits',['holding_107','holding_108']],
+ ['heating_system',['holding_4','holding_3','coil_9']],
+ ['additional_heating_circuits',['holding_107','holding_108','coil_11']],
 ]) {
  const panel=new Panel();
  panel.hass=hass;
@@ -334,7 +339,8 @@ for(const c of order.filter(device)) {
   if(s.attributes.group==='heating_system') assert.equal(count,0,id);
   else if(c==='controller'&&s.attributes.group==='heating_circuit_1') assert.equal(count,0,id);
   else if(isAlarmItem(id)) assert.equal(count,0,id);
-  else if(c===pump&&chips.has(id)&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
+  // The drawing shows the compressor speed in the compressor symbol, not in a chip (ac-203).
+  else if(c===pump&&(chips.has(id)||s.attributes.register==='input_5')&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
    assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
   else if(!/curve at/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(keyRegs[c]||[]).includes(s.attributes.register),id);
  }
@@ -499,7 +505,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-91 (tiles are never empty)
 {
   p.route={path:'/genesis-wp'}; p._activate({target:{closest:()=>({dataset:{tab:''}})}});
-  for(const c of order.filter(device)) {
+  for(const c of order.filter(device).filter(c=>c!=='controller')) {
     const tile=html().split(`data-tile="${c}"`)[1].split('</ha-card>')[0];
     assert.match(tile,/<div class="reading|<div class="state">/,c);
   }
@@ -639,21 +645,21 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  panel.route = {path:'/genesis-wp/internal_heat_pump'};
  const chipLabel = register => card.shadowRoot.innerHTML.split(`data-register="${register}"`)[1]
    ?.match(/^[^>]*><span class="label">([^<]+)/)?.[1];
- assert.equal(chipLabel('input_5'), 'Drehzahl');
+ assert.equal(chipLabel('input_61'), 'Stufe');
  assert.equal(chipLabel('derived_hc2_return'), 'HK2 Rücklauf');
  assert.deepEqual(profile, original);
  choose('profile');
  assert.equal(stored.get(key), 'profile');
- assert.equal(chipLabel('input_5'), 'Speed');
+ assert.equal(chipLabel('input_61'), 'Gear');
  assert.equal(chipLabel('derived_hc2_return'), 'HC2 return');
  const reset = new Panel();
  reset.hass = profile;
  assert.match(reset.shadowRoot.innerHTML, /value="profile" selected/);
  assert.match(root.innerHTML, /data-tab="heating_system"[^>]*>Circuit 1</);
  panel.hass = {...profile, locale:{language:'de'}};
- assert.equal(chipLabel('input_5'), 'Drehzahl');
+ assert.equal(chipLabel('input_61'), 'Stufe');
  choose('en');
- assert.equal(chipLabel('input_5'), 'Speed');
+ assert.equal(chipLabel('input_61'), 'Gear');
  const messages = [];
  const debug = console.debug;
  try {

@@ -22,7 +22,7 @@ const LABELS = {
     holding_3: 'Max supply', holding_4: 'Min supply', holding_5: 'Room target', coil_9: 'Heating on',
     holding_107: 'Min supply', holding_108: 'Max supply', coil_11: 'Circuit 2 on',
     coil_33: 'Passive cooling', holding_302: 'Passive target',
-    derived_hc2_return: 'HC2 return', derived_condenser_flow: 'Cond. flow', derived_brine_flow: 'Brine flow',
+    derived_hc2_return: 'HC2 return', derived_hc2_room_set_point: 'Room target', derived_condenser_flow: 'Cond. flow', derived_brine_flow: 'Brine flow',
   },
   de: {
     input_1: 'Betriebsart', input_5: 'Drehzahl', input_7: 'Heissgas', input_8: 'Kondensator ein',
@@ -44,7 +44,7 @@ const LABELS = {
     holding_107: 'Min. Vorlauf', holding_108: 'Max. Vorlauf', coil_11: 'Kreis 2 ein',
     coil_33: 'Passivk\u00fchlung', holding_302: 'Passiv-Soll',
     // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
-    derived_hc2_return: 'HK2 R\u00fccklauf', derived_condenser_flow: 'Kond.-Fluss', derived_brine_flow: 'Sole-Fluss',
+    derived_hc2_return: 'HK2 R\u00fccklauf', derived_hc2_room_set_point: 'Raum-Soll', derived_condenser_flow: 'Kond.-Fluss', derived_brine_flow: 'Sole-Fluss',
   },
 };
 

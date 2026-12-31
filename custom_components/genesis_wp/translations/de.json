@@ -102,13 +102,13 @@
         "name": "Heizkurvenabstand"
       },
       "derived_heat_to_rooms": {
-        "name": "Wärme an die Räume"
+        "name": "Geschätzte Wärme an die Räume"
       },
       "derived_heat_produced_today": {
         "name": "Wärmeerzeugung heute"
       },
       "derived_heat_to_rooms_today": {
-        "name": "Wärme an die Räume heute"
+        "name": "Geschätzte Wärme an die Räume heute"
       },
       "derived_starts_today": {
         "name": "Starts heute",
