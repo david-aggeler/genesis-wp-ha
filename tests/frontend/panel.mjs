@@ -366,7 +366,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
 {
   p.route={path:'/genesis-wp'};
   const tabs=[...html().matchAll(/<button role="tab" data-tab="([^"]*)"/g)].map(m=>m[1]);
-  assert.deepEqual(tabs,['','history',...order.filter(present)]);
+  assert.deepEqual(tabs,['','history',...order.filter(present),'settings']);
   const stop=()=>{};
   p._activate({target:{closest:()=>({dataset:{tab:'heating_system'}})},stopPropagation:stop});
   assert.match(html(),/data-tab="heating_system" aria-selected="true"/);
@@ -403,15 +403,17 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   assert.equal(live.childNodes.length,1); assert.equal(live.childNodes[0],target);
 
   // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
-  // Reconcile the rendered toolbar selects. After manual selection the live
+  // Reconcile the rendered selects, each in its own container: the plant in the
+  // toolbar, the language on the Settings tab. After manual selection the live
   // index survives changes to the selected attributes on reused options.
   const panel = new Panel();
   const profile = {...hass, locale:{language:'de'}};
+  panel.route = {path:'/genesis-wp/settings'};
   panel.hass = {...profile, devices:{...hass.devices,
     other_dev:{identifiers:[['genesis_wp','other_controller']], name:'Controller'}}};
   const root = panel.shadowRoot;
   function toolbar() {
-    return parent([...root.innerHTML.matchAll(/<select data-(entry|language)[^>]*>(.*?)<\/select>/gs)]
+    const selects = [...root.innerHTML.matchAll(/<select data-(entry|language)[^>]*>(.*?)<\/select>/gs)]
       .map(([,role,body]) => {
         const options = [...body.matchAll(/<option value="([^"]+)"( selected)?>/g)]
           .map(([,value,selected]) => el('OPTION', selected ? {value,selected:''} : {value}));
@@ -419,10 +421,12 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
           selectedIndex:options.findIndex(o=>o.hasAttribute('selected')),
           value(){return this.childNodes[this.selectedIndex]?.attrs.value;},
         });
-      }));
+      });
+    return parent(['entry','language'].map(role =>
+      Object.assign(el('DIV'), parent(selects.filter(n => n.hasAttribute(role))))));
   }
   const controls = toolbar();
-  const control = role => controls.childNodes.find(n=>n.hasAttribute(role));
+  const control = role => controls.childNodes.flatMap(n=>n.childNodes).find(n=>n.hasAttribute(role));
   function choose(role,value) {
     const select = control(role);
     assert.notEqual(select.value(),value);
@@ -451,7 +455,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   assert.match(html(),new RegExp(`<option value="${hass.entry}" selected>`));
   p._selectEntry('other_controller'.replace('_controller',''));
   assert.match(html(),/<option value="other" selected>/);
-  assert.deepEqual([...html().matchAll(/data-tab="([^"]*)"/g)].map(m=>m[1]),['','controller']);
+  assert.deepEqual([...html().matchAll(/data-tab="([^"]*)"/g)].map(m=>m[1]),['','controller','settings']);
   p._selectEntry(hass.entry); p.hass=hass;
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-89
@@ -543,7 +547,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
 {
  // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-252
  assert.equal(globalThis.customCards,undefined);
- assert.deepEqual([...customElements.items.keys()].sort(),['genesis-wp-drawing','genesis-wp-heating-curve','genesis-wp-overview','genesis-wp-panel','hui-view']);
+ assert.deepEqual([...customElements.items.keys()].sort(),['genesis-wp-drawing','genesis-wp-heating-curve','genesis-wp-overview','genesis-wp-panel','genesis-wp-settings','hui-view']);
  const selected=root=>[...root.innerHTML.matchAll(/data-tab="([^"]*)" aria-selected="true"/g)].map(m=>m[1]);
  for(const [language,label] of [['en','History'],['de','Verlauf']]) for(const open of [
   panel=>{panel.route={path:'/genesis-wp/history'};},
@@ -631,16 +635,19 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  panel.hass = profile;
  const root = panel.shadowRoot;
  const choose = language => root.listeners.change({target:{dataset:{language:''}, value:language}});
+ panel.route = {path:'/genesis-wp/settings'};
  const control = root.innerHTML.match(/<select data-language[^>]*>(.*?)<\/select>/s)?.[1] || '';
  assert.deepEqual([...control.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)/g)].map(m=>m.slice(1)),
    [['profile','Profile'],['en','English'],['de','Deutsch']]);
  assert.match(control, /value="profile" selected/);
  choose('de');
  assert.equal(stored.get(key), 'de');
+ panel.route = {path:'/genesis-wp'};
  assert.match(root.innerHTML, /data-tab="heating_system"[^>]*>Heizkreis 1</);
  assert.match(root.innerHTML.split('data-tile="internal_heat_pump"')[1].split('</ha-card>')[0], />Wärmepumpe</);
  assert.match(root.innerHTML, />Verdichter</);
  const restored = new Panel();
+ restored.route = {path:'/genesis-wp/settings'};
  restored.hass = profile;
  assert.match(restored.shadowRoot.innerHTML, /value="de" selected/);
  assert.match(restored.shadowRoot.innerHTML, /data-tab="heating_system"[^>]*>Heizkreis 1</);
@@ -660,6 +667,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  assert.equal(chipLabel('input_61'), 'Gear');
  assert.equal(chipLabel('derived_hc2_return'), 'HC2 return');
  const reset = new Panel();
+ reset.route = {path:'/genesis-wp/settings'};
  reset.hass = profile;
  assert.match(reset.shadowRoot.innerHTML, /value="profile" selected/);
  assert.match(root.innerHTML, /data-tab="heating_system"[^>]*>Circuit 1</);
@@ -679,6 +687,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
      setItem() { throw new Error('denied'); },
    };
    const fallback = new Panel();
+   fallback.route = {path:'/genesis-wp/settings'};
    fallback.hass = profile;
    assert.match(fallback.shadowRoot.innerHTML, /value="profile" selected/);
    fallback.shadowRoot.listeners.change({target:{dataset:{language:''}, value:'de'}});
@@ -748,18 +757,24 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
  )?.[1]);
  settings.shadowRoot.querySelectorAll = selector => selector === '[data-diagram]' ? [diagram] : [];
  settings.route = {path:'/genesis-wp/internal_heat_pump'};
+ const tab = path => {settings.route = {path:'/genesis-wp/'+path}; return settings.shadowRoot.innerHTML;};
  settings.hass = {...hass, states, entities, callService(){assert.fail('flow speed must not call a service');}};
+ // DHF-TEST: genesis-wp-ha/requirement-42 genesis-wp-ha/ac-265
+ assert.deepEqual([...tab('').matchAll(/<button role="tab" data-tab="([^"]*)"/g)].at(-1)[1], 'settings');
+ for (const path of ['', 'history', ...order.filter(present)]) assert.doesNotMatch(tab(path), /data-flow-speed|data-language|<genesis-wp-settings/, path);
+ assert.match(tab('settings'), /<select data-language>[^]*data-flow-speed[^]*Saved in this browser only[^]*<genesis-wp-settings data-settings="/);
+ assert.match(settings.shadowRoot.innerHTML, /data-tab="settings" aria-selected="true"/);
  assert.match(settings.shadowRoot.innerHTML, /<input type="range" data-flow-speed min="0.02" max="1" step="0.01" value="0.16">/);
  assert.equal(duration(), 31.25);
  settings.shadowRoot.listeners.input({target:{dataset:{flowSpeed:''},value:'0.42'}});
  assert.ok(Math.abs(duration() - 11.9047619048) < 0.0001);
  const restored = new Panel();
- restored.route = {path:'/genesis-wp/internal_heat_pump'};
+ restored.route = {path:'/genesis-wp/settings'};
  restored.hass = hass;
  assert.match(restored.shadowRoot.innerHTML, /data-flow-speed[^>]*value="0.42"/);
  globalThis.localStorage = {getItem(){throw new Error('denied');},setItem(){throw new Error('denied');}};
  const privatePanel = new Panel();
- privatePanel.route = {path:'/genesis-wp/internal_heat_pump'};
+ privatePanel.route = {path:'/genesis-wp/settings'};
  privatePanel.hass = hass;
  assert.match(privatePanel.shadowRoot.innerHTML, /data-flow-speed[^>]*value="0.16"/);
  settings.shadowRoot.listeners.input({target:{dataset:{flowSpeed:''},value:'0.7'}});

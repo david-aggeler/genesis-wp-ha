@@ -211,7 +211,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType):
         # Keep the previous URLs working for tabs opened before the update.
         legacy_modules = (
             PANEL_MODULE, "genesis-wp-panel-view.js", "genesis-wp-device-card.js",
-            "genesis-wp-heating-curve-card.js", "genesis-wp-overview.js", "patch.js", "labels.js", "texts.js", "overview-bands.js",
+            "genesis-wp-heating-curve-card.js", "genesis-wp-overview.js", "genesis-wp-settings.js", "patch.js", "labels.js", "texts.js", "overview-bands.js",
         )
         await hass.http.async_register_static_paths([
             StaticPathConfig(frontend_url, str(frontend), False),
