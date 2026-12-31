@@ -1,6 +1,7 @@
 import { registerCard } from './register-card.js';
 import { patch } from './patch.js';
-import { demandKey, enumLabel, estimateMark, language, loadTranslations, shortLabel } from './labels.js';
+import { demandKey, enumLabel, ensureTranslations, language, missingText, shortLabel, stateText, translatedName } from './labels.js';
+import { translate, translateSvg } from './texts.js';
 // DHF-REQ: genesis-wp-ha/requirement-18
 // Read-only entity presentation. Register keys are anchors, never wire reads or decoding.
 // Geometry redrawn from genesis-wp interface_spec-6, process control room editions.
@@ -39,7 +40,7 @@ const styleLegend = 'solid: measured; faded chip: other section; dashed: calcula
 // The standalone SVG legend cannot wrap text, so the style legend is split at '; ' into lines of at
 // most STYLE_LEGEND_LINE_CHARS characters (8px text, about 4.2 units per character, inside 460 units).
 const STYLE_LEGEND_LINE_CHARS = 90;
-const styleLegendLines = styleLegend.split('; ').reduce((lines, part, i, parts) => {
+const styleLegendLines = legend => legend.split('; ').reduce((lines, part, i, parts) => {
   const piece = i < parts.length - 1 ? `${part};` : part;
   const last = lines[lines.length - 1];
   if (last !== undefined && last.length + 1 + piece.length <= STYLE_LEGEND_LINE_CHARS) lines[lines.length - 1] = `${last} ${piece}`;
@@ -339,6 +340,7 @@ function chevrons(id, path, share, speed, darkMode) {
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 export class GenesisWpDeviceCard extends HTMLElement {
+  _rerender = () => this._render();
   _motionPreferenceChanged = () => this._render();
 
   connectedCallback() {
@@ -403,43 +405,44 @@ export class GenesisWpDeviceCard extends HTMLElement {
     }
     return null;
   }
-  // Home Assistant's formatter applies the entity's display precision and unit (issue-21: a derived
-  // flow shows 9.8 L/min, not its raw state); without it, the raw state and unit.
-  _value(state) {
-    const value=state?.state || 'unavailable';
-    if(['unknown','unavailable'].includes(value)) return this._hass.localize?.(`state.default.${value}`)||value;
-    if(state.attributes.device_class==='enum') {
-      // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
-      const override=this._config?.panel_language, lang=language(this._hass, override);
-      if(lang!==language(this._hass)) loadTranslations(this._hass, lang, () => this._render?.());
-      return enumLabel(this._hass,state,state.state,override);
-    }
-    const prefix = estimateMark(state);
-    if(typeof this._hass.formatEntityState==='function') {
-      try { const text=this._hass.formatEntityState(state); if(typeof text==='string' && text) return prefix + text; } catch { /* raw fallback */ }
-    }
-    return `${prefix}${value}${state.attributes.unit_of_measurement ? ' '+state.attributes.unit_of_measurement : ''}`;
+  // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-243
+  _language() { return language(this._hass, this._config.panel_language); }
+  _t(text) { return translate(this._language(), text); }
+  _value(state, id) {
+    const value=state?.state || 'unavailable', override=this._config.panel_language;
+    if(['unknown','unavailable'].includes(value)) return missingText(this._hass, value, override);
+    // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
+    if(state.attributes.device_class==='enum') return enumLabel(this._hass,{...state,entity_id:id},state.state,override);
+    return stateText(this._hass, id, state, override);
   }
   // DHF-REQ: genesis-wp-ha/requirement-18
   _tag(entity, x, y, context=false, panel=false) {
     const {id,state,register}=entity;
     const cls = `${register==='dinput_251'&&state.state==='on'?'fault ':''}${context?'context':'own'}${valueSource(state)}${id.startsWith('binary_sensor.')?' chip':''}`;
-    const title=state.attributes.friendly_name||id;
+    const title=this._fullName(entity);
     const width = panel ? 260 : 150;
     const label = escapeText(this._short(entity));
-    return `<g class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" transform="translate(${x} ${y})"><title>${escapeText(title)}</title><rect width="${width}" height="40" rx="4"/><foreignObject x="6" y="2" width="${width - 12}" height="18"><div class="tag-label">${label}</div></foreignObject><text class="value" x="6" y="32">${escapeText(this._value(state))}</text></g>`;
+    return `<g class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" transform="translate(${x} ${y})"><title>${escapeText(title)}</title><rect width="${width}" height="40" rx="4"/><foreignObject x="6" y="2" width="${width - 12}" height="18"><div class="tag-label">${label}</div></foreignObject><text class="value" x="6" y="32">${escapeText(this._value(state, id))}</text></g>`;
   }
   // Short tag label: the name without its device's prefix and without a trailing "Temperature".
   _short(entity) {
+    return shortLabel(this._hass, entity.register, this._fullName(entity), this._deviceName(entity), this._config.panel_language);
+  }
+  _deviceName(entity) {
     const d=this._hass.devices?.[entity.deviceId];
-    return shortLabel(this._hass, entity.register, entity.state.attributes.friendly_name||entity.id, d?.name_by_user||d?.name, this._config.panel_language);
+    return d?.name_by_user||d?.name;
+  }
+  // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-244 genesis-wp-ha/ac-245
+  _fullName(entity) {
+    return translatedName(this._hass, entity.id, entity.state, this._deviceName(entity), this._config.panel_language)
+      || entity.state.attributes.friendly_name || entity.id;
   }
   _chip(entity, left, edge, offset, width, context) {
     const {id,state,register}=entity;
     const source = valueSource(state);
     const border = source ? '<svg class="chip-border" aria-hidden="true"><rect rx="4"/></svg>' : '';
     const cls=`chip ${context?'context':'own'}${source}${register==='dinput_251'&&state.state==='on'?' fault':''}`;
-    return `<div class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" style="left:${left.toFixed(2)}%;${edge}:${offset.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escapeText(state.attributes.friendly_name||id)}"><span class="label">${escapeText(this._short(entity))}</span><span class="value">${escapeText(this._value(state))}</span>${border}</div>`;
+    return `<div class="${cls}" role="button" tabindex="0" data-register="${escapeText(register)}" data-entity="${escapeText(id)}" style="left:${left.toFixed(2)}%;${edge}:${offset.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escapeText(this._fullName(entity))}"><span class="label">${escapeText(this._short(entity))}</span><span class="value">${escapeText(this._value(state, id))}</span>${border}</div>`;
   }
   _panel(category, entities) {
     const setting=e=>/^(holding|coil)_/.test(e.register)||e.diagnostic;
@@ -460,12 +463,12 @@ export class GenesisWpDeviceCard extends HTMLElement {
           : registers.includes(e.register))]);
       for(const [name,items] of sections) {
         if(!items.length) continue;
-        if(groups.length) { tags+=`<text x="6" y="${y+16}">${name}${settings?' - Settings':''}</text>`; y+=26; }
+        if(groups.length) { tags+=`<text x="6" y="${y+16}">${this._t(name)}${settings?` - ${this._t('Settings')}`:''}</text>`; y+=26; }
         tags+=items.map((e,i)=>this._tag(e,(i%2)*280,y+Math.floor(i/2)*50,false,true)).join('');
         y+=Math.ceil(items.length/2)*50;
       }
     }
-    return tags?`<svg class="values" viewBox="0 0 550 ${y}" aria-label="Values">${tags}</svg>`:'';
+    return tags?`<svg class="values" viewBox="0 0 550 ${y}" aria-label="${this._t('Values')}">${tags}</svg>`:'';
   }
   // DHF-REQ: genesis-wp-ha/requirement-35
   _disabledEntitiesNotice(resolved) {
@@ -477,16 +480,15 @@ export class GenesisWpDeviceCard extends HTMLElement {
       && states[id]?.attributes.genesis_wp_diagnostic === 'disabled_entities');
     const count = Number(diagnostic && states[diagnostic[0]].state);
     if (!Number.isSafeInteger(count) || count < 1) return '';
-    const notice = language(this._hass, this._config.panel_language) === 'de'
-      ? `${count} Entit\u00e4ten deaktiviert \u2014 unter Einstellungen \u2192 Entit\u00e4ten aktivieren`
-      : `${count} entities disabled \u2014 enable them in Settings \u2192 Entities`;
+    const notice = this._t('{n} entities disabled \u2014 enable them in Settings \u2192 Entities').replace('{n}', count);
     return `<p>${notice}</p>`;
   }
   _render() {
     if(!this._config || !this._hass || !this.shadowRoot) return;
+    ensureTranslations(this._hass, this._config.panel_language, this._rerender);
     const category=this._config.device, resolved=this._resolve();
     let body='', modeLabel='', title=this._config.title||resolved?.device.name_by_user||resolved?.device.name||category;
-    if(!resolved) body='<p>Device not found</p>';
+    if(!resolved) body=`<p>${this._t('Device not found')}</p>`;
     else {
       const byRegister=new Map(), own=[];
       // The empty state keys on registry enablement, not on current renderability: an enabled own
@@ -506,10 +508,10 @@ export class GenesisWpDeviceCard extends HTMLElement {
       }
       const demand=byRegister.get('input_1')?.state;
       const mode=demand?.attributes.device_class==='enum' ? demand.state : demandKey(demand?.state);
-      modeLabel=this._value(demand);
+      modeLabel=this._value(demand, byRegister.get('input_1')?.id);
       const passiveEnabled=byRegister.get('coil_33')?.state.state==='on';
       const exists = r => byRegister.has(typeof r==='number'?key(r):r);
-      const drawn=PARTS[category].filter(([sensors])=>sensors.some(exists)).map(([,svg])=>svg);
+      const drawn=PARTS[category].filter(([sensors])=>sensors.some(exists)).map(([,svg])=>translateSvg(this._language(), svg));
       const front=svg=>svg.includes('class="pump"')||svg.includes('class="heater"');
       const parts=drawn.filter(svg=>!front(svg)).join(''), frontParts=drawn.filter(front).join('');
       const styles=new Map();
@@ -594,10 +596,12 @@ export class GenesisWpDeviceCard extends HTMLElement {
       });
       // DHF-REQ: genesis-wp-ha/requirement-18 genesis-wp-ha/ac-129
       if(!ownEnabled) {
-        body='<p>No enabled entities for this device</p>';
+        body=`<p>${this._t('No enabled entities for this device')}</p>`;
       } else {
         const activeAlarms=alarms.filter(e=>e.state.state==='on');
-        const legend=`<svg viewBox="0 0 460 ${52+styleLegendLines.length*11}" aria-label="Temperature legend"><text x="0" y="12">pipe color = measured temperature [\u00b0C]</text>${Array.from({length:46},(_,i)=>`<rect x="${i*10}" y="18" width="10" height="12" fill="${temperatureColor(i)}"/>`).join('')}<text x="0" y="44">0</text><text x="440" y="44">45</text>${styleLegendLines.map((line,i)=>`<text x="0" y="${60+i*11}" class="style-legend">${line}</text>`).join('')}</svg>`;
+        const style=this._t(styleLegend), styleLines=styleLegendLines(style);
+        const pipeLegend=this._t('pipe color = measured temperature [\u00b0C]');
+        const legend=`<svg viewBox="0 0 460 ${52+styleLines.length*11}" aria-label="${this._t('Temperature legend')}"><text x="0" y="12">${pipeLegend}</text>${Array.from({length:46},(_,i)=>`<rect x="${i*10}" y="18" width="10" height="12" fill="${temperatureColor(i)}"/>`).join('')}<text x="0" y="44">0</text><text x="440" y="44">45</text>${styleLines.map((line,i)=>`<text x="0" y="${60+i*11}" class="style-legend">${line}</text>`).join('')}</svg>`;
         // layout 'diagram': tags and part labels are HTML over the drawing, so their text keeps the
         // theme size (--ha-font-size-s) at any stage width. Below 0.67 px per unit the stage stops
         // shrinking and scrolls: a two-line chip (about 29 px) then still fits its 44-unit row.
@@ -608,11 +612,11 @@ export class GenesisWpDeviceCard extends HTMLElement {
         }):svg;
         const drawingParts=svgOnly(parts), drawingFront=svgOnly(frontParts);
         body=diagram
-          ? `<div class="stage" style="aspect-ratio:${vw}/${vh};min-width:${Math.round(vw*0.67)}px"><svg class="drawing" viewBox="${VIEWS[category]}" role="img" aria-label="${escapeText(title)}"><g>${drawingParts}</g>${pipes}${drawingFront}</svg>${labels.join('')}${tags}</div><div class="legend"><span>pipe color = measured temperature [\u00b0C]</span><span class="scale"><span>0</span><span class="bar" style="background:linear-gradient(90deg,${SCALE.map(([v,c])=>`${c} ${v/45*100}%`).join(',')})"></span><span>45</span></span><span>${styleLegend}</span></div>`
+          ? `<div class="stage" style="aspect-ratio:${vw}/${vh};min-width:${Math.round(vw*0.67)}px"><svg class="drawing" viewBox="${VIEWS[category]}" role="img" aria-label="${escapeText(title)}"><g>${drawingParts}</g>${pipes}${drawingFront}</svg>${labels.join('')}${tags}</div><div class="legend"><span>${pipeLegend}</span><span class="scale"><span>0</span><span class="bar" style="background:linear-gradient(90deg,${SCALE.map(([v,c])=>`${c} ${v/45*100}%`).join(',')})"></span><span>45</span></span><span>${style}</span></div>`
           : `<svg viewBox="${VIEWS[category]}" role="img" aria-label="${escapeText(title)}"><g>${parts}</g>${pipes}${frontParts}${tags}</svg>${legend}`;
         // layout 'diagram': the sidebar panel lists the values itself.
         if(!diagram) body+=this._panel(category,panel);
-        if(activeAlarms.length) body+=`<div class="alarms" role="status">${activeAlarms.map(e=>escapeText(e.state.attributes.friendly_name||e.id)).join('<br>')}</div>`;
+        if(activeAlarms.length) body+=`<div class="alarms" role="status">${activeAlarms.map(e=>escapeText(this._fullName(e))).join('<br>')}</div>`;
       }
     }
     const diagram=this._config.layout==='diagram';

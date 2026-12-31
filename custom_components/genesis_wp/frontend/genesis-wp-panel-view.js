@@ -3,7 +3,7 @@
 // Styling follows the Home Assistant design guidelines: type, spacing and color come from
 // theme tokens (--ha-font-size-*, --ha-space-*, theme color variables), never fixed values.
 import { patch, debug } from './patch.js';
-import { basisText, enumLabel, estimateMark, language, loadTranslations, reasonText, shortLabel } from './labels.js';
+import { basisText, enumLabel, ensureTranslations, language, missingText, reasonText, shortLabel, stateText, translatedName } from './labels.js';
 import { diagramRegisters, FLOW_SPEED, GenesisWpDeviceCard, normalizeFlowSpeed, temperatureColor, toCelsius } from './genesis-wp-device-card.js';
 import { GenesisWpHeatingCurveCard } from './genesis-wp-heating-curve-card.js';
 
@@ -57,7 +57,8 @@ const TEXT={
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const alarm=e=>e.id.startsWith('binary_sensor.')&&(e.register.includes('alarm')||e.state.attributes.device_class==='problem');
-const curvePoint=e=>/curve at .* outdoor|heat curve x coordinate/i.test(e.state.attributes.friendly_name||'');
+// DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-250
+const curvePoint=e=>/heat_curve_(x_coordinate|y)_\d|curve_y_coordinate_\d_mix_valve_1$/.test(e.translationKey||'');
 const CSS=`
 :host{display:block;min-height:100vh;background:var(--primary-background-color);color:var(--primary-text-color);font-size:var(--ha-font-size-m);font-family:var(--ha-font-family-body,inherit)}
 *{box-sizing:border-box}
@@ -112,6 +113,7 @@ details[open] summary{margin-bottom:var(--ha-space-3)}
 @media (max-width:870px){.head,.head.curve{grid-template-columns:minmax(0,1fr)}.flow{flex-direction:column}.pipe{flex-basis:var(--ha-space-6,24px);width:var(--ha-space-2);height:auto}}
 `;
 export class GenesisWpPanel extends HTMLElement {
+ _rerender=()=>this._render();
  constructor(){
   super();this.attachShadow({mode:'open'});
   this.shadowRoot.addEventListener('click',e=>this._activate(e));
@@ -177,19 +179,22 @@ export class GenesisWpPanel extends HTMLElement {
  _data(){const devices=Object.entries(this._hass.devices||{});const entries=this._entries(devices);
   const entry=entries.includes(this._entry)?this._entry:entries[0];
   const sections=SECTIONS.flatMap(category=>{const found=devices.find(([,d])=>(d.identifiers||[]).some(([dom,id])=>dom==='genesis_wp'&&id===`${entry}_${category}`));return found?[{category,id:found[0],device:found[1],icon:ICONS[category]}]:[];});
-  const entities=Object.entries(this._hass.entities||{}).flatMap(([id,e])=>{const state=this._hass.states[id];return !e.disabled_by&&state?.attributes.register&&sections.some(s=>s.id===e.device_id)?[{id,state,register:state.attributes.register,deviceId:e.device_id}]:[];});
+  const entities=Object.entries(this._hass.entities||{}).flatMap(([id,e])=>{const state=this._hass.states[id];return !e.disabled_by&&state?.attributes.register&&sections.some(s=>s.id===e.device_id)?[{id,state,register:state.attributes.register,deviceId:e.device_id,translationKey:e.translation_key}]:[];});
   return {entries,entry,sections,entities};
  }
- _name(e){const d=this._hass.devices[e.deviceId];return shortLabel(this._hass,e.register,e.state.attributes.friendly_name||e.id,d?.name_by_user||d?.name,this._language);}
+ // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-244 genesis-wp-ha/ac-245
+ _deviceName(e){const d=this._hass.devices[e.deviceId];return d?.name_by_user||d?.name;}
+ _fullName(e){return translatedName(this._hass,e.id,e.state,this._deviceName(e),this._language)||e.state.attributes.friendly_name||e.id;}
+ _name(e){return shortLabel(this._hass,e.register,this._fullName(e),this._deviceName(e),this._language);}
  _value(e){const s=e.state;
   // DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-238 genesis-wp-ha/ac-239
-  if(['unavailable','unknown'].includes(s.state))return reasonText(this._hass,s,this._language)||this._hass.localize?.(`state.default.${s.state}`)||s.state;
+  if(['unavailable','unknown'].includes(s.state))return reasonText(this._hass,s,this._language)||missingText(this._hass,s.state,this._language);
   if(s.attributes.device_class==='enum')return enumLabel(this._hass,{...s,entity_id:e.id},s.state,this._language);
-  return estimateMark(s)+(this._hass.formatEntityState?.(s)??[s.state,s.attributes.unit_of_measurement].filter(Boolean).join(' '));}
+  return stateText(this._hass,e.id,s,this._language);}
  // DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-237
  // One tooltip per row: the full name, then what a derived value is based on.
  _row(e,tone='',key=false,label){const basis=basisText(this._hass,e.state,this._language);
-  const title=[e.state.attributes.friendly_name||e.id,basis].filter(Boolean).join('\n');
+  const title=[this._fullName(e),basis].filter(Boolean).join('\n');
   const missing=['unavailable','unknown'].includes(e.state.state);
   return `<div class="reading${key?' key':''}${missing?' missing':''}${tone?' '+tone:''}" title="${esc(title)}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span class="label">${esc(label?this._t(label):this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`;}
  _keys(list,entities,key=false){return list.flatMap(([r,tone,label])=>{const e=entities.find(e=>e.register===r);return e?[this._row(e,tone,key,label)]:[];}).join('');}
@@ -270,7 +275,7 @@ export class GenesisWpPanel extends HTMLElement {
  }
  _render(){if(!this._hass)return;
   // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
-  const lang=language(this._hass,this._language);if(lang!==language(this._hass))loadTranslations(this._hass,lang,()=>this._render());
+  ensureTranslations(this._hass,this._language,this._rerender);
   for(const [tag,cls] of [['genesis-wp-device-card',GenesisWpDeviceCard],['genesis-wp-heating-curve-card',GenesisWpHeatingCurveCard]])
    if(!customElements.get(tag))customElements.define(tag,cls);
   const {entries,entry,sections,entities}=this._data();const selected=sections.find(s=>s.category===this._section);
@@ -295,7 +300,7 @@ export class GenesisWpPanel extends HTMLElement {
  }
  // DHF-REQ: genesis-wp-ha/requirement-25
  // Curve card config from the element's data attributes: the curve entity plus the extras present.
- _curveConfig(data){const config={entity:data.curve,title:this._t('heating_curve')};
+ _curveConfig(data){const config={entity:data.curve,title:this._t('heating_curve'),panel_language:this._language};
   for(const k of Object.keys(CURVE_EXTRAS.heating_system))if(data[k])config[k]=data[k];return config;}
  // The scroll hint shows whenever the diagram is wider than its card, whatever the viewport.
  // patch() resets the class to the template's; _render calls this again right after it.
