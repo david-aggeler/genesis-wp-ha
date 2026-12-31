@@ -7,6 +7,7 @@ import { basisText, enumLabel, ensureTranslations, language, missingText, reason
 import { diagramRegisters, FLOW_SPEED, GenesisWpDeviceCard, normalizeFlowSpeed, temperatureColor, toCelsius } from './genesis-wp-device-card.js';
 import { GenesisWpHeatingCurveCard } from './genesis-wp-heating-curve-card.js';
 import { GenesisWpOverview } from './genesis-wp-overview.js';
+import { GenesisWpSettings } from './genesis-wp-settings.js';
 
 // DHF-REQ: genesis-wp-ha/requirement-15
 const SECTIONS=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
@@ -49,14 +50,14 @@ const TEXT={
   supply_hc1:'Circuit 1 supply',supply_hc2:'Circuit 2 supply',heating_curve:'Heating curve {n}',
   room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
   compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
-  alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_data:'No data',without_data:'{n} without data',alarms_blind:'No alarm data',since:'since {n}',since_note:'A Home Assistant restart resets this time.',alarm_active:'Alarm active',values:'{n} values',entry:'Plant',language:'Language',
+  alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_data:'No data',without_data:'{n} without data',alarms_blind:'No alarm data',since:'since {n}',since_note:'A Home Assistant restart resets this time.',alarm_active:'Alarm active',values:'{n} values',entry:'Plant',language:'Language',settings_tab:'Settings',display:'Display',display_note:'Saved in this browser only.',
   section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',
    hot_water:'Hot water',cooling:'Cooling',pool:'Pool',alarms:'Alarms',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
  de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',history:'Verlauf',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
   supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve {n}',
   room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
   compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
-  alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',no_data:'Keine Daten',without_data:'{n} ohne Daten',alarms_blind:'Keine Alarmdaten',since:'seit {n}',since_note:'Ein Neustart von Home Assistant setzt diese Zeit zurück.',alarm_active:'Alarm aktiv',values:'{n} Werte',entry:'Anlage',language:'Sprache',
+  alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',no_data:'Keine Daten',without_data:'{n} ohne Daten',alarms_blind:'Keine Alarmdaten',since:'seit {n}',since_note:'Ein Neustart von Home Assistant setzt diese Zeit zurück.',alarm_active:'Alarm aktiv',values:'{n} Werte',entry:'Anlage',language:'Sprache',settings_tab:'Einstellungen',display:'Anzeige',display_note:'Nur in diesem Browser gespeichert.',
   section:{internal_heat_pump:'W\u00e4rmepumpe',heating_system:'Heizkreis 1',additional_heating_circuits:'Heizkreis 2',external_heater:'Externer Zusatzheizer',
    hot_water:'Warmwasser',cooling:'K\u00fchlung',pool:'Pool',alarms:'Alarme',ksm:'Kältemittel-Sicherheitsmodul (KSM)',electric_meter_and_energy:'Energie',controller:'Regler'}},
 };
@@ -91,6 +92,9 @@ ha-card{display:block;padding:var(--ha-space-4);margin-bottom:var(--ha-space-4)}
 h2{margin:0 0 var(--ha-space-3);font-size:var(--ha-font-size-l);font-weight:var(--ha-font-weight-medium)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:var(--ha-space-4);align-items:start}
 .tiles ha-card{margin:0}
+.display label{display:flex;align-items:center;justify-content:space-between;gap:var(--ha-space-3);max-width:480px;min-height:40px}
+.display select{font:inherit;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:var(--ha-border-radius-sm,4px);padding:var(--ha-space-1) var(--ha-space-2);width:200px}
+.display input{width:200px}
 .tile-head{display:flex;align-items:center;gap:var(--ha-space-2);width:100%;text-align:left;font-size:var(--ha-font-size-l);font-weight:var(--ha-font-weight-medium);margin-bottom:var(--ha-space-2)}
 .tile-head ha-icon{color:var(--state-icon-color)}
 .readings{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:var(--ha-space-1) var(--ha-space-3)}
@@ -316,38 +320,38 @@ export class GenesisWpPanel extends HTMLElement {
   const curveHtml=curves.length?`<div class="curves">${curves.map(e=>`<genesis-wp-heating-curve data-curve="${esc(e.id)}"${extras}></genesis-wp-heating-curve>`).join('')}</div>`:'';
   const graphic=diagram||curveHtml;
   const groupHtml=groups.map(([name,items])=>{
-   const flowControl = name === 'settings' && diagram
-    ? `<label>${esc(this._t('flow_speed'))} <input type="range" data-flow-speed min="${FLOW_SPEED.min}" max="${FLOW_SPEED.max}" step="${FLOW_SPEED.step}" value="${this._flowSpeed}"></label>`
-    : '';
-   const content=flowControl+`<div class="readings">${items.map(e=>this._row(e)).join('')}</div>`;
+   const content=`<div class="readings">${items.map(e=>this._row(e)).join('')}</div>`;
    const title=esc(this._t(name));
    return name==='settings'?`<ha-card><details><summary>${title}</summary>${content}</details></ha-card>`:`<ha-card><h2>${title}</h2>${content}</ha-card>`;}).join('');
   const layout=diagram?' stacked':curveHtml?' curve':' single';
   return `<div class="head${layout}">${diagram?head+diagram:graphic+head}</div><div class="groups">${groupHtml}</div>`;
  }
+ // DHF-REQ: genesis-wp-ha/requirement-42 genesis-wp-ha/ac-265
+ _settings(entry){
+  const options=Object.entries(LANGUAGES).map(([value,label])=>`<option value="${value}"${value===this._language?' selected':''}>${label}</option>`).join('');
+  return `<ha-card class="display"><h2>${esc(this._t('display'))}</h2><label><span>${esc(this._t('language'))}</span><select data-language>${options}</select></label><label><span>${esc(this._t('flow_speed'))}</span><input type="range" data-flow-speed min="${FLOW_SPEED.min}" max="${FLOW_SPEED.max}" step="${FLOW_SPEED.step}" value="${this._flowSpeed}"></label><p class="state">${esc(this._t('display_note'))}</p></ha-card><genesis-wp-settings data-settings="${esc(entry)}"></genesis-wp-settings>`;
+ }
  _render(){if(!this._hass)return;
   // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
   ensureTranslations(this._hass,this._language,this._rerender);
-  for(const [tag,cls] of [['genesis-wp-drawing',GenesisWpDeviceCard],['genesis-wp-heating-curve',GenesisWpHeatingCurveCard],['genesis-wp-overview',GenesisWpOverview]])
+  for(const [tag,cls] of [['genesis-wp-drawing',GenesisWpDeviceCard],['genesis-wp-heating-curve',GenesisWpHeatingCurveCard],['genesis-wp-overview',GenesisWpOverview],['genesis-wp-settings',GenesisWpSettings]])
    if(!customElements.get(tag))customElements.define(tag,cls);
   const {entries,entry,sections,alarmSections,entities}=this._data();const selected=sections.find(s=>s.category===this._section);
   // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-251
-  const hasHistory=sections.some(s=>s.category==='internal_heat_pump'),history=hasHistory&&this._section==='history';
+  const hasHistory=sections.some(s=>s.category==='internal_heat_pump'),history=hasHistory&&this._section==='history',settings=this._section==='settings';
   const badge=s=>s.category==='alarms'?activeAlarms(entities):0;
   const select=entries.length>1?`<select data-entry aria-label="${esc(this._t('entry'))}">${entries.map(e=>`<option value="${esc(e)}"${e===entry?' selected':''}>${esc(this._titles?.[e]||e)}</option>`).join('')}</select>`:'';
-  const options = Object.entries(LANGUAGES).map(([value, label]) =>
-   `<option value="${value}"${value === this._language ? ' selected' : ''}>${label}</option>`).join('');
-  const languages = `<select data-language aria-label="${esc(this._t('language'))}">${options}</select>`;
-  // Keep language first so positional patching never reuses a plant's live selection.
-  const toolbar=`<div class="toolbar"><ha-menu-button></ha-menu-button><div class="name">${esc(this._t('title'))}</div>${languages}${select}</div>`;
-  const tabs=`<nav class="tabs" role="tablist"><button role="tab" data-tab="" aria-selected="${!selected&&!history}">${esc(this._t('overview'))}</button>${hasHistory?`<button role="tab" data-tab="history" aria-selected="${history}">${esc(this._t('history'))}</button>`:''}${sections.map(s=>{const n=badge(s);return `<button role="tab" data-tab="${s.category}" aria-selected="${selected?.category===s.category}">${esc(this._sectionName(s))}${n?` <span class="badge">${n}</span>`:''}</button>`;}).join('')}</nav>`;
-  const body=history?`<genesis-wp-overview data-overview="${esc(entry)}"></genesis-wp-overview>`:selected?.category==='alarms'?this._alarms(alarmSections,entities):selected?this._detail(selected,entities,entry,sections.some(s=>s.category==='heating_system')):this._overview(sections,entities);
+  const toolbar=`<div class="toolbar"><ha-menu-button></ha-menu-button><div class="name">${esc(this._t('title'))}</div>${select}</div>`;
+  const tabs=`<nav class="tabs" role="tablist"><button role="tab" data-tab="" aria-selected="${!selected&&!history&&!settings}">${esc(this._t('overview'))}</button>${hasHistory?`<button role="tab" data-tab="history" aria-selected="${history}">${esc(this._t('history'))}</button>`:''}${sections.map(s=>{const n=badge(s);return `<button role="tab" data-tab="${s.category}" aria-selected="${selected?.category===s.category}">${esc(this._sectionName(s))}${n?` <span class="badge">${n}</span>`:''}</button>`;}).join('')}<button role="tab" data-tab="settings" aria-selected="${settings}">${esc(this._t('settings_tab'))}</button></nav>`;
+  const body=settings?this._settings(entry):history?`<genesis-wp-overview data-overview="${esc(entry)}"></genesis-wp-overview>`:selected?.category==='alarms'?this._alarms(alarmSections,entities):selected?this._detail(selected,entities,entry,sections.some(s=>s.category==='heating_system')):this._overview(sections,entities);
   const result=patch(this.shadowRoot,`<style>${CSS}</style>${toolbar}${tabs}<main${selected?.category==='alarms'?' class="lights"':selected&&DIAGRAMS.includes(selected.category)?' class="wide"':''}>${body}</main>`);
   if(result!=='unchanged')debug('render',this._section||'overview',result);
   const menu=this.shadowRoot.querySelector?.('ha-menu-button');if(menu){menu.hass=this._hass;menu.narrow=this._narrow;}
   for(const card of this.shadowRoot.querySelectorAll('[data-curve]')){const config=this._curveConfig(card.dataset);const key=JSON.stringify(config);
    if(card.__config!==key){card.__config=key;card.setConfig?.(config);}card.hass=this._hass;}
   for(const view of this.shadowRoot.querySelectorAll('[data-overview]')){const config={entry:view.dataset.overview,panel_language:this._language};const key=JSON.stringify(config);
+   if(view.__config!==key){view.__config=key;view.setConfig?.(config);}view.hass=this._hass;}
+  for(const view of this.shadowRoot.querySelectorAll('[data-settings]')){const config={entry:view.dataset.settings,panel_language:this._language};const key=JSON.stringify(config);
    if(view.__config!==key){view.__config=key;view.setConfig?.(config);}view.hass=this._hass;}
   for(const card of this.shadowRoot.querySelectorAll('[data-diagram]')){const config={device:card.dataset.diagram,entry:card.dataset.entry,layout:'diagram',flow_speed:this._flowSpeed,panel_language:this._language};const key=JSON.stringify(config);
    if(card.__config!==key){card.__config=key;card.setConfig?.(config);}card.hass=this._hass;

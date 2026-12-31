@@ -16,20 +16,54 @@
   },
   "options": {
     "error": {
+      "nonfinite_number": "Gib eine endliche Zahl ein.",
       "invalid_buffer_reference_offset": "Gib einen Wert von 0 bis 10 K in Schritten von 0,5 K ein.",
       "invalid_room_set_point": "Einen Wert in Schritten von 0,5 °C eingeben.",
       "missing_curve": "Die Heizkurve für Heizkreis 2 ist unvollständig. Nach der nächsten Aktualisierung erneut versuchen."
     },
     "step": {
       "init": {
+        "title": "Module",
+        "description": "Automatisch folgt dem, was die Wärmepumpe meldet. Wähle Vorhanden für ein eingebautes Modul, das die Wärmepumpe nicht meldet, damit seine Entitäten bleiben. Wähle Nicht vorhanden, um ein Modul auszublenden, das die Wärmepumpe nicht hat.\n\nAktuell gemeldet: {detected}",
         "data": {
+          "heating_circuit_2": "Heizkreis 2 (Mischventil)",
+          "heating_circuit_3": "Heizkreis 3",
+          "heating_circuit_4": "Heizkreis 4",
+          "buffer_tank": "Pufferspeicher",
+          "hot_water": "Warmwasser",
+          "hot_gas_recovery": "Heissgas-Wärmerückgewinnung",
+          "pool": "Pool",
+          "active_cooling": "Aktive Kühlung",
+          "passive_cooling": "Passive Kühlung",
+          "room_sensor": "Raumtemperaturfühler",
+          "external_heater": "Externer Zusatzheizer",
+          "electric_meter": "Stromzähler",
+          "smart_grid": "SG Ready",
+          "building_management": "Gebäudeleitsystem",
+          "buffer_volume": "Puffervolumen",
           "buffer_reference_offset": "Puffer-Referenzoffset",
-          "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]",
-          "building_management": "Gebäudeleitsystem"
+          "circuit_flow": "Volumenstrom Heizkreis 2",
+          "show_absent": "Als nicht vorhanden erkannte Module zeigen",
+          "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]"
         }
       },
       "absent_modules": {
+        "title": "Als nicht vorhanden erkannte Module",
+        "description": "Die Wärmepumpe meldet diese Module als nicht vorhanden. Wähle Vorhanden nur für ein eingebautes Modul, das die Wärmepumpe nicht meldet.",
         "data": {
+          "heating_circuit_2": "Heizkreis 2 (Mischventil)",
+          "heating_circuit_3": "Heizkreis 3",
+          "heating_circuit_4": "Heizkreis 4",
+          "buffer_tank": "Pufferspeicher",
+          "hot_water": "Warmwasser",
+          "hot_gas_recovery": "Heissgas-Wärmerückgewinnung",
+          "pool": "Pool",
+          "active_cooling": "Aktive Kühlung",
+          "passive_cooling": "Passive Kühlung",
+          "room_sensor": "Raumtemperaturfühler",
+          "external_heater": "Externer Zusatzheizer",
+          "electric_meter": "Stromzähler",
+          "smart_grid": "SG Ready",
           "building_management": "Gebäudeleitsystem"
         }
       }
@@ -1679,6 +1713,15 @@
     "recalibrate_hc2_room_set_point": {
       "title": "Raumsolltemperatur für Heizkreis 2 neu kalibrieren",
       "description": "Die Heizkurve stimmt nicht mehr mit der Kalibrierung überein. In den Integrationsoptionen die am Display angezeigte Raumsolltemperatur für Heizkreis 2 eingeben und speichern."
+    }
+  },
+  "selector": {
+    "module": {
+      "options": {
+        "automatic": "Automatisch",
+        "installed": "Vorhanden",
+        "not_installed": "Nicht vorhanden"
+      }
     }
   }
 }
