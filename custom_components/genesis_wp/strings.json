@@ -454,28 +454,28 @@
         "name": "Heating circuit 1 set temperature"
       },
       "input_selected_heat_curve": {
-        "name": "Selected Heat Curve"
+        "name": "Selected heat curve (both circuits)"
       },
       "input_heat_curve_x_coordinate_1": {
-        "name": "Heat Curve X Coordinate 1"
+        "name": "Heat curve outdoor temperature point 1 (both circuits)"
       },
       "input_heat_curve_x_coordinate_2": {
-        "name": "Heat Curve X Coordinate 2"
+        "name": "Heat curve outdoor temperature point 2 (both circuits)"
       },
       "input_heat_curve_x_coordinate_3": {
-        "name": "Heat Curve X Coordinate 3"
+        "name": "Heat curve outdoor temperature point 3 (both circuits)"
       },
       "input_heat_curve_x_coordinate_4": {
-        "name": "Heat Curve X Coordinate 4"
+        "name": "Heat curve outdoor temperature point 4 (both circuits)"
       },
       "input_heat_curve_x_coordinate_5": {
-        "name": "Heat Curve X Coordinate 5"
+        "name": "Heat curve outdoor temperature point 5 (both circuits)"
       },
       "input_heat_curve_x_coordinate_6": {
-        "name": "Heat Curve X Coordinate 6"
+        "name": "Heat curve outdoor temperature point 6 (both circuits)"
       },
       "input_heat_curve_x_coordinate_7": {
-        "name": "Heat Curve X Coordinate 7"
+        "name": "Heat curve outdoor temperature point 7 (both circuits)"
       },
       "input_calculated_heating_demand": {
         "name": "Calculated Heating Demand"

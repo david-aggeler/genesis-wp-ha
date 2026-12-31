@@ -316,7 +316,7 @@ for(const c of order.filter(device)) {
   else if(isAlarmItem(id)) assert.equal(count,0,id);
   else if(c===pump&&chips.has(id)&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
    assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
-  else if(!/curve at|heat curve x coordinate/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(keyRegs[c]||[]).includes(s.attributes.register),id);
+  else if(!/curve at/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(keyRegs[c]||[]).includes(s.attributes.register),id);
  }
  if(['heating_system','additional_heating_circuits'].includes(c)) assert.match(body,/<genesis-wp-heating-curve/);
 }

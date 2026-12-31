@@ -279,13 +279,13 @@ Derived states use their native keys. Register states use controller codes.
 | input 1 | 98 | input_first_prioritised_demand.standby | Standby | Bereitschaft |
 | input 1 | 99 | input_first_prioritised_demand.no_demand | No demand | Keine Anforderung |
 | input 1 | 100 | input_first_prioritised_demand.off | Off | Aus |
-| input 20 | — | input_heat_curve_x_coordinate_1 | Heat Curve X Coordinate 1 | X-Koordinate 1 der Heizkurve |
-| input 21 | — | input_heat_curve_x_coordinate_2 | Heat Curve X Coordinate 2 | X-Koordinate 2 der Heizkurve |
-| input 22 | — | input_heat_curve_x_coordinate_3 | Heat Curve X Coordinate 3 | X-Koordinate 3 der Heizkurve |
-| input 23 | — | input_heat_curve_x_coordinate_4 | Heat Curve X Coordinate 4 | X-Koordinate 4 der Heizkurve |
-| input 24 | — | input_heat_curve_x_coordinate_5 | Heat Curve X Coordinate 5 | X-Koordinate 5 der Heizkurve |
-| input 25 | — | input_heat_curve_x_coordinate_6 | Heat Curve X Coordinate 6 | X-Koordinate 6 der Heizkurve |
-| input 26 | — | input_heat_curve_x_coordinate_7 | Heat Curve X Coordinate 7 | X-Koordinate 7 der Heizkurve |
+| input 20 | — | input_heat_curve_x_coordinate_1 | Heat curve outdoor temperature point 1 (both circuits) | Außentemperaturpunkt 1 der Heizkurve (beide Heizkreise) |
+| input 21 | — | input_heat_curve_x_coordinate_2 | Heat curve outdoor temperature point 2 (both circuits) | Außentemperaturpunkt 2 der Heizkurve (beide Heizkreise) |
+| input 22 | — | input_heat_curve_x_coordinate_3 | Heat curve outdoor temperature point 3 (both circuits) | Außentemperaturpunkt 3 der Heizkurve (beide Heizkreise) |
+| input 23 | — | input_heat_curve_x_coordinate_4 | Heat curve outdoor temperature point 4 (both circuits) | Außentemperaturpunkt 4 der Heizkurve (beide Heizkreise) |
+| input 24 | — | input_heat_curve_x_coordinate_5 | Heat curve outdoor temperature point 5 (both circuits) | Außentemperaturpunkt 5 der Heizkurve (beide Heizkreise) |
+| input 25 | — | input_heat_curve_x_coordinate_6 | Heat curve outdoor temperature point 6 (both circuits) | Außentemperaturpunkt 6 der Heizkurve (beide Heizkreise) |
+| input 26 | — | input_heat_curve_x_coordinate_7 | Heat curve outdoor temperature point 7 (both circuits) | Außentemperaturpunkt 7 der Heizkurve (beide Heizkreise) |
 | input 131 | — | input_heating_season_integral_value | Heating Season Integral Value | Integralwert der Heizsaison |
 | input 45 | — | input_hgw_supply_line_temperature | HGW Supply Line Temperature | HGW-Vorlauftemperatur |
 | input 128 | — | input_high_pressure_side | High Pressure Side | Hochdruckseite |
@@ -410,7 +410,7 @@ Derived states use their native keys. Register states use controller codes.
 | input 55 | 98 | input_second_prioritised_demand.standby | Standby | Bereitschaft |
 | input 55 | 99 | input_second_prioritised_demand.no_demand | No demand | Keine Anforderung |
 | input 55 | 100 | input_second_prioritised_demand.off | Off | Aus |
-| input 19 | — | input_selected_heat_curve | Selected Heat Curve | Gewählte Heizkurve |
+| input 19 | — | input_selected_heat_curve | Selected heat curve (both circuits) | Gewählte Heizkurve (beide Heizkreise) |
 | input 82 | — | input_smart_grid_state | Smart Grid state | Smart-Grid-Zustand |
 | input 82 | 1 | input_smart_grid_state.utility_block | Utility block | EVU-Sperre |
 | input 82 | 4 | input_smart_grid_state.normal | Normal | Normal |

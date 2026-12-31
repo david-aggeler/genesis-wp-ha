@@ -363,28 +363,28 @@
         "name": "Solltemperatur Heizkreis 1"
       },
       "input_selected_heat_curve": {
-        "name": "Gewählte Heizkurve"
+        "name": "Gewählte Heizkurve (beide Heizkreise)"
       },
       "input_heat_curve_x_coordinate_1": {
-        "name": "X-Koordinate 1 der Heizkurve"
+        "name": "Außentemperaturpunkt 1 der Heizkurve (beide Heizkreise)"
       },
       "input_heat_curve_x_coordinate_2": {
-        "name": "X-Koordinate 2 der Heizkurve"
+        "name": "Außentemperaturpunkt 2 der Heizkurve (beide Heizkreise)"
       },
       "input_heat_curve_x_coordinate_3": {
-        "name": "X-Koordinate 3 der Heizkurve"
+        "name": "Außentemperaturpunkt 3 der Heizkurve (beide Heizkreise)"
       },
       "input_heat_curve_x_coordinate_4": {
-        "name": "X-Koordinate 4 der Heizkurve"
+        "name": "Außentemperaturpunkt 4 der Heizkurve (beide Heizkreise)"
       },
       "input_heat_curve_x_coordinate_5": {
-        "name": "X-Koordinate 5 der Heizkurve"
+        "name": "Außentemperaturpunkt 5 der Heizkurve (beide Heizkreise)"
       },
       "input_heat_curve_x_coordinate_6": {
-        "name": "X-Koordinate 6 der Heizkurve"
+        "name": "Außentemperaturpunkt 6 der Heizkurve (beide Heizkreise)"
       },
       "input_heat_curve_x_coordinate_7": {
-        "name": "X-Koordinate 7 der Heizkurve"
+        "name": "Außentemperaturpunkt 7 der Heizkurve (beide Heizkreise)"
       },
       "input_calculated_heating_demand": {
         "name": "Berechneter Heizbedarf"
