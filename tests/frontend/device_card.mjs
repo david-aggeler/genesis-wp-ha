@@ -335,6 +335,9 @@ assert.match(html(card), /class="alarms"/);
 const strip=html(card).match(/<div class="alarms"[^>]*>(.*?)<\/div>/)?.[1];
 assert.equal(strip,alarms[0][1].attributes.friendly_name);
 for(const [,state] of alarms.slice(1)) assert.ok(!strip.includes(state.attributes.friendly_name));
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-254
+{ const drawing=new Card(); drawing.setConfig({device:'internal_heat_pump',entry:fixture.entry,layout:'diagram'}); drawing.hass=hass;
+  assert.doesNotMatch(html(drawing),/class="alarms"/); }
 alarms[0][1].state='off'; card.hass=hass;
 assert.doesNotMatch(html(card), /class="alarms"/);
 // Missing child, another entry, disabled entities and untrusted text are safe.

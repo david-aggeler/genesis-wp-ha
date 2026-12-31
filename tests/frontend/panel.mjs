@@ -17,9 +17,11 @@ assert.ok(Panel);
 const p=new Panel(); p.hass=hass;
 const html=()=>p.shadowRoot.innerHTML;
 const styles=()=>html().split('<style>')[1].split('</style>')[0];
-const order=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
+const order=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','hot_water','cooling','pool','alarms','electric_meter_and_energy','controller'];
 const device=c=>Object.entries(hass.devices).find(([,d])=>d.identifiers.some(([dom,id])=>dom==='genesis_wp'&&id===`${hass.entry}_${c}`));
 const keyRegs={internal_heat_pump:['input_54','input_9','input_10','input_11'],heating_system:['holding_5','input_12','input_18'],additional_heating_circuits:['derived_hc2_room_set_point','input_40','input_147'],hot_water:['input_15','input_17'],cooling:['input_106'],pool:['input_119','input_120'],controller:['input_13','input_157','input_158']};
+const present=c=>c==='alarms'||device(c);
+const isAlarmItem=id=>hass.entities[id]&&!hass.entities[id].disabled_by&&['alarms','ksm'].includes(hass.states[id].attributes.group)&&!/^(holding|coil)_/.test(hass.states[id].attributes.register);
 const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.register===r);
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-214
 {
@@ -146,16 +148,48 @@ for (const [language,label,missing,off,on] of [
   assert.equal(tile?.match(/<div class="state">([^<]+)<\/div>/)?.[1],off,`${language} cooling with enable coil on`);
  }
 }
-// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-208
-for (const [language,label] of [['en','Refrigerant safety (KSM)'],['de','Kältemittel-Sicherheitsmodul (KSM)']]) {
-  const panel=new Panel();
-  panel.hass={...hass,language};
-  const overview=panel.shadowRoot.innerHTML;
-  assert.equal(overview.match(/data-tab="ksm"[^>]*>([^<]+)/)[1].trim(),label);
-  const tile=overview.split('data-tile="ksm"')[1].split('</ha-card>')[0];
-  assert.equal(tile.match(/<span>([^<]+)<\/span>/)[1],label);
-  panel.route={path:'/genesis-wp/ksm'};
-  assert.equal(panel.shadowRoot.innerHTML.match(/<h2>([^<]+)<\/h2>/)[1],label);
+// DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-208 genesis-wp-ha/ac-254
+for (const [language,title,ksm,none,inactive] of [['en','Alarms','Refrigerant safety (KSM)','No active alarms','not active'],['de','Alarme','Kältemittel-Sicherheitsmodul (KSM)','Keine aktiven Alarme','nicht aktiv']]) {
+  const items=Object.keys(hass.states).filter(isAlarmItem);
+  const faults=items.filter(id=>hass.states[id].attributes.register!=='input_413');
+  const quiet={...hass.states};
+  for(const id of faults) quiet[id]={...quiet[id],state:id.startsWith('binary_sensor.')?'off':'0'};
+  const show=states=>{const panel=new Panel();panel.hass={...hass,language,states};const overview=panel.shadowRoot.innerHTML;
+   const views=Object.fromEntries(order.filter(present).map(c=>{panel.route={path:'/genesis-wp/'+c};return [c,panel.shadowRoot.innerHTML];}));
+   panel.route={path:'/genesis-wp/ksm'};return {overview,views,old:panel.shadowRoot.innerHTML};};
+  const sections=out=>Object.fromEntries(out.split('data-alarms="').slice(1).map(x=>[x.split('"')[0],x.split('</ha-card>')[0]]));
+  const tile=out=>out.split('data-tile="alarms"')[1].split('</ha-card>')[0];
+  const calm=show(quiet);
+  assert.equal(calm.overview.match(/data-tab="alarms"[^>]*>([^<]+)/)[1].trim(),title);
+  assert.doesNotMatch(calm.overview,/data-(tab|tile|section)="ksm"/);
+  assert.equal(calm.old,calm.overview);
+  assert.ok(tile(calm.overview).includes(`<div class="state">${none}</div>`));
+  const parts=sections(calm.views.alarms);
+  assert.deepEqual(Object.keys(parts),['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'].filter(c=>device(c)&&items.some(id=>hass.entities[id].device_id===device(c)[0])));
+  assert.equal(parts.ksm.match(/<h2>([^<]+)<\/h2>/)[1],ksm);
+  for(const id of items) {
+   const owner=Object.keys(parts).find(c=>device(c)[0]===hass.entities[id].device_id);
+   assert.equal(calm.views.alarms.split(`data-entity="${id}"`).length,2,id);
+   const [direct,collapsed='']=parts[owner].split('<details>');
+   assert.ok((faults.includes(id)?collapsed:direct).includes(`data-entity="${id}"`),id);
+   for(const [c,out] of Object.entries(calm.views)) if(c!=='alarms') assert.ok(!out.includes(`data-entity="${id}"`),`${c}: ${id}`);
+  }
+  for(const part of Object.values(parts)) {
+   const count=(part.split('<details>')[1]?.match(/data-entity=/g)||[]).length;
+   if(count) assert.ok(part.includes(`<summary>${count} ${inactive}</summary>`));
+  }
+  // One active alarm of each kind: a problem sensor, a KSM fault and a secondary-unit register.
+  const raised=[items.find(id=>quiet[id].attributes.device_class==='problem'),entity('dinput_251'),entity('input_160')];
+  assert.ok(raised.every(Boolean));
+  const loud={...quiet,[raised[0]]:{...quiet[raised[0]],state:'on'},[raised[1]]:{...quiet[raised[1]],state:'on'},[raised[2]]:{...quiet[raised[2]],state:'1'}};
+  const missing=items.find(id=>quiet[id].attributes.device_class==='problem'&&id!==raised[0]);
+  loud[missing]={...loud[missing],state:'unavailable'};
+  const alert=show(loud);
+  assert.match(alert.overview,/data-tab="alarms"[^>]*>[^<]+<span class="badge">3<\/span>/);
+  assert.equal((alert.overview.match(/class="badge"/g)||[]).length,2,'only the Alarms tab and tile count');
+  assert.match(tile(alert.overview),/class="badge">3 /);
+  const direct=Object.values(sections(alert.views.alarms)).map(x=>x.split('<details>')[0]).join('');
+  for(const id of [...raised,missing]) assert.ok(direct.includes(`data-entity="${id}"`),id);
 }
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-200
 for (const [language,first,second] of [['en','Circuit 1','Circuit 2'],['de','Heizkreis 1','Heizkreis 2']]) {
@@ -176,7 +210,7 @@ for (const [language,first,second] of [['en','Circuit 1','Circuit 2'],['de','Hei
   }
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-82
-assert.deepEqual([...html().matchAll(/data-section="([^"]+)"/g)].map(m=>m[1]),order.filter(device));
+assert.deepEqual([...html().matchAll(/data-section="([^"]+)"/g)].map(m=>m[1]),order.filter(present));
 // Tiles carry only key readings the energy flow does not already show.
 for(const [c,keys] of Object.entries({internal_heat_pump:[9],heating_system:[18],additional_heating_circuits:[147],hot_water:[15,17],cooling:[106],pool:[119,120]})) {
  const tile=html().split(`data-tile="${c}"`)[1]?.split('</ha-card>')[0]; assert.ok(tile,c);
@@ -186,8 +220,7 @@ for(const [c,keys] of Object.entries({internal_heat_pump:[9],heating_system:[18]
 for(const c of order.filter(device)) {
  const tile=html().split(`data-tile="${c}"`)[1].split('</ha-card>')[0];
  const [did]=device(c);
- const hasAlarms=Object.entries(hass.entities).some(([id,e])=>e.device_id===did&&!e.disabled_by&&id.startsWith('binary_sensor.')&&hass.states[id]?.attributes.device_class==='problem');
- if(hasAlarms||c==='internal_heat_pump') assert.match(tile,/<div class="state">/,c);
+ if(c==='internal_heat_pump') assert.match(tile,/<div class="state">/,c);
  assert.doesNotMatch(tile,/\d+ values/,c);
  // A tile repeats flow readings only as the fallback for an otherwise empty tile.
  if(tile.includes('<div class="state">')||!(keyRegs[c]||[]).every(r=>['input_10','input_11','input_54','input_157','input_158','input_41','input_12','input_40','input_13'].includes(r))) for(const r of ['input_10','input_11','input_54','input_157','input_158','input_41','input_12','input_40','input_13']) { const id=entity(r); if(id) assert.ok(!tile.includes(`data-entity="${id}"`),c+': '+r); }
@@ -216,7 +249,7 @@ assert.ok(chips.has(entity('input_9')));
  }
  panel.hass=sample;
  panel.route={path:'/genesis-wp/'+pump};
- const groups=panel.shadowRoot.innerHTML.split('>Measurements<')[1].split('>Alarms<')[0];
+ const groups=panel.shadowRoot.innerHTML.split('>Measurements<')[1].split('>Limits and settings<')[0];
  const [measurements,status]=groups.split('>Status<');
  assert.match(measurements,/data-entity="sensor\.extra"/);
  assert.match(status,/data-entity="binary_sensor\.extra"/);
@@ -229,7 +262,7 @@ assert.ok(chips.has(entity('input_9')));
  assert.ok(!chips.has(fan));
  const panel=new Panel();
  panel.hass=hass;
- panel.route={path:'/genesis-wp/ksm'};
+ panel.route={path:'/genesis-wp/alarms'};
  assert.ok(panel.shadowRoot.innerHTML.includes(`data-entity="${fan}"`));
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-202
@@ -256,14 +289,14 @@ for(const c of order.filter(device)) {
  p.route={path:'/genesis-wp/'+c};
  const body=html();
  let previous=-1;
- for(const group of ['Measurements','Status','Alarms','Limits and settings']) {const i=body.indexOf('>'+group+'<');assert.ok(i>previous,group);previous=i;}
+ for(const group of ['Measurements','Status','Limits and settings']) {const i=body.indexOf('>'+group+'<');assert.ok(i>previous,group);previous=i;}
  assert.match(body,/<details><summary>Limits and settings/);
  const [did]=device(c);
  for(const [id,e] of Object.entries(hass.entities).filter(([,e])=>e.device_id===did&&!e.disabled_by)) {
   const s=hass.states[id]; if(!s) continue;
   const count=body.split(`data-entity="${id}"`).length-1;
   if(s.attributes.group==='heating_system') assert.equal(count,0,id);
-  else if(id.startsWith('binary_sensor.')&&s.attributes.device_class==='problem'&&s.state==='off') assert.equal(count,0);
+  else if(isAlarmItem(id)) assert.equal(count,0,id);
   else if(c===pump&&chips.has(id)&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
    assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
   else if(!/curve at|heat curve x coordinate/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(keyRegs[c]||[]).includes(s.attributes.register),id);
@@ -290,7 +323,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
 {
   p.route={path:'/genesis-wp'};
   const tabs=[...html().matchAll(/<button role="tab" data-tab="([^"]*)"/g)].map(m=>m[1]);
-  assert.deepEqual(tabs,['','history',...order.filter(device)]);
+  assert.deepEqual(tabs,['','history',...order.filter(present)]);
   const stop=()=>{};
   p._activate({target:{closest:()=>({dataset:{tab:'heating_system'}})},stopPropagation:stop});
   assert.match(html(),/data-tab="heating_system" aria-selected="true"/);

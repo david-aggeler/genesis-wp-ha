@@ -588,7 +588,7 @@ export class GenesisWpDeviceCard extends HTMLElement {
           : `<svg viewBox="${VIEWS[category]}" role="img" aria-label="${escapeText(title)}"><g>${parts}</g>${pipes}${frontParts}${tags}</svg>${legend}`;
         // layout 'diagram': the sidebar panel lists the values itself.
         if(!diagram) body+=this._panel(category,panel);
-        if(activeAlarms.length) body+=`<div class="alarms" role="status">${activeAlarms.map(e=>escapeText(this._fullName(e))).join('<br>')}</div>`;
+        if(activeAlarms.length && !diagram) body+=`<div class="alarms" role="status">${activeAlarms.map(e=>escapeText(this._fullName(e))).join('<br>')}</div>`;
       }
     }
     const diagram=this._config.layout==='diagram';
