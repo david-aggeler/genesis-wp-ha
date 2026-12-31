@@ -6,6 +6,7 @@ import { patch, debug } from './patch.js';
 import { basisText, enumLabel, ensureTranslations, language, missingText, reasonText, shortLabel, stateText, translatedName } from './labels.js';
 import { diagramRegisters, FLOW_SPEED, GenesisWpDeviceCard, normalizeFlowSpeed, temperatureColor, toCelsius } from './genesis-wp-device-card.js';
 import { GenesisWpHeatingCurveCard } from './genesis-wp-heating-curve-card.js';
+import { GenesisWpOverview } from './genesis-wp-overview.js';
 
 // DHF-REQ: genesis-wp-ha/requirement-15
 const SECTIONS=['internal_heat_pump','heating_system','additional_heating_circuits','external_heater','buffer_tank','hot_water','cooling','pool','ksm','electric_meter_and_energy','controller'];
@@ -40,14 +41,14 @@ const FLOW_SPEED_STORAGE = 'genesis_wp_flow_speed';
 // DHF-REQ: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-200
 // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-208
 const TEXT={
- en:{title:'Heat pump',overview:'Overview',energy_flow:'Energy flow',ground:'Ground loop',heat_pump:'Heat pump',buffer_tank:'Buffer tank',house:'House',
+ en:{title:'Heat pump',overview:'Overview',history:'History',energy_flow:'Energy flow',ground:'Ground loop',heat_pump:'Heat pump',buffer_tank:'Buffer tank',house:'House',
   supply_hc1:'Circuit 1 supply',supply_hc2:'Circuit 2 supply',heating_curve:'Heating curve',
   room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
   compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
   alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_alarms:'No alarms',values:'{n} values',entry:'Plant',language:'Language',
   section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',buffer_tank:'Buffer tank',
    hot_water:'Hot water',cooling:'Cooling',pool:'Pool',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
- de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
+ de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',history:'Verlauf',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
   supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve',
   room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
   compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
@@ -276,9 +277,11 @@ export class GenesisWpPanel extends HTMLElement {
  _render(){if(!this._hass)return;
   // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
   ensureTranslations(this._hass,this._language,this._rerender);
-  for(const [tag,cls] of [['genesis-wp-device-card',GenesisWpDeviceCard],['genesis-wp-heating-curve-card',GenesisWpHeatingCurveCard]])
+  for(const [tag,cls] of [['genesis-wp-device-card',GenesisWpDeviceCard],['genesis-wp-heating-curve-card',GenesisWpHeatingCurveCard],['genesis-wp-overview',GenesisWpOverview]])
    if(!customElements.get(tag))customElements.define(tag,cls);
   const {entries,entry,sections,entities}=this._data();const selected=sections.find(s=>s.category===this._section);
+  // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-251
+  const hasHistory=sections.some(s=>s.category==='internal_heat_pump'),history=hasHistory&&this._section==='history';
   const badge=s=>entities.filter(e=>e.deviceId===s.id&&alarm(e)&&e.state.state==='on').length;
   const select=entries.length>1?`<select data-entry aria-label="${esc(this._t('entry'))}">${entries.map(e=>`<option value="${esc(e)}"${e===entry?' selected':''}>${esc(this._titles?.[e]||e)}</option>`).join('')}</select>`:'';
   const options = Object.entries(LANGUAGES).map(([value, label]) =>
@@ -286,13 +289,15 @@ export class GenesisWpPanel extends HTMLElement {
   const languages = `<select data-language aria-label="${esc(this._t('language'))}">${options}</select>`;
   // Keep language first so positional patching never reuses a plant's live selection.
   const toolbar=`<div class="toolbar"><ha-menu-button></ha-menu-button><div class="name">${esc(this._t('title'))}</div>${languages}${select}</div>`;
-  const tabs=`<nav class="tabs" role="tablist"><button role="tab" data-tab="" aria-selected="${!selected}">${esc(this._t('overview'))}</button>${sections.map(s=>{const n=badge(s);return `<button role="tab" data-tab="${s.category}" aria-selected="${selected?.category===s.category}">${esc(this._sectionName(s))}${n?` <span class="badge">${n}</span>`:''}</button>`;}).join('')}</nav>`;
-  const body=selected?this._detail(selected,entities,entry):this._overview(sections,entities);
+  const tabs=`<nav class="tabs" role="tablist"><button role="tab" data-tab="" aria-selected="${!selected&&!history}">${esc(this._t('overview'))}</button>${hasHistory?`<button role="tab" data-tab="history" aria-selected="${history}">${esc(this._t('history'))}</button>`:''}${sections.map(s=>{const n=badge(s);return `<button role="tab" data-tab="${s.category}" aria-selected="${selected?.category===s.category}">${esc(this._sectionName(s))}${n?` <span class="badge">${n}</span>`:''}</button>`;}).join('')}</nav>`;
+  const body=history?`<genesis-wp-overview data-overview="${esc(entry)}"></genesis-wp-overview>`:selected?this._detail(selected,entities,entry):this._overview(sections,entities);
   const result=patch(this.shadowRoot,`<style>${CSS}</style>${toolbar}${tabs}<main${selected&&DIAGRAMS.includes(selected.category)?' class="wide"':''}>${body}</main>`);
   if(result!=='unchanged')debug('render',this._section||'overview',result);
   const menu=this.shadowRoot.querySelector?.('ha-menu-button');if(menu){menu.hass=this._hass;menu.narrow=this._narrow;}
   for(const card of this.shadowRoot.querySelectorAll('[data-curve]')){const config=this._curveConfig(card.dataset);const key=JSON.stringify(config);
    if(card.__config!==key){card.__config=key;card.setConfig?.(config);}card.hass=this._hass;}
+  for(const view of this.shadowRoot.querySelectorAll('[data-overview]')){const config={entry:view.dataset.overview,panel_language:this._language};const key=JSON.stringify(config);
+   if(view.__config!==key){view.__config=key;view.setConfig?.(config);}view.hass=this._hass;}
   for(const card of this.shadowRoot.querySelectorAll('[data-diagram]')){const config={device:card.dataset.diagram,entry:card.dataset.entry,layout:'diagram',flow_speed:this._flowSpeed,panel_language:this._language};const key=JSON.stringify(config);
    if(card.__config!==key){card.__config=key;card.setConfig?.(config);}card.hass=this._hass;
    const box=card.parentNode;if(box?.classList){this._overflow(box);

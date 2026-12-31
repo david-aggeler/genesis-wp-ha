@@ -29,9 +29,9 @@ export const TEXTS = {
     'heating limit: no space heating above': 'Heizgrenze: kein Heizbetrieb über',
     'measured supply': 'gemessener Vorlauf', 'outdoor temperature [°C]': 'Aussentemperatur [°C]',
     'supply temperature [°C]': 'Vorlauftemperatur [°C]',
-    // Overview card
+    // Compressor and buffer overview
     'Compressor and buffer overview': 'Verdichter und Puffer im Überblick',
-    'Starts today': 'Starts heute', 'Total': 'Gesamt', 'Short heating runs': 'Kurze Heizläufe', 'Today': 'Heute',
+    'Starts today': 'Starts heute', 'Hot water': 'Warmwasser', 'Total': 'Gesamt', 'Short heating runs': 'Kurze Heizläufe', 'Today': 'Heute',
     'Heating run length': 'Heizlaufdauer', 'Heating run mean': 'Mittelwert', 'Running hours': 'Laufzeit',
     'Heat today': 'Wärme heute', 'Produced': 'Erzeugt', 'To the rooms': 'An die Räume', 'Coverage': 'Abdeckung',
     'Buffer': 'Puffer', 'Median restart margin': 'Mediane Neustartreserve', 'Reference': 'Referenz',
