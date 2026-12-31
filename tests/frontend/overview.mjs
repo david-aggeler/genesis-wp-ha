@@ -117,13 +117,12 @@ const hass = {
       entity('input_12', [[0, 33], [15, 34]]),
       entity('input_147', [[0, 32], [15, 31]]),
       entity('input_68', [[0, 35], [15, 36]]),
-      entity('input_30', [[0, -4], [15, 2]]),
       entity('derived_heat_to_rooms', [
         ...Array.from({length: 1440}, (_, i) => i % 2 ? [i, 3000, 'W'] : [i, 2, 'kW']),
         [1439.5, 3000, 'mW'],
       ]),
     ].filter(([id]) => message.entity_ids.includes(id)).flatMap(([id, samples]) => {
-      const measurements = ['dinput_209', 'input_41', 'input_12', 'input_147', 'input_68', 'derived_heat_to_rooms', 'input_30'];
+      const measurements = ['dinput_209', 'input_41', 'input_12', 'input_147', 'input_68', 'derived_heat_to_rooms'];
       if (measurements.some(key => byRegister[key] === id)) {
         if (historyScenario === 'missing-lanes') return [];
         if (historyScenario === 'invalid-lanes') return [[id, rows([[0, 'unavailable'], [10, 'unknown']])]];
@@ -253,7 +252,7 @@ for (const [i, [start, duration]] of [[10, 5], [20, 20], [50, 90], [150, 40]].en
 }
 const lanes = new Map([...html().matchAll(/<svg data-lane viewBox="0 0 (\d+) (\d+)"[^>]*aria-label="([^"]+)"[^>]*>(.*?)<\/svg>/gs)]
   .map(([, w, height, name, traces]) => [name, {width: Number(w), height: Number(height), traces}]));
-assert.deepEqual([...lanes.keys()], ['Compressor', 'FR2', 'Buffer [°C]', 'Heat to the rooms [kW]', 'Calculated heating demand [–]', 'Utility block']);
+assert.deepEqual([...lanes.keys()], ['Compressor', 'FR2', 'Buffer [°C]', 'Heat to the rooms [kW]', 'Utility block']);
 // DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-199
 const blocks = [...lanes.get('Utility block').traces.matchAll(/<rect[^>]*x="([^"]+)"[^>]*width="([^"]+)"/g)];
 assert.equal(blocks.length, 1);
@@ -270,9 +269,6 @@ assert.deepEqual(paths('Buffer [°C]'), [
   'M0.000,40.57H8.750V49.71H840.000',
   'M0.000,13.14H8.750V4.00H840.000',
 ]);
-// DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-261
-assert.deepEqual(paths('Calculated heating demand [–]'), ['M0.000,52.00H8.750V4.00H840.000']);
-assert.match(lanes.get('Calculated heating demand [–]').traces, /<line class="zero" x1="0" x2="840" y1="20.00" y2="20.00"\/>/);
 const [heat] = paths('Heat to the rooms [kW]');
 assert.match(heat, /^M0\.000,20\.00H0\.583V4\.00H1\.167V20\.00/);
 assert.match(heat, /H839\.708V51\.95H840\.000$/);
@@ -290,7 +286,7 @@ const lane = {getBoundingClientRect: () => bounds};
 card.pointermove({clientX: bounds.left + 15, target: {closest: selector => selector === '[data-lane]' ? lane : null}});
 const hoverMarkup = () => card.shadowRoot.output.innerHTML;
 const hover = () => hoverMarkup().replace(/<[^>]+>/g, '');
-assert.equal(hover(), '12:15 · Compressor off · FR2 on · T31 buffer 29.0 °C · T33 supply 34.0 °C · Circuit 2 set point 31.0 °C · Charge set point 36.0 °C · Heat to the rooms 3.0 kW · Calculated heating demand 2.0 · Smart Grid Normal');
+assert.equal(hover(), '12:15 · Compressor off · FR2 on · T31 buffer 29.0 °C · T33 supply 34.0 °C · Circuit 2 set point 31.0 °C · Charge set point 36.0 °C · Heat to the rooms 3.0 kW · Smart Grid Normal');
 
 // DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-152
 function renderedLinks(markup, root) {
@@ -316,13 +312,13 @@ assert.ok(fr2);
 for (const [key, name] of [
   ['dinput_209', 'FR2'], ['input_41', 'T31 buffer'], ['input_12', 'T33 supply'],
   ['input_147', 'Circuit 2 set point'], ['input_68', 'Charge set point'],
-  ['derived_heat_to_rooms', 'Heat to the rooms'], ['input_30', 'Calculated heating demand'],
+  ['derived_heat_to_rooms', 'Heat to the rooms'],
 ]) {
   const trace = links.find(node => node.tag.startsWith('<path') && node.dataset.entity === byRegister[key]);
   assert.equal(trace?.getAttribute('aria-label'), name);
 }
 const readoutKeys = ['dinput_199', 'dinput_209', 'input_41', 'input_12', 'input_147', 'input_68',
-  'derived_heat_to_rooms', 'input_30', 'input_82'];
+  'derived_heat_to_rooms', 'input_82'];
 const hoverLinks = renderedLinks(hoverMarkup(), card.shadowRoot);
 assert.deepEqual(hoverLinks.map(node => node.dataset.entity), readoutKeys.map(key => byRegister[key]));
 const readoutStart = events.length;
@@ -397,7 +393,7 @@ const historyRegressions = [
   }],
   ...['missing-lanes', 'invalid-lanes'].map(scenario => [scenario, () => {
     assert.deepEqual([...html().matchAll(/<h3>([^<]+)<span class="lane-status">Unavailable locally<\/span><\/h3>/g)]
-      .map(([, title]) => title), ['FR2', 'Buffer [°C]', 'Heat to the rooms [kW]', 'Calculated heating demand [–]']);
+      .map(([, title]) => title), ['FR2', 'Buffer [°C]', 'Heat to the rooms [kW]']);
     assert.match(compressorLane(), /class="run"/);
   }]),
   ['total-error', () => {
