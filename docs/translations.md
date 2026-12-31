@@ -75,15 +75,15 @@ Derived states use their native keys. Register states use controller codes.
 | holding 321 | 2 | holding_enabled_immersion_heater.internal | Internal | Intern |
 | holding 75 | — | holding_external_additional_heater_start | External Additional Heater Start | Start des externen Zusatzheizers |
 | holding 78 | — | holding_external_additional_heater_stop | External Additional Heater Stop | Stopp des externen Zusatzheizers |
-| holding 304 | — | holding_external_heater_outdoor_temp_limit | External Heater Outdoor Temp Limit | Außentemperaturgrenze für externen Zusatzheizer |
+| holding 304 | — | holding_external_heater_outdoor_temp_limit | External Heater Outdoor Temp Limit | Aussentemperaturgrenze für externen Zusatzheizer |
 | holding 116 | — | holding_fixed_system_supply_set_point | Fixed System Supply Set Point | Fester Systemvorlaufsollwert |
 | holding 63 | — | holding_gear_shift_delay_cooling | Gear Shift Delay Cooling | Stufenwechselverzögerung für Kühlung |
 | holding 61 | — | holding_gear_shift_delay_heating | Gear Shift Delay Heating | Stufenwechselverzögerung für Heizung |
 | holding 62 | — | holding_gear_shift_delay_pool | Gear Shift Delay Pool | Stufenwechselverzögerung für Pool |
-| holding 16 | — | holding_heating_season_stop_temperature | Heating Limit Outdoor Temperature | Heizgrenze (Außentemperatur) |
-| holding 72 | — | holding_hot_gas_pump_lower_stop_limit_temperature_discharge_pipe | Hot Gas Pump Lower Stop Limit Temperature Discharge Pipe | Untere Abschalttemperatur der Heißgaspumpe am Heißgasrohr |
-| holding 71 | — | holding_hot_gas_pump_start_temperature_discharge_pipe | Hot Gas Pump Start Temperature Discharge Pipe | Heißgastemperatur zum Start der Heißgaspumpe |
-| holding 73 | — | holding_hot_gas_pump_upper_stop_limit_temperature_discharge_pipe | Hot Gas Pump Upper Stop Limit Temperature Discharge Pipe | Obere Abschalttemperatur der Heißgaspumpe am Heißgasrohr |
+| holding 16 | — | holding_heating_season_stop_temperature | Heating Limit Outdoor Temperature | Heizgrenze (Aussentemperatur) |
+| holding 72 | — | holding_hot_gas_pump_lower_stop_limit_temperature_discharge_pipe | Hot Gas Pump Lower Stop Limit Temperature Discharge Pipe | Untere Abschalttemperatur der Heissgaspumpe am Heissgasrohr |
+| holding 71 | — | holding_hot_gas_pump_start_temperature_discharge_pipe | Hot Gas Pump Start Temperature Discharge Pipe | Heissgastemperatur zum Start der Heissgaspumpe |
+| holding 73 | — | holding_hot_gas_pump_upper_stop_limit_temperature_discharge_pipe | Hot Gas Pump Upper Stop Limit Temperature Discharge Pipe | Obere Abschalttemperatur der Heissgaspumpe am Heissgasrohr |
 | holding 125 | — | holding_input_power_limit | Input Power Limit | Begrenzung der Leistungsaufnahme |
 | holding 3 | — | holding_max_limitation | Max Limitation | Obergrenze |
 | holding 108 | — | holding_max_limitation_set_point_curve_radiator_mix_valve_1 | Max Limitation Set Point Curve Radiator Mix Valve 1 | Obergrenze der Heizkörperkurve an Mischer 1 |
@@ -91,10 +91,10 @@ Derived states use their native keys. Register states use controller codes.
 | holding 209 | — | holding_max_limitation_set_point_curve_radiator_mix_valve_3 | Max Limitation Set Point Curve Radiator Mix Valve 3 | Obergrenze der Heizkörperkurve an Mischer 3 |
 | holding 240 | — | holding_max_limitation_set_point_curve_radiator_mix_valve_4 | Max Limitation Set Point Curve Radiator Mix Valve 4 | Obergrenze der Heizkörperkurve an Mischer 4 |
 | holding 249 | — | holding_max_limitation_set_point_curve_radiator_mix_valve_5 | Max Limitation Set Point Curve Radiator Mix Valve 5 | Obergrenze der Heizkörperkurve an Mischer 5 |
-| holding 88 | — | holding_maximum_allowed_gear_in_cooling | Maximum Allowed Gear In Cooling | Größte zulässige Kühlstufe |
-| holding 27 | — | holding_maximum_allowed_gear_in_heating | Maximum Allowed Gear In Heating | Größte zulässige Heizstufe |
-| holding 86 | — | holding_maximum_allowed_gear_in_pool | Maximum Allowed Gear In Pool | Größte zulässige Poolstufe |
-| holding 28 | — | holding_maximum_allowed_gear_in_tap_water | Maximum Allowed Gear In Tap Water | Größte zulässige Warmwasserstufe |
+| holding 88 | — | holding_maximum_allowed_gear_in_cooling | Maximum Allowed Gear In Cooling | Grösste zulässige Kühlstufe |
+| holding 27 | — | holding_maximum_allowed_gear_in_heating | Maximum Allowed Gear In Heating | Grösste zulässige Heizstufe |
+| holding 86 | — | holding_maximum_allowed_gear_in_pool | Maximum Allowed Gear In Pool | Grösste zulässige Poolstufe |
+| holding 28 | — | holding_maximum_allowed_gear_in_tap_water | Maximum Allowed Gear In Tap Water | Grösste zulässige Warmwasserstufe |
 | holding 119 | — | holding_maximum_phase_current | Maximum Phase Current | Maximaler Phasenstrom |
 | holding 4 | — | holding_min_limitation | Min Limitation | Untergrenze |
 | holding 107 | — | holding_min_limitation_set_point_curve_radiator_mix_valve_1 | Min Limitation Set Point Curve Radiator Mix Valve 1 | Untergrenze der Heizkörperkurve an Mischer 1 |
@@ -118,8 +118,8 @@ Derived states use their native keys. Register states use controller codes.
 | holding 0 | 1 | holding_operational_mode.off | Off | Aus |
 | holding 0 | 2 | holding_operational_mode.standby | Standby | Bereitschaft |
 | holding 0 | 3 | holding_operational_mode.on_auto | On (automatic) | Ein (Automatik) |
-| holding 118 | — | holding_outdoor_temperature_sensor | Outdoor Temperature Sensor | Außentemperaturfühler |
-| holding 117 | — | holding_outdoor_temperature_source | Outdoor temperature source | Quelle der Außentemperatur |
+| holding 118 | — | holding_outdoor_temperature_sensor | Outdoor Temperature Sensor | Aussentemperaturfühler |
+| holding 117 | — | holding_outdoor_temperature_source | Outdoor temperature source | Quelle der Aussentemperatur |
 | holding 117 | 0 | holding_outdoor_temperature_source.sensor | Sensor | Sensor |
 | holding 117 | 1 | holding_outdoor_temperature_source.bms | Building management system | Gebäudeleittechnik |
 | holding 58 | — | holding_pool_charge_set_point | Pool Charge Set Point | Ladesollwert des Pools |
@@ -130,14 +130,14 @@ Derived states use their native keys. Register states use controller codes.
 | holding 124 | 1 | holding_power_consumption_control.load_up | Load up | Erhöhte Last |
 | holding 124 | 2 | holding_power_consumption_control.utility_block | Utility block | EVU-Sperre |
 | holding 124 | 3 | holding_power_consumption_control.maximum | Maximum | Maximum |
-| holding 307 | — | holding_seasonal_cooling_temperature_outdoor_mixing_valve_2 | Seasonal Cooling Temperature Outdoor Mixing Valve 2 | Außentemperatur für die Kühlsaison an Mischer 2 |
-| holding 311 | — | holding_seasonal_cooling_temperature_outdoor_mixing_valve_3 | Seasonal Cooling Temperature Outdoor Mixing Valve 3 | Außentemperatur für die Kühlsaison an Mischer 3 |
-| holding 315 | — | holding_seasonal_cooling_temperature_outdoor_mixing_valve_4 | Seasonal Cooling Temperature Outdoor Mixing Valve 4 | Außentemperatur für die Kühlsaison an Mischer 4 |
-| holding 319 | — | holding_seasonal_cooling_temperature_outdoor_mixing_valve_5 | Seasonal Cooling Temperature Outdoor Mixing Valve 5 | Außentemperatur für die Kühlsaison an Mischer 5 |
-| holding 308 | — | holding_seasonal_heating_temperature_outdoor_mixing_valve_2 | Seasonal Heating Temperature Outdoor Mixing Valve 2 | Außentemperatur für die Heizsaison an Mischer 2 |
-| holding 312 | — | holding_seasonal_heating_temperature_outdoor_mixing_valve_3 | Seasonal Heating Temperature Outdoor Mixing Valve 3 | Außentemperatur für die Heizsaison an Mischer 3 |
-| holding 320 | — | holding_seasonal_heating_temperature_outdoor_mixing_valve_5 | Seasonal Heating Temperature Outdoor Mixing Valve 5 | Außentemperatur für die Heizsaison an Mischer 5 |
-| holding 316 | — | holding_seasonal_heating_temperature_outdoor_temp_mixing_valve_4 | Seasonal Heating Temperature Outdoor Temp Mixing Valve 4 | Außentemperatur für die Heizsaison an Mischer 4 |
+| holding 307 | — | holding_seasonal_cooling_temperature_outdoor_mixing_valve_2 | Seasonal Cooling Temperature Outdoor Mixing Valve 2 | Aussentemperatur für die Kühlsaison an Mischer 2 |
+| holding 311 | — | holding_seasonal_cooling_temperature_outdoor_mixing_valve_3 | Seasonal Cooling Temperature Outdoor Mixing Valve 3 | Aussentemperatur für die Kühlsaison an Mischer 3 |
+| holding 315 | — | holding_seasonal_cooling_temperature_outdoor_mixing_valve_4 | Seasonal Cooling Temperature Outdoor Mixing Valve 4 | Aussentemperatur für die Kühlsaison an Mischer 4 |
+| holding 319 | — | holding_seasonal_cooling_temperature_outdoor_mixing_valve_5 | Seasonal Cooling Temperature Outdoor Mixing Valve 5 | Aussentemperatur für die Kühlsaison an Mischer 5 |
+| holding 308 | — | holding_seasonal_heating_temperature_outdoor_mixing_valve_2 | Seasonal Heating Temperature Outdoor Mixing Valve 2 | Aussentemperatur für die Heizsaison an Mischer 2 |
+| holding 312 | — | holding_seasonal_heating_temperature_outdoor_mixing_valve_3 | Seasonal Heating Temperature Outdoor Mixing Valve 3 | Aussentemperatur für die Heizsaison an Mischer 3 |
+| holding 320 | — | holding_seasonal_heating_temperature_outdoor_mixing_valve_5 | Seasonal Heating Temperature Outdoor Mixing Valve 5 | Aussentemperatur für die Heizsaison an Mischer 5 |
+| holding 316 | — | holding_seasonal_heating_temperature_outdoor_temp_mixing_valve_4 | Seasonal Heating Temperature Outdoor Temp Mixing Valve 4 | Aussentemperatur für die Heizsaison an Mischer 4 |
 | holding 305 | — | holding_selected_mode_for_mixing_valve_2 | Selected Mode For Mixing Valve 2 | Betriebsart an Mischer 2 |
 | holding 309 | — | holding_selected_mode_for_mixing_valve_3 | Selected Mode For Mixing Valve 3 | Betriebsart an Mischer 3 |
 | holding 313 | — | holding_selected_mode_for_mixing_valve_4 | Selected Mode For Mixing Valve 4 | Betriebsart an Mischer 4 |
@@ -146,50 +146,50 @@ Derived states use their native keys. Register states use controller codes.
 | holding 298 | 0 | holding_selected_mode_mixing_valve_1.heat | Heat | Heizen |
 | holding 298 | 1 | holding_selected_mode_mixing_valve_1.cool | Cool | Kühlen |
 | holding 298 | 2 | holding_selected_mode_mixing_valve_1.auto | Auto | Automatik |
-| holding 109 | — | holding_set_point_curve_y_coordinate_1_mix_valve_1 | Heating circuit 2 curve at 17 °C outdoor | Heizkreis 2 bei 17 °C Außentemperatur (Heizkurve) |
+| holding 109 | — | holding_set_point_curve_y_coordinate_1_mix_valve_1 | Heating circuit 2 curve at 17 °C outdoor | Heizkreis 2 bei 17 °C Aussentemperatur (Heizkurve) |
 | holding 201 | — | holding_set_point_curve_y_coordinate_1_mix_valve_2 | Set Point Curve Y Coordinate 1 Mix Valve 2 | Y-Koordinate 1 der Sollwertkurve an Mischer 2 |
 | holding 210 | — | holding_set_point_curve_y_coordinate_1_mix_valve_3 | Set Point Curve Y Coordinate 1 Mix Valve 3 | Y-Koordinate 1 der Sollwertkurve an Mischer 3 |
 | holding 241 | — | holding_set_point_curve_y_coordinate_1_mix_valve_4 | Set Point Curve Y Coordinate 1 Mix Valve 4 | Y-Koordinate 1 der Sollwertkurve an Mischer 4 |
 | holding 250 | — | holding_set_point_curve_y_coordinate_1_mix_valve_5 | Set Point Curve Y Coordinate 1 Mix Valve 5 | Y-Koordinate 1 der Sollwertkurve an Mischer 5 |
-| holding 110 | — | holding_set_point_curve_y_coordinate_2_mix_valve_1 | Heating circuit 2 curve at 10 °C outdoor | Heizkreis 2 bei 10 °C Außentemperatur (Heizkurve) |
+| holding 110 | — | holding_set_point_curve_y_coordinate_2_mix_valve_1 | Heating circuit 2 curve at 10 °C outdoor | Heizkreis 2 bei 10 °C Aussentemperatur (Heizkurve) |
 | holding 202 | — | holding_set_point_curve_y_coordinate_2_mix_valve_2 | Set Point Curve Y Coordinate 2 Mix Valve 2 | Y-Koordinate 2 der Sollwertkurve an Mischer 2 |
 | holding 211 | — | holding_set_point_curve_y_coordinate_2_mix_valve_3 | Set Point Curve Y Coordinate 2 Mix Valve 3 | Y-Koordinate 2 der Sollwertkurve an Mischer 3 |
 | holding 242 | — | holding_set_point_curve_y_coordinate_2_mix_valve_4 | Set Point Curve Y Coordinate 2 Mix Valve 4 | Y-Koordinate 2 der Sollwertkurve an Mischer 4 |
 | holding 251 | — | holding_set_point_curve_y_coordinate_2_mix_valve_5 | Set Point Curve Y Coordinate 2 Mix Valve 5 | Y-Koordinate 2 der Sollwertkurve an Mischer 5 |
-| holding 111 | — | holding_set_point_curve_y_coordinate_3_mix_valve_1 | Heating circuit 2 curve at 5 °C outdoor | Heizkreis 2 bei 5 °C Außentemperatur (Heizkurve) |
+| holding 111 | — | holding_set_point_curve_y_coordinate_3_mix_valve_1 | Heating circuit 2 curve at 5 °C outdoor | Heizkreis 2 bei 5 °C Aussentemperatur (Heizkurve) |
 | holding 203 | — | holding_set_point_curve_y_coordinate_3_mix_valve_2 | Set Point Curve Y Coordinate 3 Mix Valve 2 | Y-Koordinate 3 der Sollwertkurve an Mischer 2 |
 | holding 212 | — | holding_set_point_curve_y_coordinate_3_mix_valve_3 | Set Point Curve Y Coordinate 3 Mix Valve 3 | Y-Koordinate 3 der Sollwertkurve an Mischer 3 |
 | holding 243 | — | holding_set_point_curve_y_coordinate_3_mix_valve_4 | Set Point Curve Y Coordinate 3 Mix Valve 4 | Y-Koordinate 3 der Sollwertkurve an Mischer 4 |
 | holding 252 | — | holding_set_point_curve_y_coordinate_3_mix_valve_5 | Set Point Curve Y Coordinate 3 Mix Valve 5 | Y-Koordinate 3 der Sollwertkurve an Mischer 5 |
-| holding 112 | — | holding_set_point_curve_y_coordinate_4_mix_valve_1 | Heating circuit 2 curve at 0 °C outdoor | Heizkreis 2 bei 0 °C Außentemperatur (Heizkurve) |
+| holding 112 | — | holding_set_point_curve_y_coordinate_4_mix_valve_1 | Heating circuit 2 curve at 0 °C outdoor | Heizkreis 2 bei 0 °C Aussentemperatur (Heizkurve) |
 | holding 204 | — | holding_set_point_curve_y_coordinate_4_mix_valve_2 | Set Point Curve Y Coordinate 4 Mix Valve 2 | Y-Koordinate 4 der Sollwertkurve an Mischer 2 |
 | holding 213 | — | holding_set_point_curve_y_coordinate_4_mix_valve_3 | Set Point Curve Y Coordinate 4 Mix Valve 3 | Y-Koordinate 4 der Sollwertkurve an Mischer 3 |
 | holding 244 | — | holding_set_point_curve_y_coordinate_4_mix_valve_4 | Set Point Curve Y Coordinate 4 Mix Valve 4 | Y-Koordinate 4 der Sollwertkurve an Mischer 4 |
 | holding 253 | — | holding_set_point_curve_y_coordinate_4_mix_valve_5 | Set Point Curve Y Coordinate 4 Mix Valve 5 | Y-Koordinate 4 der Sollwertkurve an Mischer 5 |
-| holding 113 | — | holding_set_point_curve_y_coordinate_5_mix_valve_1 | Heating circuit 2 curve at -5 °C outdoor | Heizkreis 2 bei -5 °C Außentemperatur (Heizkurve) |
+| holding 113 | — | holding_set_point_curve_y_coordinate_5_mix_valve_1 | Heating circuit 2 curve at -5 °C outdoor | Heizkreis 2 bei -5 °C Aussentemperatur (Heizkurve) |
 | holding 205 | — | holding_set_point_curve_y_coordinate_5_mix_valve_2 | Set Point Curve Y Coordinate 5 Mix Valve 2 | Y-Koordinate 5 der Sollwertkurve an Mischer 2 |
 | holding 214 | — | holding_set_point_curve_y_coordinate_5_mix_valve_3 | Set Point Curve Y Coordinate 5 Mix Valve 3 | Y-Koordinate 5 der Sollwertkurve an Mischer 3 |
 | holding 245 | — | holding_set_point_curve_y_coordinate_5_mix_valve_4 | Set Point Curve Y Coordinate 5 Mix Valve 4 | Y-Koordinate 5 der Sollwertkurve an Mischer 4 |
 | holding 254 | — | holding_set_point_curve_y_coordinate_5_mix_valve_5 | Set Point Curve Y Coordinate 5 Mix Valve 5 | Y-Koordinate 5 der Sollwertkurve an Mischer 5 |
-| holding 114 | — | holding_set_point_curve_y_coordinate_6_mix_valve_1 | Heating circuit 2 curve at -15 °C outdoor | Heizkreis 2 bei -15 °C Außentemperatur (Heizkurve) |
+| holding 114 | — | holding_set_point_curve_y_coordinate_6_mix_valve_1 | Heating circuit 2 curve at -15 °C outdoor | Heizkreis 2 bei -15 °C Aussentemperatur (Heizkurve) |
 | holding 206 | — | holding_set_point_curve_y_coordinate_6_mix_valve_2 | Set Point Curve Y Coordinate 6 Mix Valve 2 | Y-Koordinate 6 der Sollwertkurve an Mischer 2 |
 | holding 215 | — | holding_set_point_curve_y_coordinate_6_mix_valve_3 | Set Point Curve Y Coordinate 6 Mix Valve 3 | Y-Koordinate 6 der Sollwertkurve an Mischer 3 |
 | holding 246 | — | holding_set_point_curve_y_coordinate_6_mix_valve_4 | Set Point Curve Y Coordinate 6 Mix Valve 4 | Y-Koordinate 6 der Sollwertkurve an Mischer 4 |
 | holding 255 | — | holding_set_point_curve_y_coordinate_6_mix_valve_5 | Set Point Curve Y Coordinate 6 Mix Valve 5 | Y-Koordinate 6 der Sollwertkurve an Mischer 5 |
-| holding 115 | — | holding_set_point_curve_y_coordinate_7_mix_valve_1 | Heating circuit 2 curve at -25 °C outdoor | Heizkreis 2 bei -25 °C Außentemperatur (Heizkurve) |
+| holding 115 | — | holding_set_point_curve_y_coordinate_7_mix_valve_1 | Heating circuit 2 curve at -25 °C outdoor | Heizkreis 2 bei -25 °C Aussentemperatur (Heizkurve) |
 | holding 207 | — | holding_set_point_curve_y_coordinate_7_mix_valve_2 | Set Point Curve Y Coordinate 7 Mix Valve 2 | Y-Koordinate 7 der Sollwertkurve an Mischer 2 |
 | holding 216 | — | holding_set_point_curve_y_coordinate_7_mix_valve_3 | Set Point Curve Y Coordinate 7 Mix Valve 3 | Y-Koordinate 7 der Sollwertkurve an Mischer 3 |
 | holding 247 | — | holding_set_point_curve_y_coordinate_7_mix_valve_4 | Set Point Curve Y Coordinate 7 Mix Valve 4 | Y-Koordinate 7 der Sollwertkurve an Mischer 4 |
 | holding 256 | — | holding_set_point_curve_y_coordinate_7_mix_valve_5 | Set Point Curve Y Coordinate 7 Mix Valve 5 | Y-Koordinate 7 der Sollwertkurve an Mischer 5 |
 | holding 302 | — | holding_set_point_for_supply_line_temp_passive_cooling_with_mixing_valve_1 | Set Point For Supply Line Temp Passive Cooling With Mixing Valve 1 | Vorlaufsollwert für passive Kühlung an Mischer 1 |
-| holding 6 | — | holding_set_point_heat_curve_y_1 | Heating circuit 1 curve at 17 °C outdoor | Heizkreis 1 bei 17 °C Außentemperatur (Heizkurve) |
-| holding 7 | — | holding_set_point_heat_curve_y_2 | Heating circuit 1 curve at 10 °C outdoor | Heizkreis 1 bei 10 °C Außentemperatur (Heizkurve) |
-| holding 8 | — | holding_set_point_heat_curve_y_3 | Heating circuit 1 curve at 5 °C outdoor | Heizkreis 1 bei 5 °C Außentemperatur (Heizkurve) |
-| holding 9 | — | holding_set_point_heat_curve_y_4 | Heating circuit 1 curve at 0 °C outdoor | Heizkreis 1 bei 0 °C Außentemperatur (Heizkurve) |
-| holding 10 | — | holding_set_point_heat_curve_y_5 | Heating circuit 1 curve at -5 °C outdoor | Heizkreis 1 bei -5 °C Außentemperatur (Heizkurve) |
-| holding 11 | — | holding_set_point_heat_curve_y_6 | Heating circuit 1 curve at -15 °C outdoor | Heizkreis 1 bei -15 °C Außentemperatur (Heizkurve) |
-| holding 12 | — | holding_set_point_heat_curve_y_7 | Heating circuit 1 curve at -25 °C outdoor | Heizkreis 1 bei -25 °C Außentemperatur (Heizkurve) |
-| holding 303 | — | holding_set_point_minimum_outdoor_temp_when_cooling_is_permitted | Set Point Minimum Outdoor Temp When Cooling Is Permitted | Mindestaußentemperatur für Kühlfreigabe |
+| holding 6 | — | holding_set_point_heat_curve_y_1 | Heating circuit 1 curve at 17 °C outdoor | Heizkreis 1 bei 17 °C Aussentemperatur (Heizkurve) |
+| holding 7 | — | holding_set_point_heat_curve_y_2 | Heating circuit 1 curve at 10 °C outdoor | Heizkreis 1 bei 10 °C Aussentemperatur (Heizkurve) |
+| holding 8 | — | holding_set_point_heat_curve_y_3 | Heating circuit 1 curve at 5 °C outdoor | Heizkreis 1 bei 5 °C Aussentemperatur (Heizkurve) |
+| holding 9 | — | holding_set_point_heat_curve_y_4 | Heating circuit 1 curve at 0 °C outdoor | Heizkreis 1 bei 0 °C Aussentemperatur (Heizkurve) |
+| holding 10 | — | holding_set_point_heat_curve_y_5 | Heating circuit 1 curve at -5 °C outdoor | Heizkreis 1 bei -5 °C Aussentemperatur (Heizkurve) |
+| holding 11 | — | holding_set_point_heat_curve_y_6 | Heating circuit 1 curve at -15 °C outdoor | Heizkreis 1 bei -15 °C Aussentemperatur (Heizkurve) |
+| holding 12 | — | holding_set_point_heat_curve_y_7 | Heating circuit 1 curve at -25 °C outdoor | Heizkreis 1 bei -25 °C Aussentemperatur (Heizkurve) |
+| holding 303 | — | holding_set_point_minimum_outdoor_temp_when_cooling_is_permitted | Set Point Minimum Outdoor Temp When Cooling Is Permitted | Mindestaussentemperatur für Kühlfreigabe |
 | holding 300 | — | holding_set_point_pool_hysteresis | Set Point Pool Hysteresis | Hysterese des Poolsollwerts |
 | holding 299 | — | holding_set_point_return_temp_from_pool_to_heat_exchanger | Set Point Return Temp From Pool To Heat Exchanger | Solltemperatur des Poolrücklaufs zum Wärmetauscher |
 | holding 105 | — | holding_start_temp_for_cooling | Start Temp For Cooling | Einschalttemperatur für Kühlung |
@@ -248,8 +248,8 @@ Derived states use their native keys. Register states use controller codes.
 | input 151 | — | input_desired_temperature_distribution_circuit_mix_valve_5 | Desired Temperature Distribution Circuit Mix Valve 5 | Solltemperatur im Verteilerkreis an Mischer 5 |
 | input 124 | — | input_dew_point | Dew Point | Taupunkt |
 | input 91 | — | input_dew_point_room | Dew Point Room | Raumtaupunkt |
-| input 7 | — | input_discharge_pipe_temperature | Discharge Pipe Temperature | Heißgastemperatur |
-| input 152 | — | input_disconnect_hot_gas_end_tank | Disconnect Hot Gas End Tank | Heißgas-Endspeicher trennen |
+| input 7 | — | input_discharge_pipe_temperature | Discharge Pipe Temperature | Heissgastemperatur |
+| input 152 | — | input_disconnect_hot_gas_end_tank | Disconnect Hot Gas End Tank | Heissgas-Endspeicher trennen |
 | input 83 | — | input_electric_meter_kwh_total | Electric Meter Kwh Total | Gesamtenergie am Stromzähler in kWh |
 | input 72 | — | input_electric_meter_l1_0_voltage | Electric Meter L1 N Voltage | Spannung am Stromzähler L1–N |
 | input 69 | — | input_electric_meter_l1_current | Electric Meter L1 Current | Strom am Stromzähler L1 |
@@ -279,13 +279,13 @@ Derived states use their native keys. Register states use controller codes.
 | input 1 | 98 | input_first_prioritised_demand.standby | Standby | Bereitschaft |
 | input 1 | 99 | input_first_prioritised_demand.no_demand | No demand | Keine Anforderung |
 | input 1 | 100 | input_first_prioritised_demand.off | Off | Aus |
-| input 20 | — | input_heat_curve_x_coordinate_1 | Heat curve outdoor temperature point 1 (both circuits) | Außentemperaturpunkt 1 der Heizkurve (beide Heizkreise) |
-| input 21 | — | input_heat_curve_x_coordinate_2 | Heat curve outdoor temperature point 2 (both circuits) | Außentemperaturpunkt 2 der Heizkurve (beide Heizkreise) |
-| input 22 | — | input_heat_curve_x_coordinate_3 | Heat curve outdoor temperature point 3 (both circuits) | Außentemperaturpunkt 3 der Heizkurve (beide Heizkreise) |
-| input 23 | — | input_heat_curve_x_coordinate_4 | Heat curve outdoor temperature point 4 (both circuits) | Außentemperaturpunkt 4 der Heizkurve (beide Heizkreise) |
-| input 24 | — | input_heat_curve_x_coordinate_5 | Heat curve outdoor temperature point 5 (both circuits) | Außentemperaturpunkt 5 der Heizkurve (beide Heizkreise) |
-| input 25 | — | input_heat_curve_x_coordinate_6 | Heat curve outdoor temperature point 6 (both circuits) | Außentemperaturpunkt 6 der Heizkurve (beide Heizkreise) |
-| input 26 | — | input_heat_curve_x_coordinate_7 | Heat curve outdoor temperature point 7 (both circuits) | Außentemperaturpunkt 7 der Heizkurve (beide Heizkreise) |
+| input 20 | — | input_heat_curve_x_coordinate_1 | Heat curve outdoor temperature point 1 (both circuits) | Aussentemperaturpunkt 1 der Heizkurve (beide Heizkreise) |
+| input 21 | — | input_heat_curve_x_coordinate_2 | Heat curve outdoor temperature point 2 (both circuits) | Aussentemperaturpunkt 2 der Heizkurve (beide Heizkreise) |
+| input 22 | — | input_heat_curve_x_coordinate_3 | Heat curve outdoor temperature point 3 (both circuits) | Aussentemperaturpunkt 3 der Heizkurve (beide Heizkreise) |
+| input 23 | — | input_heat_curve_x_coordinate_4 | Heat curve outdoor temperature point 4 (both circuits) | Aussentemperaturpunkt 4 der Heizkurve (beide Heizkreise) |
+| input 24 | — | input_heat_curve_x_coordinate_5 | Heat curve outdoor temperature point 5 (both circuits) | Aussentemperaturpunkt 5 der Heizkurve (beide Heizkreise) |
+| input 25 | — | input_heat_curve_x_coordinate_6 | Heat curve outdoor temperature point 6 (both circuits) | Aussentemperaturpunkt 6 der Heizkurve (beide Heizkreise) |
+| input 26 | — | input_heat_curve_x_coordinate_7 | Heat curve outdoor temperature point 7 (both circuits) | Aussentemperaturpunkt 7 der Heizkurve (beide Heizkreise) |
 | input 131 | — | input_heating_season_integral_value | Heating Season Integral Value | Integralwert der Heizsaison |
 | input 45 | — | input_hgw_supply_line_temperature | HGW Supply Line Temperature | HGW-Vorlauftemperatur |
 | input 128 | — | input_high_pressure_side | High Pressure Side | Hochdruckseite |
@@ -324,7 +324,7 @@ Derived states use their native keys. Register states use controller codes.
 | input 137 | — | input_mix_valve_cooling_opening_degree | Mix Valve Cooling Opening Degree | Öffnungsgrad des Kühlmischers |
 | input 143 | — | input_number_of_available_secondaries_genesis | Number Of Available Secondaries Genesis | Anzahl verfügbarer Genesis-Folgegeräte |
 | input 144 | — | input_number_of_available_secondaries_legacy | Number Of Available Secondaries Legacy | Anzahl verfügbarer älterer Folgegeräte |
-| input 13 | — | input_outdoor_temperature | Outdoor Temperature | Außentemperatur |
+| input 13 | — | input_outdoor_temperature | Outdoor Temperature | Aussentemperatur |
 | input 136 | — | input_p_value_for_compressor_on_off_buffer_tank | P Value For Compressor On Off Buffer Tank | P-Anteil für Verdichterschaltung am Pufferspeicher |
 | input 132 | — | input_p_value_for_gear_shifting_and_demand_calculation | P Value For Gear Shifting And Demand Calculation | P-Anteil für Stufenwechsel und Bedarfsberechnung |
 | input 120 | — | input_pool_return_line_temperature | Pool Return Line Temperature | Poolrücklauftemperatur |
@@ -470,8 +470,8 @@ Derived states use their native keys. Register states use controller codes.
 | coil 41 | — | coil_enable_fixed_system_supply_set_point | Enable Fixed System Supply Set Point | Festen Systemvorlaufsollwert aktivieren |
 | coil 7 | — | coil_enable_flow_switch_pressure_switch | Enable Flow Switch Pressure Switch | Strömungs- und Druckschalter aktivieren |
 | coil 9 | — | coil_enable_heat | Enable Heat | Heizung freigeben |
-| coil 6 | — | coil_enable_hgw | Enable HGW | Heißgasnutzung freigeben |
-| coil 14 | — | coil_enable_hot_gas_pump | Enable Hot Gas Pump | Heißgaspumpe freigeben |
+| coil 6 | — | coil_enable_hgw | Enable HGW | Heissgasnutzung freigeben |
+| coil 14 | — | coil_enable_hot_gas_pump | Enable Hot Gas Pump | Heissgaspumpe freigeben |
 | coil 4 | — | coil_enable_internal_additional_heater | Enable Internal Additional Heater | Internen Zusatzheizer freigeben |
 | coil 32 | — | coil_enable_internal_additional_heater_for_pool | Enable Internal Additional Heater For Pool | Internen Zusatzheizer für Pool freigeben |
 | coil 38 | — | coil_enable_internal_brine_pump_to_start_when_cooling_is_active_for_mixing_valve_1 | Enable Internal Brine Pump To Start When Cooling Is Active For Mixing Valve 1 | Interne Solepumpe bei Kühlung über Mischer 1 starten |
@@ -484,16 +484,16 @@ Derived states use their native keys. Register states use controller codes.
 | coil 17 | — | coil_enable_mix_valve_3 | Enable Mix Valve 3 | Mischer 3 freigeben |
 | coil 18 | — | coil_enable_mix_valve_4 | Enable Mix Valve 4 | Mischer 4 freigeben |
 | coil 19 | — | coil_enable_mix_valve_5 | Enable Mix Valve 5 | Mischer 5 freigeben |
-| coil 37 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_1 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 1 | Außentemperaturabhängige Kühlung für Mischer 1 aktivieren |
-| coil 43 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_2 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 2 | Außentemperaturabhängige Kühlung für Mischer 2 aktivieren |
-| coil 46 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_3 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 3 | Außentemperaturabhängige Kühlung für Mischer 3 aktivieren |
-| coil 49 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_4 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 4 | Außentemperaturabhängige Kühlung für Mischer 4 aktivieren |
-| coil 52 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_5 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 5 | Außentemperaturabhängige Kühlung für Mischer 5 aktivieren |
-| coil 39 | — | coil_enable_outdoor_temp_dependent_for_external_heater | Enable Outdoor Temp Dependent For External Heater | Außentemperaturabhängige Regelung des externen Zusatzheizers aktivieren |
-| coil 45 | — | coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_2 | Enable Outdoor Temp Dependent For Heating With Mixing Valve 2 | Außentemperaturabhängige Heizung für Mischer 2 aktivieren |
-| coil 48 | — | coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_3 | Enable Outdoor Temp Dependent For Heating With Mixing Valve 3 | Außentemperaturabhängige Heizung für Mischer 3 aktivieren |
-| coil 51 | — | coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_4 | Enable Outdoor Temp Dependent For Heating With Mixing Valve 4 | Außentemperaturabhängige Heizung für Mischer 4 aktivieren |
-| coil 54 | — | coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_5 | Enable Outdoor Temp Dependent For Heating With Mixing Valve 5 | Außentemperaturabhängige Heizung für Mischer 5 aktivieren |
+| coil 37 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_1 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 1 | Aussentemperaturabhängige Kühlung für Mischer 1 aktivieren |
+| coil 43 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_2 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 2 | Aussentemperaturabhängige Kühlung für Mischer 2 aktivieren |
+| coil 46 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_3 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 3 | Aussentemperaturabhängige Kühlung für Mischer 3 aktivieren |
+| coil 49 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_4 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 4 | Aussentemperaturabhängige Kühlung für Mischer 4 aktivieren |
+| coil 52 | — | coil_enable_outdoor_temp_dependent_for_cooling_with_mixing_valve_5 | Enable Outdoor Temp Dependent For Cooling With Mixing Valve 5 | Aussentemperaturabhängige Kühlung für Mischer 5 aktivieren |
+| coil 39 | — | coil_enable_outdoor_temp_dependent_for_external_heater | Enable Outdoor Temp Dependent For External Heater | Aussentemperaturabhängige Regelung des externen Zusatzheizers aktivieren |
+| coil 45 | — | coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_2 | Enable Outdoor Temp Dependent For Heating With Mixing Valve 2 | Aussentemperaturabhängige Heizung für Mischer 2 aktivieren |
+| coil 48 | — | coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_3 | Enable Outdoor Temp Dependent For Heating With Mixing Valve 3 | Aussentemperaturabhängige Heizung für Mischer 3 aktivieren |
+| coil 51 | — | coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_4 | Enable Outdoor Temp Dependent For Heating With Mixing Valve 4 | Aussentemperaturabhängige Heizung für Mischer 4 aktivieren |
+| coil 54 | — | coil_enable_outdoor_temp_dependent_for_heating_with_mixing_valve_5 | Enable Outdoor Temp Dependent For Heating With Mixing Valve 5 | Aussentemperaturabhängige Heizung für Mischer 5 aktivieren |
 | coil 33 | — | coil_enable_passive_cooling | Enable Passive Cooling | Passive Kühlung freigeben |
 | coil 28 | — | coil_enable_pool | Enable Pool | Pool freigeben |
 | coil 30 | — | coil_enable_surplus_heat_borehole | Enable Surplus Heat Borehole | Überschusswärme über Erdsonde abführen |
@@ -510,18 +510,18 @@ Derived states use their native keys. Register states use controller codes.
 | dinput 2 | — | dinput_alarm_active_class_c | Alarm Active Class C | Alarm der Klasse C aktiv |
 | dinput 3 | — | dinput_alarm_active_class_d | Alarm Active Class D | Alarm der Klasse D aktiv |
 | dinput 4 | — | dinput_alarm_active_class_e | Alarm Active Class E | Alarm der Klasse E aktiv |
-| dinput 49 | — | dinput_brine_delta_out_of_range_alarm | Brine Delta Out Of Range Alarm | Solespreizung außerhalb des zulässigen Bereichs |
+| dinput 49 | — | dinput_brine_delta_out_of_range_alarm | Brine Delta Out Of Range Alarm | Solespreizung ausserhalb des zulässigen Bereichs |
 | dinput 55 | — | dinput_brine_in_high_temperature_alarm | Brine In High Temperature Alarm | Soleeintrittstemperatur zu hoch |
 | dinput 56 | — | dinput_brine_in_low_temperature_alarm | Brine In Low Temperature Alarm | Soleeintrittstemperatur zu niedrig |
 | dinput 30 | — | dinput_brine_in_sensor_alarm | Brine In Sensor Alarm | Störung des Soleeintrittsfühlers |
 | dinput 57 | — | dinput_brine_out_low_temperature_alarm | Brine Out Low Temperature Alarm | Soleaustrittstemperatur zu niedrig |
 | dinput 31 | — | dinput_brine_out_sensor_alarm | Brine Out Sensor Alarm | Störung des Soleaustrittsfühlers |
 | dinput 218 | — | dinput_brine_pump_on_off_control | Brine Pump On Off Control | Ein-/Ausschaltung der Solepumpe |
-| dinput 29 | — | dinput_brine_temperature_out_of_range_alarm | Brine Temperature Out Of Range Alarm | Soletemperatur außerhalb des zulässigen Bereichs |
+| dinput 29 | — | dinput_brine_temperature_out_of_range_alarm | Brine Temperature Out Of Range Alarm | Soletemperatur ausserhalb des zulässigen Bereichs |
 | dinput 199 | — | dinput_compressor_control_signal | Compressor Control Signal | Steuersignal des Verdichters |
 | dinput 246 | — | dinput_compressor_is_unable_to_speed_up | Compressor Is Unable To Speed Up | Verdichter kann Drehzahl nicht erhöhen |
 | dinput 25 | — | dinput_compressor_low_speed_alarm | Compressor Low Speed Alarm | Verdichterdrehzahl zu niedrig |
-| dinput 28 | — | dinput_compressor_pressure_outside_envelope_alarm | Compressor Pressure Outside Envelope Alarm | Verdichterdruck außerhalb des Einsatzbereichs |
+| dinput 28 | — | dinput_compressor_pressure_outside_envelope_alarm | Compressor Pressure Outside Envelope Alarm | Verdichterdruck ausserhalb des Einsatzbereichs |
 | dinput 32 | — | dinput_condenser_in_sensor_alarm | Condenser In Sensor Alarm | Störung des Verflüssigereintrittsfühlers |
 | dinput 33 | — | dinput_condenser_out_sensor_alarm | Condenser Out Sensor Alarm | Störung des Verflüssigeraustrittsfühlers |
 | dinput 210 | — | dinput_condenser_pump_on_off_control | Condenser Pump On Off Control | Ein-/Ausschaltung der Verflüssigerpumpe |
@@ -533,7 +533,7 @@ Derived states use their native keys. Register states use controller codes.
 | dinput 73 | — | dinput_cooling_tank_return_line_sensor_alarm | Cooling Tank Return Line Sensor Alarm | Störung des Kühlspeicherrücklauffühlers |
 | dinput 46 | — | dinput_cooling_tank_sensor_alarm | Cooling Tank Sensor Alarm | Störung des Kühlspeicherfühlers |
 | dinput 68 | — | dinput_cooling_tank_temperature_deviation_alarm | Cooling Tank Temperature Deviation Alarm | Alarm bei Abweichung der Kühlspeichertemperatur |
-| dinput 13 | — | dinput_discharge_pipe_sensor_alarm | Discharge Pipe Sensor Alarm | Störung des Heißgasfühlers |
+| dinput 13 | — | dinput_discharge_pipe_sensor_alarm | Discharge Pipe Sensor Alarm | Störung des Heissgasfühlers |
 | dinput 221 | — | dinput_external_additional_heater_active | External Additional Heater Active | Externer Zusatzheizer aktiv |
 | dinput 206 | — | dinput_external_additional_heater_control_signal | External Additional Heater Control Signal | Steuersignal des externen Zusatzheizers |
 | dinput 202 | — | dinput_external_alarm_input | External Alarm Input | Externer Alarmeingang |
@@ -545,12 +545,12 @@ Derived states use their native keys. Register states use controller codes.
 | dinput 83 | — | dinput_genesis_secondary_unit_alarm | Genesis Secondary Unit Alarm | Alarm am Genesis-Folgegerät |
 | dinput 225 | — | dinput_heat_pump_ok_to_start | Heat Pump Ok To Start | Startfreigabe der Wärmepumpe |
 | dinput 224 | — | dinput_heat_pump_stopping | Heat Pump Stopping | Wärmepumpe fährt herunter |
-| dinput 220 | — | dinput_heating_season_active | Outdoor Temperature Below Heating Limit | Außentemperatur unter der Heizgrenze |
+| dinput 220 | — | dinput_heating_season_active | Outdoor Temperature Below Heating Limit | Aussentemperatur unter der Heizgrenze |
 | dinput 223 | — | dinput_hgw_regulation_control_signal | HGW Regulation Control Signal | HGW-Regelsignal |
 | dinput 52 | — | dinput_hgw_sensor_alarm | HGW Sensor Alarm | Störung des HGW-Fühlers |
-| dinput 11 | — | dinput_high_discharge_pipe_temperature_alarm | High Discharge Pipe Temperature Alarm | Heißgastemperatur zu hoch |
+| dinput 11 | — | dinput_high_discharge_pipe_temperature_alarm | High Discharge Pipe Temperature Alarm | Heissgastemperatur zu hoch |
 | dinput 9 | — | dinput_high_pressure_switch_alarm | High Pressure Switch Alarm | Hochdruckschalter ausgelöst |
-| dinput 213 | — | dinput_hot_gas_circulation_pump_control_signal | Hot Gas Circulation Pump Control Signal | Steuersignal der Heißgasumwälzpumpe |
+| dinput 213 | — | dinput_hot_gas_circulation_pump_control_signal | Hot Gas Circulation Pump Control Signal | Steuersignal der Heissgasumwälzpumpe |
 | dinput 70 | — | dinput_humidity_room_sensor_alarm | Humidity Room Sensor Alarm | Störung des Raumfeuchtefühlers |
 | dinput 245 | — | dinput_indication_when_mixing_valve_1_is_producing_passive_cooling | Indication When Mixing Valve 1 Is Producing Passive Cooling | Passive Kühlung über Mischer 1 aktiv |
 | dinput 222 | — | dinput_internal_additional_heater_active | Internal Additional Heater Active | Interner Zusatzheizer aktiv |
@@ -582,14 +582,14 @@ Derived states use their native keys. Register states use controller codes.
 | dinput 64 | — | dinput_mix_valve_5_supply_temperature_deviation_alarm | Mix Valve 5 Supply Temperature Deviation Alarm | Alarm bei Abweichung der Vorlauftemperatur an Mischer 5 |
 | dinput 86 | — | dinput_oil_boost_in_progress | Oil Boost In Progress | Ölrückführung aktiv |
 | dinput 12 | — | dinput_operating_pressure_limit_indication | Operating Pressure Limit Indication | Betriebsdruckgrenze erreicht |
-| dinput 34 | — | dinput_outdoor_sensor_alarm | Outdoor Sensor Alarm | Störung des Außenfühlers |
+| dinput 34 | — | dinput_outdoor_sensor_alarm | Outdoor Sensor Alarm | Störung des Aussenfühlers |
 | dinput 243 | — | dinput_passive_active_cooling_directional_valve_position | Passive Active Cooling Directional Valve Position | Stellung des Umschaltventils für passive und aktive Kühlung |
 | dinput 237 | — | dinput_pool_circulation_pump_control_signal | Pool Circulation Pump Control Signal | Steuersignal der Poolumwälzpumpe |
 | dinput 235 | — | dinput_pool_directional_valve_position | Pool Directional Valve Position | Stellung des Poolumschaltventils |
 | dinput 244 | — | dinput_pool_regulation_control_signal | Pool Regulation Control Signal | Regelsignal des Pools |
 | dinput 76 | — | dinput_pool_return_line_sensor_alarm | Pool Return Line Sensor Alarm | Störung des Poolrücklauffühlers |
 | dinput 22 | — | dinput_power_input_phase_detection_alarm | Power Input Phase Detection Alarm | Fehler bei der Phasenerkennung |
-| dinput 27 | — | dinput_pressure_ratio_out_of_range_alarm | Pressure Ratio Out Of Range Alarm | Druckverhältnis außerhalb des zulässigen Bereichs |
+| dinput 27 | — | dinput_pressure_ratio_out_of_range_alarm | Pressure Ratio Out Of Range Alarm | Druckverhältnis ausserhalb des zulässigen Bereichs |
 | dinput 84 | — | dinput_primary_unit_conflict_alarm | Primary Unit Conflict Alarm | Konflikt der Hauptgeräte |
 | dinput 85 | — | dinput_primary_unit_no_secondary_alarm | Primary Unit No Secondary Alarm | Kein Folgegerät am Hauptgerät |
 | dinput 201 | — | dinput_smart_grid_1 | Smart Grid 1 | Smart Grid 1 |
