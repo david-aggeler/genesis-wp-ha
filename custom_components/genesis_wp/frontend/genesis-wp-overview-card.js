@@ -146,9 +146,11 @@ const STYLES = `
   header h2 {margin:0;font-size:1.4rem;font-weight:400;}
   .body {padding:16px;display:grid;gap:20px;}
   .tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;}
-  .tile {border:1px solid var(--divider-color);border-radius:10px;padding:10px 12px;display:grid;gap:4px;}
+  .tile {border:1px solid var(--divider-color);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;}
   .tile h3 {font-size:.88rem;font-weight:500;margin:0 0 4px;color:var(--secondary-text-color);}
-  .metric {display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums;}
+  .metric {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 6px;font-variant-numeric:tabular-nums;}
+  .metric > * {min-width:0;overflow-wrap:anywhere;}
+  .metric strong {white-space:nowrap;margin-inline-start:auto;}
   .metric:first-of-type strong {font-size:1.2rem;}
   .caption {font-size:.8rem;color:var(--secondary-text-color);}
   .unavailable {color:var(--secondary-text-color);}
