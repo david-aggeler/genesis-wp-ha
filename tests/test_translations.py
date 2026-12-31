@@ -108,7 +108,7 @@ def _assert_entity_rows(table, entities):
 def test_shared_heating_curve_names():
     expected = {
         "en": ("Selected heat curve (both circuits)", "Heat curve outdoor temperature point {} (both circuits)"),
-        "de": ("Gewählte Heizkurve (beide Heizkreise)", "Außentemperaturpunkt {} der Heizkurve (beide Heizkreise)"),
+        "de": ("Gewählte Heizkurve (beide Heizkreise)", "Aussentemperaturpunkt {} der Heizkurve (beide Heizkreise)"),
     }
     for language, (curve, point) in expected.items():
         catalog = json.loads((ROOT / f"custom_components/genesis_wp/translations/{language}.json").read_text(encoding="utf-8"))
@@ -116,3 +116,11 @@ def test_shared_heating_curve_names():
         assert names["input_selected_heat_curve"]["name"] == curve
         for n in range(1, 8):
             assert names[f"input_heat_curve_x_coordinate_{n}"]["name"] == point.format(n)
+
+
+# DHF-TEST: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-258
+def test_swiss_german_spelling():
+    texts = [COMPONENT / "translations/de.json", *sorted((COMPONENT / "frontend").glob("*.js"))]
+    assert len(texts) > 1
+    found = [path.name for path in texts if any(s in path.read_text() for s in ("ß", "\\u00df", "\\u00DF"))]
+    assert not found, "German texts use Swiss spelling, ss instead of ß"
