@@ -290,7 +290,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
 {
   p.route={path:'/genesis-wp'};
   const tabs=[...html().matchAll(/<button role="tab" data-tab="([^"]*)"/g)].map(m=>m[1]);
-  assert.deepEqual(tabs,['',...order.filter(device)]);
+  assert.deepEqual(tabs,['','history',...order.filter(device)]);
   const stop=()=>{};
   p._activate({target:{closest:()=>({dataset:{tab:'heating_system'}})},stopPropagation:stop});
   assert.match(html(),/data-tab="heating_system" aria-selected="true"/);
@@ -447,6 +447,35 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   assert.doesNotMatch(styles(),/max-width:870px\)\{\.diagram \.hint/);
   {const classes=new Set();const box={scrollWidth:976,clientWidth:710,classList:{toggle:(c,on)=>on?classes.add(c):classes.delete(c)}};
    p._overflow(box);assert.ok(classes.has('overflow'));box.clientWidth=1200;p._overflow(box);assert.ok(!classes.has('overflow'));}
+}
+// DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-251 genesis-wp-ha/ac-147
+{
+ assert.ok(!(globalThis.customCards||[]).some(c=>c.type.includes('overview')));
+ assert.equal(customElements.get('genesis-wp-overview-card'),undefined);
+ const selected=root=>[...root.innerHTML.matchAll(/data-tab="([^"]*)" aria-selected="true"/g)].map(m=>m[1]);
+ for(const [language,label] of [['en','History'],['de','Verlauf']]) for(const open of [
+  panel=>{panel.route={path:'/genesis-wp/history'};},
+  panel=>panel._activate({target:{closest:()=>({dataset:{tab:'history'}})}}),
+ ]) {
+  const panel=new Panel(),root=panel.shadowRoot;
+  const view=new (customElements.get('genesis-wp-overview'))();
+  view.dataset={overview:hass.entry};
+  root.querySelectorAll=s=>s==='[data-overview]'&&root.innerHTML.includes('data-overview=')?[view]:[];
+  panel._language=language;
+  panel.hass={...hass,language:'en',locale:{language:'en'}};
+  assert.equal(root.innerHTML.match(/data-tab="history"[^>]*>([^<]+)/)[1],label);
+  assert.equal(view.config,undefined);
+  open(panel);
+  assert.deepEqual(selected(root),['history']);
+  assert.equal(root.innerHTML.split('<main>')[1],`<genesis-wp-overview data-overview="${hass.entry}"></genesis-wp-overview></main>`);
+  assert.deepEqual(view.config,{entry:hass.entry,panel_language:language});
+  assert.match(view.shadowRoot.innerHTML,language==='de'?/>Starts heute</:/>Starts today</);
+  // Another plant without a heat pump section: no History tab, the overview shows instead.
+  panel.hass={...hass,devices:{...hass.devices,other_dev:{identifiers:[['genesis_wp','other_controller']],name:'Controller'}}};
+  panel._selectEntry('other');
+  assert.deepEqual(selected(root),['']);
+  assert.doesNotMatch(root.innerHTML,/data-tab="history"|<genesis-wp-overview/);
+ }
 }
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-97
 {

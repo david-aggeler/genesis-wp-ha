@@ -30,14 +30,14 @@ globalThis.HTMLElement = class {
 };
 
 const url = pathToFileURL(process.argv[2]);
-await import(url);
+const {GenesisWpOverview} = await import(url);
 // DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-147
-const Card = elements.get('genesis-wp-overview-card');
-assert.ok(Card);
-assert.ok(customCards.some(({type}) => type === 'genesis-wp-overview-card'));
-const card = new Card();
-assert.throws(() => card.setConfig({entry: fixture.entry, speed: 2}));
-card.setConfig({entry: fixture.entry, title: 'Daily overview'});
+// The panel defines the element; the module offers no dashboard card.
+assert.deepEqual([...elements.keys()], ['hui-view']);
+assert.equal(globalThis.customCards, undefined);
+const card = new GenesisWpOverview();
+assert.throws(() => card.setConfig({entry: fixture.entry, title: 'Daily overview'}));
+card.setConfig({entry: fixture.entry, panel_language: 'profile'});
 const bands = await import(new URL('overview-bands.js', url));
 for (const [name, expected] of Object.entries(fixture.bands)) assert.deepEqual(bands[name], expected);
 
@@ -143,7 +143,7 @@ card.connectedCallback?.();
 card.hass = hass;
 await new Promise(resolve => setImmediate(resolve));
 const html = () => card.shadowRoot.innerHTML;
-assert.match(html(), /Daily overview/);
+assert.match(html(), /<h2>Compressor and buffer overview<\/h2>/);
 assert.doesNotMatch(html(), /<(input|button|ha-slider)\b/);
 // DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-198
 for (const [state, label] of [
@@ -167,7 +167,7 @@ card.hass = localized;
 assert.match(html(), /<title>EVU-Sperre<\/title>/);
 assert.match(html(), /<title>Warmwasser · 40\.0 min<\/title>/);
 assert.match(html(), /Smart Grid · EVU-Sperre/);
-assert.doesNotMatch(html(), /Hot water|Passive cooling|Utility block/);
+assert.doesNotMatch(html().replace(/data-link="[^"]*"/g, ''), /Hot water|Passive cooling|Utility block/);
 hass.formatEntityState = englishState;
 setState('input_82', 'normal');
 card.hass = hass;
@@ -489,9 +489,14 @@ for (const missing of [false, true]) {
     en: {keep: 'Keep', lower: 'Lower', raise: 'Raise'},
     de: {keep: 'Beibehalten', lower: 'Senken', raise: 'Anheben'},
   };
-  card.setConfig({entry: fixture.entry});
   // Text nodes and labels of every view: all judgements, all bands, and the history messages.
-  const views = async lang => {
+  // panel: Home Assistant stays English and the panel's language control is set to German.
+  const catalog = JSON.parse(readFileSync(new URL('../../custom_components/genesis_wp/translations/de.json', import.meta.url))).entity.sensor;
+  const resources = Object.fromEntries(Object.entries(catalog).flatMap(([key, {state = {}}]) =>
+    Object.entries(state).map(([value, label]) => [`component.genesis_wp.entity.sensor.${key}.state.${value}`, label])));
+  const views = async (lang, panel = false) => {
+    const language = panel ? lang : 'profile';
+    card.setConfig({entry: fixture.entry, panel_language: language});
     const seen = new Set();
     const collect = () => {
       for (const [, node, label] of `${html()}${hoverMarkup()}`.replace(/<style>[^]*?<\/style>/, '')
@@ -500,14 +505,20 @@ for (const missing of [false, true]) {
         if (text) seen.add(text);
       }
     };
-    const base = {...(lang === 'de' ? localized : hass)};
+    const base = {...(lang === 'de' && !panel ? localized : hass)};
+    if (panel) {
+      base.callWS = async message => message.type === 'frontend/get_translations'
+        ? {resources: message.category === 'entity' ? resources : {}} : hass.callWS(message);
+      card.hass = base;
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
     const states = structuredClone(base.states);
     const set = (key, state, attributes) => {
       states[byRegister[key]].state = String(state);
       Object.assign(states[byRegister[key]].attributes, attributes);
     };
     const format = base.formatEntityState;
-    base.formatEntityState = entity => judgements[lang][entity.state] ?? format(entity);
+    base.formatEntityState = entity => judgements[panel ? 'en' : lang][entity.state] ?? format(entity);
     for (const [judgement, minimum, mean] of [['keep', 'good', 'good'], ['lower', 'short', 'acceptable'],
       ['raise', 'very_short', 'warning'], ['keep', 'short_cycle', 'bad'], ['keep', 'acceptable', 'good']]) {
       set('derived_buffer_judgement', judgement);
@@ -537,9 +548,9 @@ for (const missing of [false, true]) {
     // The loading and the no-entities message.
     const {entry} = fixture;
     historyScenario = 'normal';
-    card.setConfig({entry: 'gone'});
+    card.setConfig({entry: 'gone', panel_language: language});
     collect();
-    card.setConfig({entry});
+    card.setConfig({entry, panel_language: language});
     collect();
     await new Promise(resolve => setImmediate(resolve));
     return seen;
@@ -553,16 +564,17 @@ for (const missing of [false, true]) {
   // Any other text on the English card is a number, a time, a state of Home Assistant or the same in German.
   const same = /^(FR2( on| off| Unavailable locally)?|Minimum|Maximum|[●·\d][^a-z]*|[-\d.,]+ ?(kWh|h|min|K|%|°C|kW)?|[•↓↑] (Keep|Lower|Raise)|Smart Grid.*|(Unknown|Unavailable) locally|Utility block|Normal|Hot water.*)$/;
   for (const node of english) assert.ok(same.test(node) || own.concat('Compressor').some(text => contains(new Set([node]), text)), `no German entry: ${node}`);
-  const germanTexts = await views('de');
-  for (const text of [...own, 'Compressor']) {
-    const translated = TEXTS.de[text];
-    assert.ok(translated, text);
-    if (translated !== text) assert.ok(!contains(germanTexts, text), `English text in German: ${text}`);
-    assert.ok(contains(germanTexts, translated), `missing German text: ${translated}`);
+  for (const panel of [false, true]) {
+    const germanTexts = await views('de', panel);
+    for (const text of [...own, 'Compressor']) {
+      const translated = TEXTS.de[text];
+      assert.ok(translated, text);
+      if (translated !== text) assert.ok(!contains(germanTexts, text), `English text in German: ${text}`);
+      assert.ok(contains(germanTexts, translated), `missing German text: ${translated}`);
+    }
+    for (const marker of ['• Beibehalten', '↓ Senken', '↑ Anheben']) assert.ok(germanTexts.has(marker), marker);
+    if (panel) for (const text of germanTexts) assert.doesNotMatch(text, /locally|Utility block|Unknown|Unavailable/);
   }
-  for (const marker of ['• Beibehalten', '↓ Senken', '↑ Anheben']) assert.ok(germanTexts.has(marker), marker);
-  card.setConfig({entry: fixture.entry, title: 'Starts today'});
-  assert.match(html(), /<h2>Starts today<\/h2>/, 'a configured title is shown as written');
 }
 card.isConnected = false;
 card.disconnectedCallback();

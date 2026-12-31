@@ -1,4 +1,4 @@
-"""Public delivery and rendering contract for the read-only overview card."""
+"""Public delivery and rendering contract for the read-only compressor and buffer overview."""
 import json
 from pathlib import Path
 from urllib.parse import urljoin
@@ -16,7 +16,7 @@ from .node_harness import run_node_harness
 from .test_devices import sub_devices
 
 ROOT = Path(__file__).parents[1]
-CARD = ROOT / "custom_components/genesis_wp/frontend/genesis-wp-overview-card.js"
+OVERVIEW = ROOT / "custom_components/genesis_wp/frontend/genesis-wp-overview.js"
 
 
 # DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-147
@@ -25,13 +25,13 @@ async def test_overview_delivery(hass, hass_client, start_emulator):
     hass.data[DATA_EXTRA_MODULE_URL] = UrlManager(lambda *_: None, [])
     entry = await setup_entry(hass, await start_emulator(PROFILE_615))
     urls = hass.data[DATA_EXTRA_MODULE_URL].urls
-    assert any(url.endswith(f"/{CARD.name}") for url in urls)
-    url = next(url for url in urls if url.endswith(f"/{CARD.name}"))
+    assert not any("overview" in url for url in urls)
+    url = hass.data["frontend_panels"]["genesis-wp"].config["_panel_custom"]["module_url"]
     client = await hass_client()
-    for name in (CARD.name, "overview-bands.js", "labels.js", "texts.js", "patch.js", "register-card.js"):
+    for name in (OVERVIEW.name, "overview-bands.js", "labels.js", "texts.js", "patch.js"):
         response = await client.get(urljoin(url, name))
         assert response.status == 200
-        assert await response.read() == (CARD.parent / name).read_bytes()
+        assert await response.read() == (OVERVIEW.parent / name).read_bytes()
 
     registry = er.async_get(hass)
     entities = er.async_entries_for_config_entry(registry, entry.entry_id)
@@ -49,7 +49,7 @@ async def test_overview_delivery(hass, hass_client, start_emulator):
         },
         "bands": {"RUN_BANDS": RUN_BANDS, "MEAN_BANDS": MEAN_BANDS},
     }
-    run_node_harness(ROOT / "tests/frontend/overview_card.mjs", CARD, stdin=json.dumps(fixture))
+    run_node_harness(ROOT / "tests/frontend/overview.mjs", OVERVIEW, stdin=json.dumps(fixture))
 
 
 # DHF-TEST: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-198
