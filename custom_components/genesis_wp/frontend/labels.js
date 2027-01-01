@@ -203,7 +203,7 @@ const REASONS = {
     not_installed: 'Not installed', warming_up: 'Warming up', conditions_not_met: 'Not in this operating state',
     input_unavailable: 'Input value missing', not_configured: 'Not configured', not_calibrated: 'Not calibrated',
     calibration_mismatch: 'Calibration outdated', no_completed_run: 'No completed run yet',
-    no_completed_discharge: 'No completed discharge yet',
+    no_completed_discharge: 'No completed discharge yet', not_modeled: 'No model for this setting',
   },
   de: {
     not_read: 'Nicht gelesen', not_fitted: 'Nicht vorhanden', not_used: 'Nicht verwendet',
@@ -211,6 +211,7 @@ const REASONS = {
     conditions_not_met: 'Nicht in diesem Betriebszustand', input_unavailable: 'Eingangswert fehlt',
     not_configured: 'Nicht konfiguriert', not_calibrated: 'Nicht kalibriert', calibration_mismatch: 'Kalibrierung veraltet',
     no_completed_run: 'Noch kein abgeschlossener Lauf', no_completed_discharge: 'Noch keine abgeschlossene Entladung',
+    not_modeled: 'Kein Modell für diese Einstellung',
   },
 };
 // DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-237
