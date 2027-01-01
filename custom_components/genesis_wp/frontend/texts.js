@@ -29,6 +29,16 @@ export const TEXTS = {
     'heating limit: no space heating above': 'Heizgrenze: kein Heizbetrieb über',
     'measured supply': 'gemessener Vorlauf', 'outdoor temperature [°C]': 'Aussentemperatur [°C]',
     'supply temperature [°C]': 'Vorlauftemperatur [°C]',
+    // FR2 diagram
+    'Pump FR2': 'Pumpe FR2', 'Pump': 'Pumpe', 'Pump off': 'Pumpe aus', 'Now': 'Jetzt', 'No flow value': 'Kein Volumenstrom',
+    'Proportional pressure (radiator symbol)': 'Proportionaldruck (Symbol Heizkörper)',
+    'Constant pressure (floor heating symbol)': 'Konstantdruck (Symbol Fussbodenheizung)',
+    'Constant curve (no symbol)': 'Konstante Kennlinie (kein Symbol)',
+    '{n} of {m} valves open': '{n} von {m} Ventilen offen', '{n} open valves assumed': 'mit {n} offenen Ventilen gerechnet',
+    'Pipes with {n} open valves': 'Leitungen bei {n} offenen Ventilen', 'Head over flow of pump FR2': 'Förderhöhe der Pumpe FR2 über dem Volumenstrom',
+    'Read on the pump display in the house the model was measured in; the number is the open valves':
+      'Am Pumpendisplay abgelesen, in dem Haus, in dem das Modell gemessen wurde; die Zahl sind die offenen Ventile',
+    'flow [m³/h]': 'Volumenstrom [m³/h]', 'head [m]': 'Förderhöhe [m]',
     // Compressor and buffer overview
     'Compressor and buffer overview': 'Verdichter und Puffer im Überblick',
     'Starts today': 'Starts heute', 'Hot water': 'Warmwasser', 'Total': 'Gesamt', 'Short heating runs': 'Kurze Heizläufe', 'Today': 'Heute',

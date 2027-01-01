@@ -490,6 +490,7 @@ class HC2FlowSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfVolumeFlowRate.LITERS_PER_MINUTE
     _attr_suggested_display_precision = 1
+    _unrecorded_attributes = ANCHOR_ATTRIBUTES | {"pump_curve", "circuit_curve", "readings"}
 
     def __init__(self, coordinator):
         super().__init__(coordinator)
@@ -498,6 +499,15 @@ class HC2FlowSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
 
     def _anchor(self):
         return {"register": self._attr_translation_key}
+
+    # DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-279
+    @property
+    def extra_state_attributes(self):
+        """The points of the FR2 diagram on the Circuit 2 tab."""
+        coordinator = self.coordinator
+        count = coordinator.open_valves if coordinator.fr2_valves else coordinator.valves
+        return {"open_valves": coordinator.open_valves, "valves": coordinator.valves,
+                **fr2_diagram(coordinator.fr2_setting, count, coordinator.valves)}
 
     def _origin(self):
         return value_origin(self.coordinator.kind, "hc2_circuit_flow")

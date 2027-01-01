@@ -34,6 +34,12 @@ def test_curve_limits_stop_and_measured_tick():
     assert output.strip() == "ok", output
 
 
+# DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-279
+def test_pump_diagram():
+    output = run_node_harness(Path(__file__).parent / "frontend" / "pump_card.mjs", CARD.parent / "genesis-wp-pump-card.js")
+    assert output.strip() == "ok", output
+
+
 def test_card_module_is_ascii():
     """Served without a charset, so non-ASCII bytes would decode differently per consumer (issue-6)."""
     CARD.read_bytes().decode("ascii")

@@ -309,7 +309,7 @@ const TO_LITERS_PER_MINUTE = new Map([
   ['m\u00b3/h',1000/60], ['m\u00b3/min',1000], ['m\u00b3/s',60000], ['ft\u00b3/min',28.316846592],
   ['gal/h',3.785411784/60], ['gal/min',3.785411784], ['gal/d',3.785411784/1440],
 ]);
-function flowInLitersPerMinute(state) {
+export function flowInLitersPerMinute(state) {
   const value = nonnegativeNumber(state?.state);
   const factor = TO_LITERS_PER_MINUTE.get(state?.attributes.unit_of_measurement);
   if (value === null || factor === undefined) return null;
