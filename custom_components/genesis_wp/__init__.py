@@ -9,6 +9,8 @@ from genesis_wp.buffer_use import CURVE_INPUTS, PHASE_INPUTS, BufferUseEvaluator
 from genesis_wp.cycles import RunTracker
 from genesis_wp.derived import demand_key
 from genesis_wp.heat_balance import DailyHeat
+from genesis_wp.provenance import NOT_CONFIGURED
+from genesis_wp.hc2_pump import Hc2PumpFlow, Hc2PumpSettings, hc2_circuit_flow
 from genesis_wp import ThermiaException
 from genesis_wp import ThermiaGenesis
 from genesis_wp import const as genesis_const
@@ -81,8 +83,9 @@ from .const import CONF_UNIT
 from .const import CORE_SETTINGS
 from .const import DOMAIN
 from .const import FRONTEND_URL
-from .const import PANEL_MODULE
-from .const import HC2_REFERENCE, HC2_RETURN_DEFAULTS
+from .const import PANEL_MODULE, PLANT_OPTIONS
+from .const import BUFFER_VOLUME, DEFAULT_BUFFER_VOLUME, HC2_REFERENCE
+from .const import FR2_CIRCUIT_K, FR2_DISPLAY_FLOW, FR2_LEVEL, FR2_MODE
 from .const import EMULATOR_DYNAMICS_INTERVAL
 from .const import EMULATOR_HOST
 from .const import MODE_EMULATED
@@ -117,6 +120,21 @@ VERSION_REGISTERS = {
 }
 
 
+# DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-273 genesis-wp-ha/ac-275
+def fr2_flow(options) -> Hc2PumpFlow | None:
+    """The library's circuit 2 flow for the FR2 settings in ``options``; None when they are not set."""
+    if not options.get(FR2_MODE) or not options.get(FR2_LEVEL):
+        return None
+    try:
+        return hc2_circuit_flow(Hc2PumpSettings(
+            options[FR2_MODE], options[FR2_LEVEL],
+            display_flow=options.get(FR2_DISPLAY_FLOW), circuit_k=options.get(FR2_CIRCUIT_K),
+        ))
+    except ValueError:
+        _LOGGER.warning("Ignoring invalid FR2 pump settings")
+        return None
+
+
 def _rule_evidence(rule):
     return (rule.enable, *rule.sensors, *rule.signals, *rule.running)
 
@@ -136,7 +154,7 @@ def capability_overrides(options) -> dict[str, str]:
     """The entry's module choices as library overrides; anything this library version rejects is dropped."""
     overrides = {}
     for name, state in options.items():
-        if name in (BUFFER_REFERENCE_OFFSET, HC2_REFERENCE) or name in HC2_RETURN_DEFAULTS:
+        if name in PLANT_OPTIONS:
             continue
         if name in CAPABILITY_NAMES and state in (PRESENT, ABSENT):
             overrides[name] = state
@@ -615,8 +633,10 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
 
         self.hc2_return = NO_RETURN
         self.hc2_estimator = None
-        self.circuit_flow = entry.options.get("circuit_flow", HC2_RETURN_DEFAULTS["circuit_flow"])
-        buffer_volume = entry.options.get("buffer_volume", HC2_RETURN_DEFAULTS["buffer_volume"])
+        pump_flow = fr2_flow(entry.options)
+        self.circuit_flow = pump_flow.flow if pump_flow else None  # [L/min]
+        self.circuit_flow_source = pump_flow.source if pump_flow else None
+        buffer_volume = entry.options.get(BUFFER_VOLUME, DEFAULT_BUFFER_VOLUME)
         self.buffer_use = None
         self._buffer_store = None
         self._cancel_buffer_rollover = None
@@ -658,6 +678,13 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=SCAN_INTERVAL,
         )
         self.update_device_info()
+
+    # DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-275
+    def hc2_reason_code(self, key) -> str | None:
+        """Why the circuit 2 estimate ``key`` has no value: the library's reason, or FR2 is not set."""
+        if self.circuit_flow is None and not self.hc2_modules_absent:
+            return NOT_CONFIGURED
+        return self.hc2_return.reason_codes.get(key)
 
     def calibrations(self) -> dict[str, float]:
         """The learned calibration per loop; loops without one are left out."""

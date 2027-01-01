@@ -503,13 +503,14 @@ class HC2ReturnSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
     # DHF-REQ: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-119
     def _anchor(self):
         """Expose the configured flow even while the return estimate is unavailable."""
-        return {"register": "derived_hc2_return", "circuit_flow": self.coordinator.circuit_flow}
+        return {"register": "derived_hc2_return", "circuit_flow": self.coordinator.circuit_flow,
+                "circuit_flow_source": self.coordinator.circuit_flow_source}
 
     def _origin(self):
         return value_origin(self.coordinator.kind, "hc2_return_temperature")
 
     def _reason_code(self):
-        return self.coordinator.hc2_return.reason_codes.get("hc2_return_temperature")
+        return self.coordinator.hc2_reason_code("hc2_return_temperature")
 
     @property
     def available(self):
@@ -563,7 +564,7 @@ class RoomHeatSensor(HeatSensor):
         return value_origin(self.coordinator.kind, "hc2_heat")
 
     def _reason_code(self):
-        return self.coordinator.hc2_return.reason_codes.get("hc2_heat")
+        return self.coordinator.hc2_reason_code("hc2_heat")
 
     @property
     def native_value(self):

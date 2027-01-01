@@ -10,6 +10,9 @@ const TEXT = {
     plant: 'Plant', automatic: 'Automatic follows what the heat pump reports.', save: 'Save', saved: 'Saved',
     invalid: 'Not saved. Check the values.', failed: 'The settings cannot be loaded.', retry: 'Try again',
     keep: 'Leave blank to keep the calibration.', none: 'None',
+    fr2: 'Pump FR2, heating circuit 2', fr2_note: 'For a Grundfos ALPHA2 GO 25-60. Enter what its display shows. Without a reading, the flow is estimated from the pump curve. AUTOADAPT, night setback and settings made in the Grundfos app are not covered.',
+    fr2_mode: 'Mode', fr2_level: 'Level', fr2_display_flow: 'Flow on the display',
+    fr2_used: 'Flow in use', fr2_display: 'from the display', fr2_curve: 'estimated from the pump curve', fr2_unset: 'Not set. Without it there are no circuit 2 estimates.',
     ids_title: 'Entity IDs', ids: 'Update IDs after upgrade',
     warning: 'Keeps the history. Dashboards, automations and scripts that use the old IDs must be updated by hand.',
     current: 'All IDs are up to date.', confirm: 'Rename {n} IDs now', cancel: 'Cancel', updated: 'Updated. Old and new IDs:',
@@ -19,6 +22,9 @@ const TEXT = {
     plant: 'Anlage', automatic: 'Automatisch folgt dem, was die Wärmepumpe meldet.', save: 'Speichern', saved: 'Gespeichert',
     invalid: 'Nicht gespeichert. Bitte die Werte prüfen.', failed: 'Die Einstellungen können nicht geladen werden.', retry: 'Erneut versuchen',
     keep: 'Leer lassen, um die Kalibrierung zu behalten.', none: 'Keiner',
+    fr2: 'Pumpe FR2, Heizkreis 2', fr2_note: 'Für eine Grundfos ALPHA2 GO 25-60. Eingeben, was ihr Display zeigt. Ohne abgelesenen Volumenstrom wird er aus der Pumpenkennlinie geschätzt. AUTOADAPT, Nachtabsenkung und Einstellungen aus der Grundfos-App sind nicht berücksichtigt.',
+    fr2_mode: 'Betriebsart', fr2_level: 'Stufe', fr2_display_flow: 'Volumenstrom am Display',
+    fr2_used: 'Verwendeter Volumenstrom', fr2_display: 'vom Display', fr2_curve: 'aus der Pumpenkennlinie geschätzt', fr2_unset: 'Nicht eingestellt. Ohne Angabe gibt es keine Schätzwerte für Heizkreis 2.',
     ids_title: 'Entitäts-IDs', ids: 'IDs nach Upgrade aktualisieren',
     warning: 'Der Verlauf bleibt erhalten. Dashboards, Automationen und Skripte mit den alten IDs müssen von Hand angepasst werden.',
     current: 'Alle IDs sind aktuell.', confirm: '{n} IDs jetzt umbenennen', cancel: 'Abbrechen', updated: 'Aktualisiert. Alte und neue IDs:',
@@ -45,6 +51,7 @@ select{width:160px}select.entity{flex:1 0 100%;min-width:0;max-width:100%;text-o
 button{font:inherit;font-weight:var(--ha-font-weight-medium);cursor:pointer;padding:var(--ha-space-2) var(--ha-space-4);border:1px solid var(--primary-color);border-radius:var(--ha-border-radius-md,8px);background:transparent;color:var(--primary-color)}
 button.main{background:var(--primary-color);color:var(--text-primary-color,#fff)}button:disabled{opacity:.5;cursor:default}
 ul{list-style:none;margin:0 0 var(--ha-space-3);padding:0;font-size:var(--ha-font-size-s)}li{overflow-wrap:anywhere;margin-bottom:var(--ha-space-2)}
+.fr2{margin-top:var(--ha-space-4);padding-top:var(--ha-space-4);border-top:1px solid var(--divider-color)}.fr2 select{width:auto;max-width:100%}.used{margin:var(--ha-space-3) 0 0}
 .ids .actions{margin:0 0 var(--ha-space-2)}`;
 
 export class GenesisWpSettings extends HTMLElement {
@@ -119,7 +126,7 @@ export class GenesisWpSettings extends HTMLElement {
     for (const field of this._form.data_schema) {
       const control = this.shadowRoot.querySelector(`[data-field="${field.name}"]`);
       if (field.type === 'boolean') values[field.name] = control.checked;
-      else if (field.selector?.select) values[field.name] = control.value;
+      else if (field.selector?.select) { if (control.value) values[field.name] = control.value; }
       else if (field.selector?.entity) { if (control.value) values[field.name] = control.value; }
       else if (control.value !== '') values[field.name] = Number(control.value);
     }
@@ -210,13 +217,14 @@ export class GenesisWpSettings extends HTMLElement {
   _field(field) {
     const step = this._form.step_id, preset = field.description?.suggested_value ?? field.default ?? '';
     // The unit stands behind the input, so the label does not repeat it.
-    const label = esc((this._text(`options.step.${step}.data.${field.name}`) || field.name).replace(/ \[[^\]]*\]$/, ''));
+    // The section's heading names the pump; Home Assistant's own form has no such heading.
+    const label = esc(TEXT[this._language()][field.name] || (this._text(`options.step.${step}.data.${field.name}`) || field.name).replace(/ \[[^\]]*\]$/, ''));
     const error = this._form.errors?.[field.name], data = `data-field="${esc(field.name)}"`;
     let control;
     if (field.type === 'boolean') control = `<input type="checkbox" ${data}${preset ? ' checked' : ''}>`;
     else if (field.selector?.select) {
       const {options, translation_key} = field.selector.select;
-      control = `<select ${data}>${options.map(o => `<option value="${esc(o)}"${o === preset ? ' selected' : ''}>${esc(this._text(`selector.${translation_key}.options.${o}`) || o)}</option>`).join('')}</select>`;
+      control = `<select ${data}>${preset ? '' : '<option value="" selected></option>'}${options.map(o => `<option value="${esc(o)}"${o === preset ? ' selected' : ''}>${esc(this._text(`selector.${translation_key}.options.${o}`) || o)}</option>`).join('')}</select>`;
     } else if (field.selector?.entity) control = this._entitySelect(field.selector.entity, data, preset);
     else {
       const {min, max, step: by, unit_of_measurement: unit} = field.selector?.number || {};
@@ -226,12 +234,25 @@ export class GenesisWpSettings extends HTMLElement {
     const note = field.name === 'hc2_room_set_point' ? `<br><span class="note">${esc(this._t('keep'))}</span>` : '';
     return `<label><span>${label}${note}</span>${control}${error ? `<span class="error">${esc(this._text(`options.error.${error}`) || error)}</span>` : ''}</label>`;
   }
+  // DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-276
+  _flowInUse() {
+    const estimate = Object.entries(this._hass.states).find(([id, s]) => s.attributes.register === 'derived_hc2_return'
+      && (this._hass.devices?.[this._hass.entities?.[id]?.device_id]?.identifiers || []).some(([domain, key]) => domain === 'genesis_wp' && key.startsWith(`${this._config.entry}_`)));
+    if (!estimate) return '';
+    const {circuit_flow: flow, circuit_flow_source: source} = estimate[1].attributes;
+    return `<p class="used">${typeof flow === 'number'
+      ? `${esc(this._t('fr2_used'))}: <b>${esc((flow * 0.06).toLocaleString(this._language(), {maximumFractionDigits: 2}))} m³/h</b> ${esc(this._t(source === 'curve' ? 'fr2_curve' : 'fr2_display'))}`
+      : esc(this._t('fr2_unset'))}</p>`;
+  }
   _plant() {
     const form = this._form, message = this._message ? `<span role="status"${this._message === 'invalid' ? ' class="error"' : ''}>${esc(this._t(this._message))}</span>` : '';
     if (!form) return `<div class="actions">${message}</div>`;
     if (form.failed) return `<p class="note">${esc(this._t('failed'))}</p><div class="actions"><button data-action="retry">${esc(this._t('retry'))}</button></div>`;
     const base = form.errors?.base;
-    return `<p class="note">${esc(this._t('automatic'))}</p><div class="fields">${form.data_schema.map(f => this._field(f)).join('')}</div>${
+    const fields = list => `<div class="fields">${list.map(f => this._field(f)).join('')}</div>`;
+    const pump = form.data_schema.filter(f => f.name.startsWith('fr2_'));
+    return `<p class="note">${esc(this._t('automatic'))}</p>${fields(form.data_schema.filter(f => !pump.includes(f)))}${
+      pump.length ? `<section class="fr2"><h2>${esc(this._t('fr2'))}</h2><p class="note">${esc(this._t('fr2_note'))}</p>${fields(pump)}${this._flowInUse()}</section>` : ''}${
       base ? `<span class="error">${esc(this._text(`options.error.${base}`) || base)}</span>` : ''
     }<div class="actions"><button class="main" data-action="save"${this._busy ? ' disabled' : ''}>${esc(this._t('save'))}</button>${message}</div>`;
   }

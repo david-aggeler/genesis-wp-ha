@@ -6,7 +6,6 @@ import pytest
 
 from custom_components.genesis_wp import capability_overrides
 from custom_components.genesis_wp.config_flow import model_capabilities
-from custom_components.genesis_wp.const import HC2_RETURN_DEFAULTS
 from custom_components.genesis_wp.const import DOMAIN
 from genesis_wp import const as c
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
@@ -14,6 +13,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from .helpers import FR2_OPTIONS, PLANT_OPTIONS
 from .harness import PROFILE_615
 from .harness import WPE_I_KIND
 from .harness import gates
@@ -74,6 +74,7 @@ async def entry_with_hot_gas_recovery(hass, start_emulator):
     options = dict.fromkeys(model_capabilities(WPE_I_KIND), "present")
     # Hot water shares the child device with hot gas recovery.
     options["hot_water"] = "absent"
+    options.update(PLANT_OPTIONS)
     return await setup_with_options(hass, await start_emulator(PROFILE_615), options)
 
 
@@ -81,7 +82,7 @@ async def turn_off_hot_gas_recovery(hass, entry):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
         # The form pre-fills the estimator constants; a user leaves them as shown.
-        result["flow_id"], {"hot_gas_recovery": "not_installed", **HC2_RETURN_DEFAULTS}
+        result["flow_id"], {"hot_gas_recovery": "not_installed", **PLANT_OPTIONS}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -198,7 +199,8 @@ async def test_options_step_lists_modules_with_automatic_default(hass, start_emu
 
     fields = {
         str(key): key for key in result["data_schema"].schema
-        if str(key) not in {"show_absent", "buffer_volume", "circuit_flow", "buffer_reference_offset", "hc2_room_set_point",
+        if str(key) not in {"show_absent", "buffer_volume", "buffer_reference_offset", "hc2_room_set_point",
+                            "fr2_mode", "fr2_level", "fr2_display_flow",
                             "power_meter", "power_meter_subtract"}
     }
     detected = hass.data[DOMAIN][entry.entry_id].thermia.capabilities
@@ -215,7 +217,7 @@ async def test_options_step_lists_modules_with_automatic_default(hass, start_emu
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
-    assert entry.options == {"buffer_volume": None, "circuit_flow": None, "buffer_reference_offset": None}
+    assert entry.options == {"buffer_volume": None, "buffer_reference_offset": None}
 
 
 # DHF-REQ: genesis-wp-ha/requirement-14
@@ -236,7 +238,7 @@ async def test_saving_module_options_applies_them(hass, start_emulator):
     # Hot water and pool are detected absent: they sit on the second page (requirement-16).
     result = await hass.config_entries.options.async_init(entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"show_absent": True, "buffer_volume": 300, "circuit_flow": 18.33, "buffer_reference_offset": 2}
+        result["flow_id"], {"show_absent": True, "buffer_volume": 300, "buffer_reference_offset": 2}
     )
     assert result["step_id"] == "absent_modules"
     result = await hass.config_entries.options.async_configure(
@@ -247,7 +249,7 @@ async def test_saving_module_options_applies_them(hass, start_emulator):
 
     assert entry.options == {
         "hot_water": "present", "pool": "absent", "buffer_volume": 300,
-        "circuit_flow": 18.33, "buffer_reference_offset": 2.0,
+        "buffer_reference_offset": 2.0,
     }
     assert hass.config_entries.async_get_entry(entry_id) is entry
     assert hot_water_entities <= registered(hass, entry)
@@ -287,20 +289,20 @@ async def test_hc2_return_options_offer_defaults_and_keep_cleared_fields_blank(h
     result = await hass.config_entries.options.async_init(entry.entry_id)
     fields = {str(key): key.description for key in result["data_schema"].schema}
     assert fields["buffer_volume"]["suggested_value"] == 300
-    assert fields["circuit_flow"]["suggested_value"] == 18.33
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"circuit_flow": 20})
+    assert fields["fr2_mode"]["suggested_value"] is None
+    result = await hass.config_entries.options.async_configure(result["flow_id"], FR2_OPTIONS)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options["buffer_volume"] is None
-    assert entry.options["circuit_flow"] == 20
+    assert FR2_OPTIONS.items() <= entry.options.items()
     result = await hass.config_entries.options.async_init(entry.entry_id)
     fields = {str(key): key.description for key in result["data_schema"].schema}
     assert fields["buffer_volume"].get("suggested_value") is None
-    assert fields["circuit_flow"]["suggested_value"] == 20
+    assert {key: fields[key]["suggested_value"] for key in FR2_OPTIONS} == FR2_OPTIONS
 
 
 
-@pytest.mark.parametrize("field", ["buffer_volume", "circuit_flow"])
+@pytest.mark.parametrize("field", ["buffer_volume"])
 @pytest.mark.parametrize("value", ["NaN", "Infinity"])
 async def test_hc2_return_options_reject_nonfinite_values(hass, start_emulator, field, value):
     entry = await setup_with_options(hass, await start_emulator(PROFILE_615), {})

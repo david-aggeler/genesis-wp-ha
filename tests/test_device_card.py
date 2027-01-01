@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from genesis_wp import register_group
+import pytest
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .helpers import setup_entry
@@ -61,7 +62,7 @@ async def test_register_anchors_and_render(hass, start_emulator):
         if state["attributes"]["register"] == "derived_hc2_return"
     )
     assert return_state["state"] == "unavailable"
-    assert return_state["attributes"]["circuit_flow"] == 18.33
+    assert return_state["attributes"]["circuit_flow"] == pytest.approx(1100 / 60, abs=0.01)
     payload = json.dumps(fixture)
     run_node_harness(ROOT / "tests/frontend/device_card.mjs", CARD, stdin=payload)
     run_node_harness(

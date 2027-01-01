@@ -104,7 +104,10 @@
       "invalid_room_set_point": "Enter a value in steps of 0.5 °C.",
       "missing_curve": "The Circuit 2 heating curve is incomplete. Try again after the next update.",
       "subtract_without_meter": "Choose the external power meter first.",
-      "same_power_meter": "Choose a different sensor than the power meter."
+      "same_power_meter": "Choose a different sensor than the power meter.",
+      "fr2_incomplete": "Choose both mode and level.",
+      "fr2_reading_outdated": "The pump setting changed. Enter the new reading, or clear the field to estimate the flow.",
+      "fr2_reading_needed": "Enter the flow the pump shows. It cannot be estimated for this setting yet."
     },
     "step": {
       "init": {
@@ -127,11 +130,13 @@
           "building_management": "Building management system",
           "buffer_volume": "Buffer volume",
           "buffer_reference_offset": "Buffer reference offset",
-          "circuit_flow": "Heating circuit 2 flow",
           "show_absent": "Show modules detected as not installed",
           "hc2_room_set_point": "HC2 room set point as shown on the display [°C]",
           "power_meter": "External power meter of the heat pump",
-          "power_meter_subtract": "Subtract from it, e.g. hot water"
+          "power_meter_subtract": "Subtract from it, e.g. hot water",
+          "fr2_mode": "FR2 pump mode",
+          "fr2_level": "FR2 pump level",
+          "fr2_display_flow": "Flow on the FR2 pump display"
         }
       },
       "absent_modules": {
@@ -162,6 +167,20 @@
         "automatic": "Automatic",
         "installed": "Installed",
         "not_installed": "Not installed"
+      }
+    },
+    "fr2_mode": {
+      "options": {
+        "proportional_pressure": "Proportional pressure (radiator symbol)",
+        "constant_pressure": "Constant pressure (floor heating symbol)",
+        "constant_curve": "Constant curve (no symbol)"
+      }
+    },
+    "fr2_level": {
+      "options": {
+        "i": "I",
+        "ii": "II",
+        "iii": "III"
       }
     }
   },

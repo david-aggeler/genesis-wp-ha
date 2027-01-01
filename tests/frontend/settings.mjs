@@ -137,3 +137,32 @@ function setup({admin = true, ids = [OLD], automatic = {}, replies = [], fail} =
   assert.doesNotMatch(current.html(), /data-action="ids"/);
 }
 console.log('HARNESS-COMPLETE');
+// DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-276
+{
+  const choice = (options, translation_key) => ({select: {options, translation_key}});
+  const t = setup(), pump = [
+    {name: 'fr2_mode', selector: choice(['proportional_pressure', 'constant_pressure'], 'fr2_mode')},
+    {name: 'fr2_level', selector: choice(['i', 'ii', 'iii'], 'fr2_level'), description: {suggested_value: 'i'}},
+    {name: 'fr2_display_flow', selector: {number: {min: 0.1, max: 3.5, step: 0.1, unit_of_measurement: 'm³/h'}}}];
+  await tick();
+  const sensor = attributes => { t.hass.states = {'sensor.r': {state: '1', attributes: {register: 'derived_hc2_return', ...attributes}}}; t.hass.entities = {'sensor.r': {device_id: 'd'}}; t.el.hass = t.hass; };
+  assert.doesNotMatch(t.html(), /class="fr2"/, 'no section without the fields');
+  t.el._form = {...t.el._form, data_schema: [pump[0], ...t.el._form.data_schema, pump[1], pump[2]]};
+  sensor({circuit_flow: 13.3333, circuit_flow_source: 'display'});
+  const section = () => t.html().match(/<section class="fr2">[^]*?<\/section>/)[0];
+  for (const {name} of pump) assert.match(section(), new RegExp(`data-field="${name}"`));
+  assert.equal(t.html().match(/data-field="fr2_mode"/g).length, 1);
+  assert.doesNotMatch(section(), /data-field="pool"/);
+  assert.match(section(), /data-field="fr2_mode"><option value="" selected>/);
+  assert.doesNotMatch(section(), /data-field="fr2_level"><option value=""/);
+  assert.match(section(), /AUTOADAPT/);
+  assert.match(section(), /<span>Level<\/span><select data-field="fr2_level">/);
+  assert.match(section(), /<b>0\.8 m³\/h<\/b> from the display/);
+  sensor({circuit_flow: 20, circuit_flow_source: 'curve'});
+  assert.match(section(), /<b>1\.2 m³\/h<\/b> estimated from the pump curve/);
+  sensor({circuit_flow: null});
+  assert.match(section(), /Not set\./);
+  Object.assign(t.fields, {fr2_mode: {value: ''}, fr2_level: {value: 'i'}, fr2_display_flow: {value: '0.8'},
+    pool: {value: 'automatic'}, show_absent: {checked: false}, buffer_volume: {value: ''}, hc2_room_set_point: {value: ''}});
+  assert.deepEqual(t.el._input(), {pool: 'automatic', show_absent: false, fr2_level: 'i', fr2_display_flow: 0.8});
+}
