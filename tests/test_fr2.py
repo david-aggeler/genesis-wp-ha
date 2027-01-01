@@ -23,6 +23,12 @@ def modeled(count):
     return hc2_circuit_flow(PumpMode.CONSTANT_PRESSURE, PumpLevel.I, count).flow
 
 
+def height(curve, x):
+    """The curve's value at x, linear between its points."""
+    (x0, y0), (x1, y1) = next(pair for pair in zip(curve, curve[1:]) if pair[0][0] <= x <= pair[1][0])
+    return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+
+
 def set_valves(hass, count):
     for n, valve in enumerate(VALVES):
         hass.states.async_set(valve, "on" if n < count else "off")
@@ -87,6 +93,12 @@ async def test_circuit_2_flow_sensor(hass, start_emulator):
     state = flow()
     assert float(state.state) == modeled(9) and state.attributes["unit_of_measurement"] == "L/min"
     assert state.attributes["origin"] == "estimated" and "reason_code" not in state.attributes
+    # DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-279
+    assert (state.attributes["pump_setting"], state.attributes["open_valves"], state.attributes["valves"]) == ("constant_pressure_i", 9, 11)
+    flow_m3h, head = modeled(9) * 0.06, state.attributes["head"]
+    for curve in ("pump_curve", "circuit_curve"):
+        assert height(state.attributes[curve], flow_m3h) == pytest.approx(head, abs=0.03), curve
+    assert [reading[0] for reading in state.attributes["readings"]] == [11, 1, 8]
     assert float(flow(pump=False).state) == 0
     state = flow(pump=None)
     assert state.state == "unknown" and state.attributes["reason_code"] == "input_unavailable"
@@ -94,6 +106,7 @@ async def test_circuit_2_flow_sensor(hass, start_emulator):
     await coordinator.async_refresh()
     state = flow()
     assert state.state == "unknown" and state.attributes["reason_code"] == "no_open_valves"
+    assert state.attributes["circuit_curve"] is None and state.attributes["head"] is None and state.attributes["pump_curve"]
 
     hass.config_entries.async_update_entry(entry, options={})
     await hass.config_entries.async_reload(entry.entry_id)

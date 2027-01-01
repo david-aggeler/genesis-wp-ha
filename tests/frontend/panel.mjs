@@ -617,7 +617,7 @@ if(device('cooling')) {
 {
  // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-252
  assert.equal(globalThis.customCards,undefined);
- assert.deepEqual([...customElements.items.keys()].sort(),['genesis-wp-drawing','genesis-wp-heating-curve','genesis-wp-overview','genesis-wp-panel','genesis-wp-settings','hui-view']);
+ assert.deepEqual([...customElements.items.keys()].sort(),['genesis-wp-drawing','genesis-wp-heating-curve','genesis-wp-overview','genesis-wp-panel','genesis-wp-pump','genesis-wp-settings','hui-view']);
  const selected=root=>[...root.innerHTML.matchAll(/data-tab="([^"]*)" aria-selected="true"/g)].map(m=>m[1]);
  for(const [language,label] of [['en','History'],['de','Verlauf']]) for(const open of [
   panel=>{panel.route={path:'/genesis-wp/history'};},
@@ -651,6 +651,15 @@ if(device('cooling')) {
     assert.equal(drawings,c==='internal_heat_pump'?1:0,c);
     if(c!=='internal_heat_pump') assert.doesNotMatch(html(),/<main class="wide"/,c);
   }
+}
+// DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-279
+{
+ const flow=entity('derived_hc2_flow');
+ const tab=(c,states)=>{const panel=new Panel();panel.hass={...hass,states};panel.route={path:'/genesis-wp/'+c};return panel.shadowRoot.innerHTML;};
+ assert.ok(tab('additional_heating_circuits',hass.states).includes(`<genesis-wp-pump data-pump="${flow}">`));
+ assert.doesNotMatch(tab('heating_system',hass.states),/<genesis-wp-pump/);
+ const {[flow]:_,...without}=hass.states;
+ assert.doesNotMatch(tab('additional_heating_circuits',without),/<genesis-wp-pump/);
 }
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-98 genesis-wp-ha/ac-99 genesis-wp-ha/ac-100 genesis-wp-ha/ac-101
 {

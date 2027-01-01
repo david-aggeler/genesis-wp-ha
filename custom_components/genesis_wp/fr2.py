@@ -6,7 +6,16 @@ The library's pump model gives the flow for the setting and the number of open v
 import logging
 from dataclasses import replace
 
-from genesis_wp.hc2_pump import OWNER_CIRCUIT, Hc2PumpFlow, PumpLevel, PumpMode, hc2_circuit_flow
+from genesis_wp.hc2_pump import (
+    OWNER_CIRCUIT,
+    OWNER_READINGS,
+    Hc2PumpFlow,
+    PumpLevel,
+    PumpMode,
+    circuit_curve,
+    hc2_circuit_flow,
+    pump_curve,
+)
 from homeassistant.const import STATE_OFF, STATE_ON
 
 FR2_SETTING = "fr2_setting"
@@ -42,6 +51,20 @@ def fr2_flow(name, count, total) -> Hc2PumpFlow:
     The circuit curve depends on the open loops only, so the measured one serves any number of valves.
     """
     return hc2_circuit_flow(*SETTINGS[name], count, replace(OWNER_CIRCUIT, total_valves=total))
+
+
+# DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-279
+def fr2_diagram(name, count, total) -> dict[str, object]:
+    """The library's points for the head [m] over flow [m³/h] diagram; no circuit curve without open valves."""
+    setting = SETTINGS[name]
+    circuit = replace(OWNER_CIRCUIT, total_valves=total)
+    return {
+        "pump_setting": name,
+        "pump_curve": pump_curve(*setting),
+        "circuit_curve": circuit_curve(count, circuit) if count else None,
+        "head": fr2_flow(name, count, total).head if count else None,
+        "readings": [(valves, flow, head) for valves, mode, level, flow, head in OWNER_READINGS if (mode, level) == setting],
+    }
 
 
 # DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-274

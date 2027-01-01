@@ -6,6 +6,7 @@ import { patch, debug } from './patch.js';
 import { basisText, enumLabel, ensureTranslations, language, missingText, reasonText, shortLabel, stateText, translatedName } from './labels.js';
 import { diagramRegisters, FLOW_SPEED, GenesisWpDeviceCard, normalizeFlowSpeed, temperatureColor, toCelsius } from './genesis-wp-device-card.js';
 import { GenesisWpHeatingCurveCard } from './genesis-wp-heating-curve-card.js';
+import { GenesisWpPumpCard } from './genesis-wp-pump-card.js';
 import { GenesisWpOverview } from './genesis-wp-overview.js';
 import { GenesisWpSettings } from './genesis-wp-settings.js';
 
@@ -126,6 +127,7 @@ h2{margin:0 0 var(--ha-space-3);font-size:var(--ha-font-size-l);font-weight:var(
 .diagram genesis-wp-drawing{display:block}
 .diagram.overflow .hint{display:block}
 .head .curves{margin:0}
+.graphics{display:grid;gap:var(--ha-space-4);min-width:0;max-width:720px}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 var(--ha-space-4);margin-top:var(--ha-space-4)}
 .curves{max-width:720px;margin-top:var(--ha-space-4)}
 main.lights{max-width:1500px}
@@ -369,7 +371,10 @@ export class GenesisWpPanel extends HTMLElement {
   // An extra whose entity does not exist (not fitted, disabled) gets no attribute and is not drawn.
   const extras=Object.entries(CURVE_EXTRAS[selected.category]||{}).flatMap(([k,r])=>{const e=entities.find(e=>e.register===r);return e?[` data-${k}="${esc(e.id)}"`]:[];}).join('');
   const curveHtml=curves.length?`<div class="curves">${curves.map(e=>`<genesis-wp-heating-curve data-curve="${esc(e.id)}"${extras}></genesis-wp-heating-curve>`).join('')}</div>`:'';
-  const graphic=diagram||curveHtml;
+  // DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-279
+  const flow=selected.category==='additional_heating_circuits'&&entities.find(e=>e.register==='derived_hc2_flow');
+  const pumpHtml=flow?`<genesis-wp-pump data-pump="${esc(flow.id)}"></genesis-wp-pump>`:'';
+  const graphic=diagram||(curveHtml||pumpHtml?`<div class="graphics">${curveHtml}${pumpHtml}</div>`:'');
   // The cooling settings stand beside the card as rows of the same kind.
   const beside=cooling&&groups.at(-1)?.[0]==='settings'?groups.pop()[1].sort((a,b)=>aside(a)-aside(b)):[];
   const side=beside.length?`<ha-card><h2>${esc(this._t('settings'))}</h2>${beside.map(e=>`<div class="check plain" title="${esc(this._fullName(e))}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span>${esc(this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`).join('')}</ha-card>`:'';
@@ -377,7 +382,7 @@ export class GenesisWpPanel extends HTMLElement {
    const content=`<div class="readings">${items.map(e=>this._row(e)).join('')}</div>`;
    const title=esc(this._t(name));
    return `<ha-card><h2>${title}</h2>${content}</ha-card>`;}).join('');
-  const layout=diagram?' stacked':curveHtml||side?' curve':' single';
+  const layout=diagram?' stacked':curveHtml||pumpHtml||side?' curve':' single';
   return `<div class="head${layout}">${diagram?head+diagram:graphic+head+side}</div><div class="groups">${groupHtml}</div>`;
  }
  // DHF-REQ: genesis-wp-ha/requirement-42 genesis-wp-ha/ac-265
@@ -388,7 +393,7 @@ export class GenesisWpPanel extends HTMLElement {
  _render(){if(!this._hass)return;
   // DHF-REQ: genesis-wp-ha/requirement-37 genesis-wp-ha/ac-228
   ensureTranslations(this._hass,this._language,this._rerender);
-  for(const [tag,cls] of [['genesis-wp-drawing',GenesisWpDeviceCard],['genesis-wp-heating-curve',GenesisWpHeatingCurveCard],['genesis-wp-overview',GenesisWpOverview],['genesis-wp-settings',GenesisWpSettings]])
+  for(const [tag,cls] of [['genesis-wp-drawing',GenesisWpDeviceCard],['genesis-wp-heating-curve',GenesisWpHeatingCurveCard],['genesis-wp-pump',GenesisWpPumpCard],['genesis-wp-overview',GenesisWpOverview],['genesis-wp-settings',GenesisWpSettings]])
    if(!customElements.get(tag))customElements.define(tag,cls);
   const {entries,entry,sections,alarmSections,entities}=this._data();const selected=sections.find(s=>s.category===this._section);
   // DHF-REQ: genesis-wp-ha/requirement-31 genesis-wp-ha/ac-251
@@ -402,6 +407,8 @@ export class GenesisWpPanel extends HTMLElement {
   if(result!=='unchanged')debug('render',this._section||'overview',result);
   const menu=this.shadowRoot.querySelector?.('ha-menu-button');if(menu){menu.hass=this._hass;menu.narrow=this._narrow;}
   for(const card of this.shadowRoot.querySelectorAll('[data-curve]')){const config=this._curveConfig(card.dataset);const key=JSON.stringify(config);
+   if(card.__config!==key){card.__config=key;card.setConfig?.(config);}card.hass=this._hass;}
+  for(const card of this.shadowRoot.querySelectorAll('[data-pump]')){const config={entity:card.dataset.pump,panel_language:this._language};const key=JSON.stringify(config);
    if(card.__config!==key){card.__config=key;card.setConfig?.(config);}card.hass=this._hass;}
   for(const view of this.shadowRoot.querySelectorAll('[data-overview]')){const config={entry:view.dataset.overview,panel_language:this._language};const key=JSON.stringify(config);
    if(view.__config!==key){view.__config=key;view.setConfig?.(config);}view.hass=this._hass;}
