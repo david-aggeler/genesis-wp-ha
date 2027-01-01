@@ -205,13 +205,11 @@ async def test_hc2_return_availability(hass, start_emulator, monkeypatch, disabl
     emu = await start_emulator(PROFILE_615, dynamics=True, climate=flat_climate(), start_time=START)
     emu.step(60)
     entry = await setup_entry(hass, emu)
-    # The emulator's mixer is fully open. At 1.1 m³/h the library's hot port flow lands 1e-14 above the
-    # circuit flow and it drops the mixer legs (reported to genesis-wp 2027-01-01).
-    pump = {**FR2_OPTIONS, "fr2_display_flow": 1.0} if low_mixer_floor else FR2_OPTIONS
-    circuit_flow = pytest.approx(pump["fr2_display_flow"] * 1000 / 60, abs=0.01)
+    # The emulator's mixer is fully open, so the hot port carries the whole circuit flow (issue-50).
+    circuit_flow = pytest.approx(1100 / 60, abs=0.01)
     if disabled is not None or low_mixer_floor:
         result = await hass.config_entries.options.async_init(entry.entry_id)
-        fields = {"buffer_volume": 300} | ({} if disabled == "fr2" else pump)
+        fields = {"buffer_volume": 300} | ({} if disabled == "fr2" else FR2_OPTIONS)
         if disabled == "fr2":
             pass
         elif disabled in fields:
@@ -242,9 +240,9 @@ async def test_hc2_return_availability(hass, start_emulator, monkeypatch, disabl
     flows = state.attributes
     assert flows["heat_pump_return_flow"] >= 0
     if low_mixer_floor:
-        assert 0 <= flows["hot_port_flow"] <= 16.67
+        assert 0 <= flows["hot_port_flow"] <= 18.34
         assert flows["hot_port_flow"] == flows["buffer_return_flow"]
-        assert flows["hot_port_flow"] + flows["bypass_flow"] == pytest.approx(1000 / 60, abs=0.02)
+        assert flows["hot_port_flow"] + flows["bypass_flow"] == pytest.approx(1100 / 60, abs=0.02)
         assert flows["hot_port_flow"] + flows["either_way_flow"] == pytest.approx(
             flows["heat_pump_return_flow"], abs=0.02,
         )
