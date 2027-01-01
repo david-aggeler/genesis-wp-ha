@@ -1,5 +1,6 @@
 """Settings of the circuit 2 pump FR2 (requirement-45)."""
 import pytest
+from genesis_wp.derived import HC2_PUMP
 from genesis_wp.hc2_pump import PumpLevel, PumpMode, hc2_circuit_flow
 
 from custom_components.genesis_wp import capability_overrides
@@ -70,6 +71,34 @@ async def test_flow_follows_the_open_valves_without_a_restart(hass, start_emulat
     assert coordinator.circuit_flow_reason is None
     assert hass.data[DOMAIN][entry.entry_id] is coordinator
     assert coordinator.hc2_estimator is estimator and coordinator.rooms_heat is rooms_heat
+
+
+# DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-278
+async def test_circuit_2_flow_sensor(hass, start_emulator):
+    set_valves(hass, 9)
+    entry = await setup_entry(hass, await start_emulator(PROFILE_615), WITH_VALVES)
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    unique_id = f"{entry.entry_id}_derived_hc2_flow"
+
+    def flow(pump=True):
+        coordinator.async_set_updated_data({**coordinator.data, HC2_PUMP: pump})
+        return hass.states.get(er.async_get(hass).async_get_entity_id("sensor", DOMAIN, unique_id))
+
+    state = flow()
+    assert float(state.state) == modeled(9) and state.attributes["unit_of_measurement"] == "L/min"
+    assert state.attributes["origin"] == "estimated" and "reason_code" not in state.attributes
+    assert float(flow(pump=False).state) == 0
+    state = flow(pump=None)
+    assert state.state == "unknown" and state.attributes["reason_code"] == "input_unavailable"
+    set_valves(hass, 0)
+    await coordinator.async_refresh()
+    state = flow()
+    assert state.state == "unknown" and state.attributes["reason_code"] == "no_open_valves"
+
+    hass.config_entries.async_update_entry(entry, options={})
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert er.async_get(hass).async_get_entity_id("sensor", DOMAIN, unique_id) is None, "optional"
 
 
 # DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-274

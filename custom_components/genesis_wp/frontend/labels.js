@@ -23,7 +23,7 @@ const LABELS = {
     holding_107: 'Min supply', holding_108: 'Max supply', coil_11: 'Circuit 2 on',
     coil_33: 'Passive cooling', holding_302: 'Floor supply target', holding_303: 'Minimum outdoor', holding_298: 'Circuit 2 mode',
     coil_37: 'Outdoor-dependent cooling', coil_38: 'Cooling starts brine pump', dinput_245: 'Passive cooling runs', input_36: 'Season integral',
-    derived_hc2_return: 'HC2 return', derived_hc2_room_set_point: 'Room target', derived_condenser_flow: 'Cond. flow', derived_brine_flow: 'Brine flow',
+    derived_hc2_return: 'HC2 return', derived_hc2_flow: 'HC2 flow', derived_hc2_room_set_point: 'Room target', derived_condenser_flow: 'Cond. flow', derived_brine_flow: 'Brine flow',
     derived_brine_temperature_difference: 'Difference', derived_ground_heat: 'Heat from ground', derived_metered_power: 'Power in, external meter',
   },
   de: {
@@ -47,7 +47,7 @@ const LABELS = {
     coil_33: 'Passivk\u00fchlung', holding_302: 'Soll Bodenvorlauf', holding_303: 'Minimum Aussen', holding_298: 'Betriebsart Kreis 2',
     coil_37: 'Aussentemperaturabh\u00e4ngige K\u00fchlung', coil_38: 'K\u00fchlung startet Solepumpe', dinput_245: 'Passivk\u00fchlung l\u00e4uft', input_36: 'Saisonintegral',
     // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-212
-    derived_hc2_return: 'HK2 R\u00fccklauf', derived_hc2_room_set_point: 'Raum-Soll', derived_condenser_flow: 'Kond.-Fluss', derived_brine_flow: 'Sole-Fluss',
+    derived_hc2_return: 'HK2 R\u00fccklauf', derived_hc2_flow: 'HK2 Fluss', derived_hc2_room_set_point: 'Raum-Soll', derived_condenser_flow: 'Kond.-Fluss', derived_brine_flow: 'Sole-Fluss',
     derived_brine_temperature_difference: 'Differenz', derived_ground_heat: 'W\u00e4rme aus Erdsonde', derived_metered_power: 'Leistung laut externem Z\u00e4hler',
   },
 };
@@ -222,6 +222,7 @@ const BASIS = {
   en: {
     derived_condenser_flow: 'Estimated from the heat output, the condenser temperatures and the pump speed.',
     derived_brine_flow: 'Estimated from the heat taken from the ground, the brine temperatures and the pump speed.',
+    derived_hc2_flow: 'Estimated from the setting of pump FR2 and the open floor heating valves.',
     derived_hc2_return: 'Estimated from the supply temperature, the heat balance of the buffer tank and the configured circuit flow.',
     derived_brine_temperature_difference: 'Temperature from the ground minus temperature to the ground while the brine pump runs.',
     derived_ground_heat: 'Heat output minus compressor power while the compressor runs. At least this much: heat the compressor loses to the room is not included.',
@@ -246,6 +247,7 @@ const BASIS = {
   de: {
     derived_condenser_flow: 'Geschätzt aus Heizleistung, Kondensatortemperaturen und Pumpendrehzahl.',
     derived_brine_flow: 'Geschätzt aus der Entzugsleistung, den Soletemperaturen und der Pumpendrehzahl.',
+    derived_hc2_flow: 'Geschätzt aus der Einstellung der Pumpe FR2 und den offenen Ventilen der Fussbodenheizung.',
     derived_hc2_return: 'Geschätzt aus Vorlauftemperatur, Wärmebilanz des Pufferspeichers und konfiguriertem Durchfluss des Kreises.',
     derived_brine_temperature_difference: 'Temperatur von der Erdsonde minus Temperatur zur Erdsonde, solange die Solepumpe läuft.',
     derived_ground_heat: 'Heizleistung minus Verdichterleistung, solange der Verdichter läuft. Mindestens so viel: Wärme, die der Verdichter an den Raum verliert, ist nicht enthalten.',

@@ -1281,6 +1281,9 @@
       },
       "derived_hc2_return": {
         "name": "Estimated circuit 2 return"
+      },
+      "derived_hc2_flow": {
+        "name": "Estimated circuit 2 flow"
       }
     },
     "binary_sensor": {

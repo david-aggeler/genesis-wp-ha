@@ -85,7 +85,9 @@ const POSITIONS = {
     // Input 68 (charge target) has no chip: the owner dropped it from the drawing (ac-93).
     [41,1165,500],
     // Heating circuit 2: right of TR12/13, above FR2 and the rooms (ac-105).
-    ['derived_hc2_room_set_point',1565,170],[43,1565,216],[147,1735,170],[40,1735,216],['derived_hc2_return',1565,500]],
+    ['derived_hc2_room_set_point',1565,170],[43,1565,216],[147,1735,170],[40,1735,216],['derived_hc2_return',1565,500],
+    // DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-278
+    ['derived_hc2_flow',1565,330]],
   hot_water: [[9,10,20],[47,180,20],[15,410,130],[16,410,330],[17,410,380],[45,10,200],[117,10,430],[118,220,430]],
   cooling: [[11,10,20],[106,410,20],[103,410,380],[104,220,160],[105,220,290],[92,410,220]],
   pool: [[9,10,20],[119,410,20],[120,410,330],[94,220,150]],

@@ -25,6 +25,7 @@ Derived states use their native keys. Register states use controller codes.
 | Derived | — | derived_condenser_flow | Estimated condenser flow | Geschätzter Volumenstrom des Verflüssigers |
 | Derived | — | derived_curve_gap | Curve gap | Heizkurvenabstand |
 | Derived | — | derived_ground_heat | Estimated heat from the ground | Geschätzte Wärme aus der Erdsonde |
+| Derived | — | derived_hc2_flow | Estimated circuit 2 flow | Geschätzter Volumenstrom Heizkreis 2 |
 | Derived | — | derived_hc2_return | Estimated circuit 2 return | Geschätzte Rücklauftemperatur Heizkreis 2 |
 | Derived | — | derived_hc2_room_set_point | Estimated room set point | Geschätzte Raumsolltemperatur |
 | Derived | — | derived_heat_produced_today | Heat produced today | Wärmeerzeugung heute |

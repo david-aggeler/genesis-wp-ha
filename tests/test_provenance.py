@@ -20,6 +20,7 @@ DERIVED = {
     "derived_condenser_flow": "condenser_flow",
     "derived_brine_flow": "brine_flow",
     "derived_hc2_return": "hc2_return_temperature",
+    "derived_hc2_flow": "hc2_circuit_flow",
     "derived_heat_to_rooms": "hc2_heat",
     "derived_hc2_room_set_point": "hc2_room_set_point",
     "derived_starts_today": "starts_today",

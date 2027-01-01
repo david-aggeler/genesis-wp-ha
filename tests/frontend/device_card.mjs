@@ -104,7 +104,7 @@ for (const [device, register, width] of [['hot_water', 'input_15', 150], ['contr
   const states = structuredClone(hass.states);
   states[byRegister('input_1')].state = 'heat';
   states[byRegister('input_12')].state = '26.26';
-  const estimates = ['derived_condenser_flow', 'derived_brine_flow', 'derived_hc2_return'];
+  const estimates = ['derived_condenser_flow', 'derived_brine_flow', 'derived_hc2_return', 'derived_hc2_flow'];
   const calculated = [18, 122, 124, 125, 126, 147].map(address => `input_${address}`);
   for (const register of [...estimates, ...calculated, 'input_17', 'input_68']) {
     states[byRegister(register)].state = '13.7';
@@ -229,7 +229,7 @@ const plantAnchors = [
   'input_315', 'input_319', 'input_67',
   // HC1, buffer tank and HC2
   'holding_5', 'input_18', 'input_12', 'input_41',
-  'derived_hc2_room_set_point', 'input_43', 'input_147', 'input_40', 'derived_hc2_return',
+  'derived_hc2_room_set_point', 'input_43', 'input_147', 'input_40', 'derived_hc2_return', 'derived_hc2_flow',
 ];
 let card=render('internal_heat_pump');
 for (const key of plantAnchors) {

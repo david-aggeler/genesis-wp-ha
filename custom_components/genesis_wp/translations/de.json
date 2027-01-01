@@ -1211,6 +1211,9 @@
       },
       "derived_hc2_return": {
         "name": "Geschätzte Rücklauftemperatur Heizkreis 2"
+      },
+      "derived_hc2_flow": {
+        "name": "Geschätzter Volumenstrom Heizkreis 2"
       }
     },
     "binary_sensor": {
