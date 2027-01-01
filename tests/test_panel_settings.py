@@ -28,7 +28,9 @@ async def test_options_flow_over_rest_has_the_shape_the_tab_reads(hass, start_em
     fields = {field["name"]: field for field in form["data_schema"]}
     for name, field in fields.items():
         kinds = {"boolean"} if field.get("type") == "boolean" else set(field.get("selector", {}))
-        assert len(kinds & {"boolean", "select", "number"}) == 1, name
+        assert len(kinds & {"boolean", "select", "number", "entity"}) == 1, name
+    meter = fields["power_meter"]["selector"]["entity"]
+    assert meter["device_class"] == ["power"] and isinstance(meter["exclude_entities"], list)
     assert next(f for f in fields.values() if "select" in f.get("selector", {}))["selector"]["select"]["translation_key"] == "module"
     values = {
         name: field["default"] for name, field in fields.items() if "default" in field

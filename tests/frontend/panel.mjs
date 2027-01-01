@@ -496,6 +496,19 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
     assert.ok(at.every((x,i)=>x>(i?at[i-1]:0)),at.join());
     assert.match(node.slice(at[3]),/≈/); assert.doesNotMatch(node.slice(at[2],at[3]),/≈/);
   }
+  // DHF-TEST: genesis-wp-ha/requirement-43 genesis-wp-ha/ac-269
+  {
+    const id='sensor.metered_power', own=entity('input_158');
+    const meter={entity_id:id,state:'0.512',attributes:{register:'derived_metered_power',origin:'computed',unit_of_measurement:'kW',device_class:'power'}};
+    const metered={...hass,states:{...hass.states,[id]:meter},entities:{...hass.entities,[id]:{...hass.entities[own]}}};
+    for(const [language,pump,external] of [['en','Compressor power in','Power in, external meter'],['de','Leistungsaufnahme Verdichter','Leistung laut externem Zähler']]) {
+      const panel=new Panel(); panel.hass={...metered,language};
+      const node=panel.shadowRoot.innerHTML.split('data-node="heat_pump"')[1].split('data-node=')[0];
+      assert.ok(node.indexOf(`>${pump}<`)>0&&node.indexOf(`>${external}<`)>node.indexOf(`>${pump}<`),language);
+      assert.match(node,/0\.512 kW/);
+    }
+    assert.doesNotMatch(flow,/external meter/);
+  }
   // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-253
   if(device('buffer_tank')) {
     assert.match(flow,/<\/ha-icon>Buffer tank<\/h3>/);

@@ -19,7 +19,9 @@
       "nonfinite_number": "Gib eine endliche Zahl ein.",
       "invalid_buffer_reference_offset": "Gib einen Wert von 0 bis 10 K in Schritten von 0,5 K ein.",
       "invalid_room_set_point": "Einen Wert in Schritten von 0,5 °C eingeben.",
-      "missing_curve": "Die Heizkurve für Heizkreis 2 ist unvollständig. Nach der nächsten Aktualisierung erneut versuchen."
+      "missing_curve": "Die Heizkurve für Heizkreis 2 ist unvollständig. Nach der nächsten Aktualisierung erneut versuchen.",
+      "subtract_without_meter": "Zuerst den externen Stromzähler wählen.",
+      "same_power_meter": "Einen anderen Sensor als den Stromzähler wählen."
     },
     "step": {
       "init": {
@@ -44,7 +46,9 @@
           "buffer_reference_offset": "Puffer-Referenzoffset",
           "circuit_flow": "Volumenstrom Heizkreis 2",
           "show_absent": "Als nicht vorhanden erkannte Module zeigen",
-          "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]"
+          "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]",
+          "power_meter": "Externer Stromzähler der Wärmepumpe",
+          "power_meter_subtract": "Davon abziehen, z. B. Warmwasser"
         }
       },
       "absent_modules": {
@@ -149,6 +153,9 @@
       },
       "derived_heat_to_rooms_today": {
         "name": "Geschätzte Wärme an die Räume heute"
+      },
+      "derived_metered_power": {
+        "name": "Leistungsaufnahme laut Zähler"
       },
       "derived_starts_today": {
         "name": "Starts heute",

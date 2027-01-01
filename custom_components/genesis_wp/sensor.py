@@ -21,7 +21,9 @@ from homeassistant.const import UnitOfTemperature
 from homeassistant.const import UnitOfTime
 from homeassistant.const import UnitOfVolumeFlowRate
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util.unit_conversion import PowerConverter
 from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -29,6 +31,7 @@ from . import COMPRESSOR_SIGNAL, POWER_OUTPUT
 from genesis_wp.buffer_use import curve_gap
 from genesis_wp.cycles import HOT_WATER, mean_band, run_band
 from genesis_wp import ground_loop
+from genesis_wp.power_meter import metered_power
 from genesis_wp.provenance import integral_origin, value_origin
 
 from .register_entity import ANCHOR_ATTRIBUTES, ProvenanceAnchor, RegisterAnchor
@@ -41,6 +44,7 @@ from .const import HEATPUMP_ATTRIBUTES
 from .const import HEATING_CURVES
 from .const import HEATPUMP_SENSOR
 from .const import OUTDOOR_TEMPERATURE
+from .const import POWER_METER, POWER_METER_SUBTRACT
 from .const import REGISTER_EXCLUSIONS
 from .const import REGISTER_OVERRIDES
 from .const import SETTING_DEPENDENCIES
@@ -113,6 +117,8 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
         for description, function, inputs in GROUND_LOOP
         if all(REGISTERS[key][coordinator.kind] and key not in coordinator.excluded for key in inputs)
     )
+    if meter := config_entry.options.get(POWER_METER):
+        sensors.append(MeteredPowerSensor(coordinator, meter, config_entry.options.get(POWER_METER_SUBTRACT)))
     async_add_entities(sensors, False)
     coordinator.setup_entity_ids["sensor"] = {sensor.unique_id for sensor in sensors}
 
@@ -618,6 +624,63 @@ class GroundLoopSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
 
     def _origin(self):
         return value_origin(self.coordinator.kind, self.entity_description.key)
+
+    def _reason_code(self):
+        return self._result.reason_code
+
+    @property
+    def native_value(self):
+        return self._result.value
+
+
+# DHF-REQ: genesis-wp-ha/requirement-43 genesis-wp-ha/ac-269
+class MeteredPowerSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
+    """Electricity of the heat pump from an external meter, read together with each heat pump update."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "derived_metered_power"
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_native_unit_of_measurement = UnitOfPower.KILO_WATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, coordinator, meter, subtract):
+        super().__init__(coordinator)
+        self._meter = meter
+        self._subtract = subtract
+        # Home Assistant reads the attributes while registering, before the meters can be read.
+        self._result = metered_power(None)
+        self._attr_unique_id = f"{coordinator.entry_id}_{self._attr_translation_key}"
+        self._attr_device_info = coordinator.device_info_for(ground_loop.CONSUMED_POWER)
+
+    async def async_added_to_hass(self):
+        self._read()
+        await super().async_added_to_hass()
+
+    def _kilowatts(self, entity_id):
+        """State of a power sensor in kW, or None when it has no usable value."""
+        state = self.hass.states.get(entity_id) if entity_id else None
+        unit = state.attributes.get("unit_of_measurement") if state else None
+        try:
+            return PowerConverter.convert(float(state.state), unit, UnitOfPower.KILO_WATT)
+        except (AttributeError, ValueError, HomeAssistantError):
+            return None
+
+    def _read(self):
+        self._result = metered_power(
+            self._kilowatts(self._meter), self._kilowatts(self._subtract), subtracting=self._subtract is not None
+        )
+
+    @callback
+    def _handle_coordinator_update(self):
+        self._read()
+        super()._handle_coordinator_update()
+
+    def _anchor(self):
+        return {"register": self._attr_translation_key}
+
+    def _origin(self):
+        return value_origin(self.coordinator.kind, "metered_power")
 
     def _reason_code(self):
         return self._result.reason_code

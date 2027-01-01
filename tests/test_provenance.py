@@ -113,7 +113,7 @@ async def test_no_reason_while_the_plant_cannot_be_read(hass, start_emulator):
 # DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-237
 # DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-238
 def test_every_reason_and_derived_value_has_a_text_in_both_languages():
-    registers = [*((register, "computed") for register in DERIVED), *INTEGRALS.items()]
+    registers = [*((register, "computed") for register in (*DERIVED, "derived_metered_power")), *INTEGRALS.items()]
     texts = json.loads(run_node_harness(
         ROOT / "tests/frontend/provenance.mjs", ROOT / "custom_components/genesis_wp/frontend/labels.js",
         stdin=json.dumps({"reasons": REASONS, "registers": registers}),
