@@ -87,7 +87,7 @@ const CSS=`
 .tabs{display:flex;flex-wrap:wrap;gap:0 var(--ha-space-1);padding:0 var(--ha-space-2);background:var(--app-header-background-color);color:var(--app-header-text-color,var(--text-primary-color))}
 .tabs button{padding:var(--ha-space-3) var(--ha-space-3);border-bottom:2px solid transparent;font-size:var(--ha-font-size-m);opacity:.8}
 .tabs [aria-selected=true]{opacity:1;border-bottom-color:currentColor;font-weight:var(--ha-font-weight-medium)}
-main{max-width:1280px;margin:0 auto;padding:var(--ha-space-4)}
+main{container-type:inline-size;max-width:1280px;margin:0 auto;padding:var(--ha-space-4)}
 main.wide{max-width:none}
 button{color:inherit;background:transparent;border:0;padding:0;cursor:pointer;font:inherit}
 ha-card{display:block;padding:var(--ha-space-4);margin-bottom:var(--ha-space-4)}
@@ -146,11 +146,11 @@ main.lights{max-width:1500px}
 .light.nodata{background:none;border:3px solid var(--warning-color)}
 .light.active{border-radius:0;background:var(--error-color);clip-path:polygon(50% 0,100% 100%,0 100%);transform:scale(1.4)}
 h2 .light{width:16px;height:16px}
-.cooling{max-width:720px}
 .cooling h2{display:flex;align-items:center;gap:var(--ha-space-3);font-size:var(--ha-font-size-2xl)}
 .cooling h2 .now{cursor:pointer}
 .cooling h2 .mode{margin-inline-start:auto;font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-normal);color:var(--secondary-text-color);cursor:pointer}
 .check{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:var(--ha-space-3);align-items:center;min-height:36px;border-radius:var(--ha-border-radius-sm,4px);cursor:pointer}
+.check>span:not(.value){min-width:0;overflow-wrap:anywhere;hyphens:auto}
 .check.plain{grid-template-columns:minmax(0,1fr) auto}
 .check:hover{background:var(--secondary-background-color)}
 .gauge{margin-top:var(--ha-space-3);margin-inline-start:calc(16px + var(--ha-space-3))}
@@ -163,7 +163,8 @@ h2 .light{width:16px;height:16px}
 .summary .light{width:26px;height:26px}
 .summary .light.active{transform:none}
 [role=button]:focus-visible,button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
-@media (max-width:870px){.head,.head.curve{grid-template-columns:minmax(0,1fr)}.flow{flex-direction:column}.pipe{flex-basis:var(--ha-space-6,24px);width:var(--ha-space-2);height:auto}}
+/* The panel's width, not the window's: Home Assistant's sidebar takes its share (issue-49). */
+@container (max-width:870px){.head,.head.curve{grid-template-columns:minmax(0,1fr)}.flow{flex-direction:column}.pipe{flex-basis:var(--ha-space-6,24px);width:var(--ha-space-2);height:auto}}
 `;
 export class GenesisWpPanel extends HTMLElement {
  _rerender=()=>this._render();
@@ -397,7 +398,7 @@ export class GenesisWpPanel extends HTMLElement {
   const toolbar=`<div class="toolbar"><ha-menu-button></ha-menu-button><div class="name">${esc(this._t('title'))}</div>${select}</div>`;
   const tabs=`<nav class="tabs" role="tablist"><button role="tab" data-tab="" aria-selected="${!selected&&!history&&!settings}">${esc(this._t('overview'))}</button>${hasHistory?`<button role="tab" data-tab="history" aria-selected="${history}">${esc(this._t('history'))}</button>`:''}${sections.map(s=>{const n=badge(s);return `<button role="tab" data-tab="${s.category}" aria-selected="${selected?.category===s.category}">${esc(this._sectionName(s))}${n?` <span class="badge">${n}</span>`:''}</button>`;}).join('')}<button role="tab" data-tab="settings" aria-selected="${settings}">${esc(this._t('settings_tab'))}</button></nav>`;
   const body=settings?this._settings(entry):history?`<genesis-wp-overview data-overview="${esc(entry)}"></genesis-wp-overview>`:selected?.category==='alarms'?this._alarms(alarmSections,entities):selected?this._detail(selected,entities,entry,sections.some(s=>s.category==='heating_system')):this._overview(sections,entities);
-  const result=patch(this.shadowRoot,`<style>${CSS}</style>${toolbar}${tabs}<main${selected?.category==='alarms'?' class="lights"':selected&&DIAGRAMS.includes(selected.category)?' class="wide"':''}>${body}</main>`);
+  const result=patch(this.shadowRoot,`<style>${CSS}</style>${toolbar}${tabs}<main${selected?.category==='alarms'?' class="lights"':selected&&DIAGRAMS.includes(selected.category)?' class="wide"':''} lang="${language(this._hass,this._language)}">${body}</main>`);
   if(result!=='unchanged')debug('render',this._section||'overview',result);
   const menu=this.shadowRoot.querySelector?.('ha-menu-button');if(menu){menu.hass=this._hass;menu.narrow=this._narrow;}
   for(const card of this.shadowRoot.querySelectorAll('[data-curve]')){const config=this._curveConfig(card.dataset);const key=JSON.stringify(config);

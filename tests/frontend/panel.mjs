@@ -485,6 +485,15 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   assert.ok(html().indexOf('<genesis-wp-heating-curve')<html().indexOf('>Measurements<'),'curve above the lists');
   assert.match(html(),/\.curves\{max-width:720px/);
 }
+// Regression for issue-49: the layout follows the panel's width, not the window's, which includes the sidebar.
+{
+ const css=styles();
+ assert.match(css,/main\{container-type:inline-size/);
+ assert.match(css,/@container \(max-width:870px\)\{\.head,\.head\.curve\{grid-template-columns:minmax\(0,1fr\)\}\.flow\{flex-direction:column\}/);
+ assert.doesNotMatch(css,/@media[^{]*width/);
+ assert.match(css,/\.check>span:not\(\.value\)\{[^}]*overflow-wrap:anywhere/);
+ for(const language of ['en','de']) {const panel=new Panel(); panel.hass={...hass,language}; assert.match(panel.shadowRoot.innerHTML,new RegExp(`<main[^>]* lang="${language}"`));}
+}
 // DHF-TEST: genesis-wp-ha/requirement-44 genesis-wp-ha/ac-270 genesis-wp-ha/ac-271
 if(device('cooling')) {
  const show=(values,language='en')=>{
@@ -588,7 +597,7 @@ if(device('cooling')) {
     assert.match(html(),new RegExp(`data-entity="${id.replaceAll('.','\\.')}"[^>]*><span class="label"[^>]*>${label}</span>`),r);
   }
   assert.match(html(),/<div class="hint">/);
-  assert.match(html(),/<main class="wide">/,'a diagram tab uses the full panel width');
+  assert.match(html(),/<main class="wide"/,'a diagram tab uses the full panel width');
   // A tab click navigates, so a later route set from HA keeps the tab (round 6 regression).
   {const saved={location:globalThis.location,history:globalThis.history,dispatchEvent:globalThis.dispatchEvent};
    const pushed=[],fired=[];globalThis.location={href:'http://ha.local/genesis-wp?entry=x'};
@@ -624,7 +633,7 @@ if(device('cooling')) {
   assert.equal(view.config,undefined);
   open(panel);
   assert.deepEqual(selected(root),['history']);
-  assert.equal(root.innerHTML.split('<main>')[1],`<genesis-wp-overview data-overview="${hass.entry}"></genesis-wp-overview></main>`);
+  assert.equal(root.innerHTML.split(/<main[^>]*>/)[1],`<genesis-wp-overview data-overview="${hass.entry}"></genesis-wp-overview></main>`);
   assert.deepEqual(view.config,{entry:hass.entry,panel_language:language});
   assert.match(view.shadowRoot.innerHTML,language==='de'?/>Starts heute</:/>Starts today</);
   // Another plant without a heat pump section: no History tab, the overview shows instead.
@@ -640,7 +649,7 @@ if(device('cooling')) {
     p._activate({target:{closest:()=>({dataset:{tab:c}})}});
     const drawings=(html().match(/<genesis-wp-drawing/g)||[]).length;
     assert.equal(drawings,c==='internal_heat_pump'?1:0,c);
-    if(c!=='internal_heat_pump') assert.doesNotMatch(html(),/<main class="wide">/,c);
+    if(c!=='internal_heat_pump') assert.doesNotMatch(html(),/<main class="wide"/,c);
   }
 }
 // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-98 genesis-wp-ha/ac-99 genesis-wp-ha/ac-100 genesis-wp-ha/ac-101
