@@ -7,7 +7,7 @@ import { flowInLitersPerMinute } from './genesis-wp-device-card.js';
 // saved setting, the circuit curve for the open valves and the operating point. The points and readings
 // are attributes of the circuit 2 flow sensor and come from the library; the card only draws them.
 // Config: { entity: <circuit 2 flow sensor>, panel_language?: str }
-const DEFAULT_W = 400, MAX_H = 360, CHAR_W = 7;
+const DEFAULT_W = 400, MAX_H = 320, CHAR_W = 7;
 const PAD = {left: 48, right: 14, top: 14, bottom: 42};
 const MODES = {proportional_pressure: 'Proportional pressure (radiator symbol)', constant_pressure: 'Constant pressure (floor heating symbol)', constant_curve: 'Constant curve (no symbol)'};
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
