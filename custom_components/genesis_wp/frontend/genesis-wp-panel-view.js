@@ -50,7 +50,7 @@ const TEXT={
  en:{title:'Heat pump',overview:'Overview',history:'History',energy_flow:'Energy flow',ground:'Ground loop',heat_pump:'Heat pump',buffer_tank:'Buffer tank',house:'House',
   supply_hc1:'Circuit 1 supply',supply_hc2:'Circuit 2 supply',heating_curve:'Heating curve {n}',
   room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
-  compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
+  compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',more_values:'More values',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
   alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_data:'No data',without_data:'{n} without data',alarms_blind:'No alarm data',since:'since {n}',since_note:'A Home Assistant restart resets this time.',alarm_active:'Alarm active',values:'{n} values',entry:'Plant',language:'Language',settings_tab:'Settings',display:'Display',display_note:'Saved in this browser only.',
   cooling_runs:'Cooling running',cooling_idle:'Cooling not running',cooling_off:'Cooling off',passive_enabled:'Passive cooling enabled',floor_supply:'Floor supply',target:'Target',
   section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',
@@ -58,7 +58,7 @@ const TEXT={
  de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',history:'Verlauf',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
   supply_hc1:'Vorlauf Heizkreis 1',supply_hc2:'Vorlauf Heizkreis 2',heating_curve:'Heizkurve {n}',
   room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
-  compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
+  compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',more_values:'Weitere Werte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
   alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',no_data:'Keine Daten',without_data:'{n} ohne Daten',alarms_blind:'Keine Alarmdaten',since:'seit {n}',since_note:'Ein Neustart von Home Assistant setzt diese Zeit zurück.',alarm_active:'Alarm aktiv',values:'{n} Werte',entry:'Anlage',language:'Sprache',settings_tab:'Einstellungen',display:'Anzeige',display_note:'Nur in diesem Browser gespeichert.',
   cooling_runs:'Kühlung läuft',cooling_idle:'Kühlung läuft nicht',cooling_off:'Kühlung aus',passive_enabled:'Passivkühlung freigegeben',floor_supply:'Bodenvorlauf',target:'Soll',
   section:{internal_heat_pump:'W\u00e4rmepumpe',heating_system:'Heizkreis 1',additional_heating_circuits:'Heizkreis 2',external_heater:'Externer Zusatzheizer',
@@ -127,7 +127,8 @@ h2{margin:0 0 var(--ha-space-3);font-size:var(--ha-font-size-l);font-weight:var(
 .diagram genesis-wp-drawing{display:block}
 .diagram.overflow .hint{display:block}
 .head .curves{margin:0}
-.graphics{display:grid;gap:var(--ha-space-4);min-width:0;max-width:720px}
+.graphics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--ha-space-4);align-items:start;min-width:0}
+.graphics:has(>:only-child){max-width:720px}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 var(--ha-space-4);margin-top:var(--ha-space-4)}
 .curves{max-width:720px;margin-top:var(--ha-space-4)}
 main.lights{max-width:1500px}
@@ -338,7 +339,8 @@ export class GenesisWpPanel extends HTMLElement {
   // Circuit 1 parameters belong on its tab, whichever device holds them. The charts replace the shared curve values.
   const circuit1=e=>e.state.attributes.group==='heating_circuit_1'||(e.state.attributes.group==='heating_system'&&curvePoint(e));
   const own=entities.filter(e=>!alarm(e)&&(selected.category==='heating_system'?circuit1(e):e.deviceId===selected.id&&!(circuit1Tab&&circuit1(e))));
-  const curves=['heating_system','additional_heating_circuits'].includes(selected.category)?own.filter(e=>Array.isArray(e.state.attributes.curve)):[];
+  const circuit=['heating_system','additional_heating_circuits'].includes(selected.category);
+  const curves=circuit?own.filter(e=>Array.isArray(e.state.attributes.curve)):[];
   // DHF-REQ: genesis-wp-ha/requirement-15 genesis-wp-ha/ac-207
   const isCompressor=e=>selected.category==='controller'&&e.state.attributes.group==='compressor';
   const compressor=own.filter(isCompressor);
@@ -346,7 +348,10 @@ export class GenesisWpPanel extends HTMLElement {
   // Shared heating registers span devices. Only parameter placement follows the group.
   const isShared=e=>e.state.attributes.group==='heating_system'&&!circuit1(e);
   const shared=selected.category==='controller'?entities.filter(isShared):[];
-  const rows=own.filter(e=>!isCompressor(e)&&!isShared(e)
+  // DHF-REQ: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-280
+  // The card above the circuit's charts holds its key values; the lists below do not repeat them.
+  const key=e=>circuit&&KEYS[selected.category].some(([r])=>r===e.register);
+  const rows=own.filter(e=>!isCompressor(e)&&!isShared(e)&&!key(e)
    &&(!curves.length||!curvePoint(e)));
   // Derived values (requirement-26) are measurements too, with or without a unit.
   // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-242
@@ -363,6 +368,8 @@ export class GenesisWpPanel extends HTMLElement {
    ['settings',rows.filter(e=>aside(e)||(/^(holding|coil)_/.test(e.register)&&!cooling?.shown.has(e.register)))]]
    // DHF-REQ: genesis-wp-ha/requirement-44 genesis-wp-ha/ac-271
    .filter(([,items])=>items.length);
+  // What is left on a circuit tab is short, so it shares one card.
+  if(circuit&&groups.length)groups.splice(0,groups.length,['more_values',groups.flatMap(([,items])=>items)]);
   if(compressor.length)groups.unshift(['compressor',compressor]);
   if(shared.length)groups.unshift(['heating_system',shared]);
   const keys=this._keys(KEYS[selected.category]||[],entities,true);
@@ -382,8 +389,8 @@ export class GenesisWpPanel extends HTMLElement {
    const content=`<div class="readings">${items.map(e=>this._row(e)).join('')}</div>`;
    const title=esc(this._t(name));
    return `<ha-card><h2>${title}</h2>${content}</ha-card>`;}).join('');
-  const layout=diagram?' stacked':curveHtml||pumpHtml||side?' curve':' single';
-  return `<div class="head${layout}">${diagram?head+diagram:graphic+head+side}</div><div class="groups">${groupHtml}</div>`;
+  const layout=diagram?' stacked':side?' curve':' single';
+  return `<div class="head${layout}">${head}${graphic}${side}</div><div class="groups">${groupHtml}</div>`;
  }
  // DHF-REQ: genesis-wp-ha/requirement-42 genesis-wp-ha/ac-265
  _settings(entry){

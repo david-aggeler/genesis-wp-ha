@@ -33,7 +33,7 @@ const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.reg
   const panel=new Panel();
   panel.hass={...hass,language};
   panel.route={path:'/genesis-wp/heating_system'};
-  const parameters=rows(panel.shadowRoot.innerHTML.split('<div class="groups">')[1]);
+  const parameters=rows(panel.shadowRoot.innerHTML);
   for(const reg of ['input_12','input_18','holding_3','holding_4','coil_9'])
    assert.ok(parameters.includes(entity(reg)),reg);
   for(const id of expected) assert.ok(!parameters.includes(id),id);
@@ -72,7 +72,7 @@ for (const [circuit,reg] of [['heating_system','holding_5'],['additional_heating
   panel.hass={...hass,language:'en',states:{...hass.states,[id]:{...hass.states[id],state,attributes}}};
   const tile=panel.shadowRoot.innerHTML.split(`data-tile="${circuit}"`)[1].split('</ha-card>')[0];
   panel.route={path:'/genesis-wp/'+circuit};
-  for (const section of [tile,panel.shadowRoot.innerHTML.split('>Measurements<')[0]]) {
+  for (const section of [tile,panel.shadowRoot.innerHTML.split('<div class="groups">')[0]]) {
    const reading=section.split(`data-entity="${id}"`)[1]?.split('</div>')[0];
    assert.ok(reading,reg);
    if (reg.startsWith('derived')) assert.match(reading,/estimated.*±1 K/i);
@@ -317,7 +317,7 @@ for(const [circuit,limits] of [
  const panel=new Panel();
  panel.hass=hass;
  panel.route={path:'/genesis-wp/'+circuit};
- const settings=panel.shadowRoot.innerHTML.split('>Limits and settings<')[1].split('</ha-card>')[0];
+ const settings=panel.shadowRoot.innerHTML.split('>More values<')[1].split('</ha-card>')[0];
  for(const register of limits) {
   const id=entity(register);
   assert.ok(id,register);
@@ -345,7 +345,7 @@ for(const c of order.filter(device)) {
   // The drawing shows the compressor speed in the compressor symbol, not in a chip (ac-203).
   else if(c===pump&&(chips.has(id)||s.attributes.register==='input_5')&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
    assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
-  else if(!/curve at/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(c!=='cooling'&&(keyRegs[c]||[]).includes(s.attributes.register)),id); // the cooling card repeats nothing (ac-271)
+  else if(!/curve at/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(!['cooling','heating_system','additional_heating_circuits'].includes(c)&&(keyRegs[c]||[]).includes(s.attributes.register)),id); // cooling (ac-271) and the circuits (ac-280) repeat nothing
  }
  if(['heating_system','additional_heating_circuits'].includes(c)) assert.match(body,/<genesis-wp-heating-curve/);
 }
@@ -373,7 +373,7 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   const stop=()=>{};
   p._activate({target:{closest:()=>({dataset:{tab:'heating_system'}})},stopPropagation:stop});
   assert.match(html(),/data-tab="heating_system" aria-selected="true"/);
-  assert.match(html(),/>Measurements</);
+  assert.match(html(),/>More values</);
   p._activate({target:{closest:()=>({dataset:{tab:''}})},stopPropagation:stop});
   assert.match(html(),/data-tab="" aria-selected="true"/);
   assert.match(html(),/data-tile=/);
@@ -482,7 +482,14 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   const body=html();
   assert.ok(body.indexOf('<genesis-wp-drawing data-diagram="internal_heat_pump"')<body.indexOf('>Measurements<'),'diagram heads the tab');
   p._activate({target:{closest:()=>({dataset:{tab:'heating_system'}})}});
-  assert.ok(html().indexOf('<genesis-wp-heating-curve')<html().indexOf('>Measurements<'),'curve above the lists');
+  assert.ok(html().indexOf('<genesis-wp-heating-curve')<html().indexOf('<div class="groups">'),'curve above the lists');
+  // DHF-TEST: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-280
+  for(const c of ['heating_system','additional_heating_circuits'].filter(device)) {
+    p._activate({target:{closest:()=>({dataset:{tab:c}})}});
+    const order=['<ha-card class="keys">','<div class="graphics">','<genesis-wp-heating-curve',...c==='heating_system'?[]:['<genesis-wp-pump'],'<div class="groups">'].map(part=>html().indexOf(part));
+    assert.equal(html().split('<div class="groups">')[1].split('<ha-card>').length-1,1,c+': one card for the rest');
+    assert.ok(order[0]>0&&order.every((at,i)=>!i||at>order[i-1]),c+': '+order);
+  }
   assert.match(html(),/\.curves\{max-width:720px/);
 }
 // Regression for issue-49: the layout follows the panel's width, not the window's, which includes the sidebar.
@@ -692,7 +699,7 @@ if(device('cooling')) {
     assert.equal(chart.shadowRoot.innerHTML.match(/<circle class="dot"/g)?.length,7,c);
     // ac-101: parameters after the curve, no curve-point rows.
     const body=html();
-    assert.ok(body.indexOf('<genesis-wp-heating-curve')<body.indexOf('>Measurements<'),c);
+    assert.ok(body.indexOf('<genesis-wp-heating-curve')<body.indexOf('<div class="groups">'),c);
     assert.doesNotMatch(body.split('<div class="groups">')[1],/curve at [^<]* outdoor/i,c);
   }
   // A missing extra entity: no attribute, so the card config has no key for it.
