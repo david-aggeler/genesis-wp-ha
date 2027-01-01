@@ -620,6 +620,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         self.fr2_setting, self.fr2_valves = fr2.stored_settings(entry.options)
         self.circuit_flow: float | None = None  # [L/min], with the open valves of the last update
         self.open_valves: int | None = None
+        self.valves = len(self.fr2_valves) or fr2.MEASURED_VALVES
         self.circuit_flow_reason: str | None = NOT_CONFIGURED if self.fr2_setting is None else None
         buffer_volume = entry.options.get(BUFFER_VOLUME, DEFAULT_BUFFER_VOLUME)
         self.buffer_use = None
@@ -681,7 +682,8 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         if self.fr2_valves and self.open_valves is None:
             self.circuit_flow, self.circuit_flow_reason = None, INPUT_UNAVAILABLE
         else:
-            modeled = fr2.fr2_flow(self.fr2_setting, self.open_valves if self.fr2_valves else fr2.TOTAL_VALVES)
+            count = fr2.MEASURED_VALVES if self.open_valves is None else self.open_valves
+            modeled = fr2.fr2_flow(self.fr2_setting, count, self.valves)
             self.circuit_flow, self.circuit_flow_reason = modeled.flow, modeled.reason_code
         if before != (self.open_valves, self.circuit_flow, self.circuit_flow_reason):
             _LOGGER.debug("FR2 flow %s L/min, open valves %s, reason %s",

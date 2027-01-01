@@ -918,7 +918,7 @@ const everyView=panel=>['',...order].map(section=>{panel.route={path:'/genesis-w
  for (const id of estimated) {
   const register=states[id].attributes.register;
   // The drawing holds the estimates placed on it; every other one is listed.
-  if (!['derived_condenser_flow','derived_brine_flow','derived_hc2_return'].includes(register)) assert.ok(seen.has(id),register);
+  if (!['derived_condenser_flow','derived_brine_flow','derived_hc2_return','derived_hc2_flow'].includes(register)) assert.ok(seen.has(id),register);
  }
 }
 // DHF-TEST: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-237

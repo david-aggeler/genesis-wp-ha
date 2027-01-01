@@ -3,7 +3,7 @@ import re
 from functools import lru_cache
 from numbers import Number
 
-from genesis_wp.derived import HC2_SUPPLY
+from genesis_wp.derived import HC2_PUMP, HC2_SUPPLY
 from genesis_wp.const import KEY_ENUM
 from genesis_wp.const import KEY_KIND
 from genesis_wp.const import KEY_UNIT
@@ -32,9 +32,8 @@ from genesis_wp.buffer_use import curve_gap
 from genesis_wp.cycles import HOT_WATER, mean_band, run_band
 from genesis_wp import ground_loop
 from genesis_wp.power_meter import metered_power
-from genesis_wp.provenance import integral_origin, value_origin
+from genesis_wp.provenance import INPUT_UNAVAILABLE, integral_origin, value_origin
 
-from .fr2 import TOTAL_VALVES
 from .register_entity import ANCHOR_ATTRIBUTES, ProvenanceAnchor, RegisterAnchor
 
 from .const import CORE_SETTINGS
@@ -97,6 +96,8 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
     sensors.extend(FlowSensor(coordinator, key) for key in coordinator.flow_estimators)
     if coordinator.supports_hc2_return:
         sensors.extend((HC2ReturnSensor(coordinator), RoomHeatSensor(coordinator)))
+        if coordinator.fr2_setting is not None and not coordinator.hc2_modules_absent:
+            sensors.append(HC2FlowSensor(coordinator))
     if coordinator.rooms_heat is not None:
         sensors.append(
             DailyHeatSensor(coordinator, "heat_to_rooms_today", coordinator.rooms_heat, "hc2_heat", report_coverage=True)
@@ -479,6 +480,44 @@ class HC2RoomSetPointSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
         }
 
 
+# DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-278
+class HC2FlowSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
+    """The heating circuit 2 flow for the FR2 setting and the open valves; 0 while FR2 is off."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "derived_hc2_flow"
+    _attr_device_class = SensorDeviceClass.VOLUME_FLOW_RATE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfVolumeFlowRate.LITERS_PER_MINUTE
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry_id}_{self._attr_translation_key}"
+        self._attr_device_info = coordinator.device_info_for(coordinator.flow_estimators["condenser_flow"].loop.pump)
+
+    def _anchor(self):
+        return {"register": self._attr_translation_key}
+
+    def _origin(self):
+        return value_origin(self.coordinator.kind, "hc2_circuit_flow")
+
+    def _pump_on(self):
+        coordinator = self.coordinator
+        return None if HC2_PUMP in coordinator.thermia.unread else coordinator.data.get(HC2_PUMP)
+
+    def _reason_code(self):
+        on = self._pump_on()
+        if on is None:
+            return INPUT_UNAVAILABLE
+        return self.coordinator.circuit_flow_reason if on else None
+
+    @property
+    def native_value(self):
+        on = self._pump_on()
+        return None if on is None else self.coordinator.circuit_flow if on else 0
+
+
 # DHF-REQ: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-118
 class HC2ReturnSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
     """The estimated heating circuit 2 return temperature."""
@@ -505,7 +544,7 @@ class HC2ReturnSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
     def _anchor(self):
         """Expose the configured flow even while the return estimate is unavailable."""
         return {"register": "derived_hc2_return", "circuit_flow": self.coordinator.circuit_flow,
-                "open_valves": self.coordinator.open_valves, "valves": TOTAL_VALVES}
+                "open_valves": self.coordinator.open_valves, "valves": self.coordinator.valves}
 
     def _origin(self):
         return value_origin(self.coordinator.kind, "hc2_return_temperature")

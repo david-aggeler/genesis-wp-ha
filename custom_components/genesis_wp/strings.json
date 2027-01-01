@@ -104,8 +104,7 @@
       "invalid_room_set_point": "Enter a value in steps of 0.5 °C.",
       "missing_curve": "The Circuit 2 heating curve is incomplete. Try again after the next update.",
       "subtract_without_meter": "Choose the external power meter first.",
-      "same_power_meter": "Choose a different sensor than the power meter.",
-      "fr2_valve_count": "Select all 11 valves of the floor heating, or none. The pump model applies to 11 valves."
+      "same_power_meter": "Choose a different sensor than the power meter."
     },
     "step": {
       "init": {
@@ -1282,6 +1281,9 @@
       },
       "derived_hc2_return": {
         "name": "Estimated circuit 2 return"
+      },
+      "derived_hc2_flow": {
+        "name": "Estimated circuit 2 flow"
       }
     },
     "binary_sensor": {

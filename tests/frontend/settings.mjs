@@ -147,6 +147,7 @@ function setup({admin = true, ids = [OLD], automatic = {}, replies = [], fail} =
   Object.assign(t.el._texts.en, Object.fromEntries(['Constant pressure, I', 'Constant curve, I'].map((text, i) => [`component.genesis_wp.selector.fr2_setting.options.${names[i]}`, text])));
   const states = (attributes, valves = {}) => {
     t.hass.states = {'sensor.r': {state: '1', attributes: {register: 'derived_hc2_return', ...attributes}}, 'light.x': {state: 'on', attributes: {}},
+      'switch.g': {state: 'on', attributes: {friendly_name: 'Valve group', entity_id: ['switch.a', 'switch.b']}},
       ...Object.fromEntries(Object.entries({'switch.b': ['off', 'Valve 10'], 'switch.a': ['on', 'Valve 2'], 'switch.c': ['on', 'Dryer'], ...valves}).map(([id, [state, friendly_name]]) => [id, {state, attributes: {friendly_name}}]))};
     t.hass.entities = {'sensor.r': {device_id: 'd'}}; t.el.hass = t.hass;
   };
@@ -157,27 +158,36 @@ function setup({admin = true, ids = [OLD], automatic = {}, replies = [], fail} =
   const options = attribute => [...card().match(new RegExp(`<select ${attribute}[^]*?</select>`))[0].matchAll(/value="([^"]*)"( selected)?>([^<]*)/g)].map(m => [m[1], !!m[2], m[3]]);
   assert.equal(t.html().match(/data-field="fr2_setting"/g).length, 1, 'only in its own card');
   assert.doesNotMatch(card(), /data-field="pool"/);
-  assert.match(card(), /ALPHA2 GO 25-60 and 11 floor heating valves/);
-  assert.deepEqual(options('data-field="fr2_setting"'), [['constant_pressure_i', true, 'Constant pressure, I'], ['constant_curve_i', false, 'Constant curve, I'], ['', false, 'Other, e.g. AUTOADAPT or Grundfos app']]);
-  assert.match(card(), /None selected: all valves count as open/);
-  assert.match(card(), /<b>0\.9 m³\/h<\/b>, all valves taken as open/);
-  assert.deepEqual(options('data-add-valve').map(o => o[2]), ['Add a valve …', 'Dryer', 'Valve 2', 'Valve 10'], 'switches only, by name');
-
-  const add = value => { const target = {dataset: {addValve: ''}, value}; t.el.shadowRoot.listeners.change({target}); assert.equal(target.value, ''); };
-  const listed = () => [...card().matchAll(/<li class="(\w+)"><i><\/i><span>([^<]*)<\/span><span class="state">([^<]*)/g)].map(m => m.slice(1));
-  add('switch.b'); add('switch.a'); add('switch.c');
-  assert.deepEqual(options('data-add-valve').map(o => o[0]), ['']);
-  t.el.shadowRoot.listeners.click({target: {closest: () => ({dataset: {action: 'remove-valve', id: 'switch.c'}})}});
+  assert.match(card(), /ALPHA2 GO 25-60\. [^<]*a rough value in any other/);
+  assert.deepEqual(options('data-field="fr2_setting"'), [['', false, 'Not used (no such pump, or another setting such as AUTOADAPT)'], ['constant_pressure_i', true, 'Constant pressure, I'], ['constant_curve_i', false, 'Constant curve, I']]);
+  assert.match(card(), /None selected: calculated with 11 open valves/);
+  assert.match(card(), /<b>0\.9 m³\/h<\/b>, calculated with 11 open valves/);
+  const fire = (type, target) => t.el.shadowRoot.listeners[type]({target}), search = value => fire('input', {dataset: {valveSearch: ''}, value});
+  const listed = () => [...card().matchAll(/<li class="(\w+)"><label><input type="checkbox" data-valve="([^"]*)"( checked)?><span>([^<]*)<\/span><span class="state">([^<]*)/g)].map(m => [m[1], m[4], m[5], !!m[3]]);
+  assert.deepEqual(listed(), []);
+  assert.doesNotMatch(card(), /data-all-valves/, 'not without a search');
+  search(' VALVE ');
+  assert.deepEqual(listed(), [['on', 'Valve 2', 'open', false], ['off', 'Valve 10', 'closed', false]], 'matches by name, without the group');
+  assert.match(card(), /data-all-valves><span>All 2 found/);
+  fire('change', {dataset: {allValves: ''}, checked: true});
+  assert.ok(listed().every(v => v[3])); assert.match(card(), /data-all-valves checked>/); assert.match(card(), /\(2 selected\)/);
+  search('nothing'); assert.match(card(), /No switch found/);
+  search('dry'); fire('change', {dataset: {valve: 'switch.c'}, checked: true});
+  search(''); assert.deepEqual(listed().map(v => v[1]), ['Dryer', 'Valve 2', 'Valve 10']);
+  fire('change', {dataset: {valve: 'switch.c'}, checked: false});
+  assert.deepEqual(listed()[0], ['on', 'Dryer', 'open', false], 'an unticked switch stays visible');
   states({circuit_flow: 3.6, open_valves: 1, valves: 11}, {'switch.b': ['unavailable', 'Valve 10']});
-  assert.deepEqual(listed(), [['on', 'Valve 2', 'open'], ['missing', 'Valve 10', 'unavailable']]);
+  assert.deepEqual(listed().slice(1), [['on', 'Valve 2', 'open', true], ['missing', 'Valve 10', 'unavailable', true]]);
   assert.match(card(), /<b>0\.2 m³\/h<\/b>, 1 of 11 valves open/);
   states({circuit_flow: 1}); assert.match(card(), /<b>0\.06 m³/);
-  assert.deepEqual(listed()[1], ['off', 'Valve 10', 'closed']);
+  assert.deepEqual(listed()[2], ['off', 'Valve 10', 'closed', true]);
+  states({circuit_flow: null, reason_code: 'not_configured'});
+  assert.match(card(), /Not used: no flow and no circuit 2 estimates\./);
   states({circuit_flow: null, reason_code: 'no_open_valves'});
   assert.match(card(), /No flow, so there are no circuit 2 estimates \(No floor heating valve is open\)\./);
   t.el._show({...t.el._form, errors: {fr2_valves: 'bad'}});
   assert.match(card(), /<span class="error">Out of range</);
-  assert.equal(listed().length, 2, 'an error keeps the selection');
+  assert.equal(listed().filter(v => v[3]).length, 2, 'an error keeps the selection');
 
   Object.assign(t.fields, {fr2_setting: {value: ''}, pool: {value: 'automatic'}, show_absent: {checked: false}, buffer_volume: {value: '300'}, hc2_room_set_point: {value: ''}});
   t.click('save'); await tick(); await tick();
