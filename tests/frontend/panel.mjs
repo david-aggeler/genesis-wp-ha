@@ -329,9 +329,12 @@ for(const [circuit,limits] of [
 for(const c of order.filter(device)) {
  p.route={path:'/genesis-wp/'+c};
  const body=html();
- let previous=-1;
- for(const group of ['Measurements','Status','Limits and settings']) {const i=body.indexOf('>'+group+'<');assert.ok(i>previous,group);previous=i;}
- assert.match(body,/<details><summary>Limits and settings/);
+ // DHF-TEST: genesis-wp-ha/requirement-44 genesis-wp-ha/ac-271
+ // The groups keep their order; one without readings is left out.
+ const at=['Measurements','Status','Limits and settings'].map(group=>body.indexOf('>'+group+'<')).filter(i=>i>=0);
+ assert.deepEqual(at,[...at].sort((a,b)=>a-b),c);
+ assert.doesNotMatch(body,/<div class="readings"><\/div>/,c);
+ if(body.includes('>Limits and settings<')) assert.match(body,/<details><summary>Limits and settings/);
  const [did]=device(c);
  for(const [id,e] of Object.entries(hass.entities).filter(([,e])=>e.device_id===did&&!e.disabled_by)) {
   const s=hass.states[id]; if(!s) continue;
@@ -342,7 +345,7 @@ for(const c of order.filter(device)) {
   // The drawing shows the compressor speed in the compressor symbol, not in a chip (ac-203).
   else if(c===pump&&(chips.has(id)||s.attributes.register==='input_5')&&/^(input_|dinput_|derived_)/.test(s.attributes.register)&&s.attributes.device_class!=='problem')
    assert.equal(count,Number(keyRegs[c].includes(s.attributes.register)),id);
-  else if(!/curve at/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(keyRegs[c]||[]).includes(s.attributes.register),id);
+  else if(!/curve at/i.test(s.attributes.friendly_name||'')) assert.equal(count,1+(c!=='cooling'&&(keyRegs[c]||[]).includes(s.attributes.register)),id); // the cooling card repeats nothing (ac-271)
  }
  if(['heating_system','additional_heating_circuits'].includes(c)) assert.match(body,/<genesis-wp-heating-curve/);
 }
@@ -481,6 +484,51 @@ p.route={path:'/genesis-wp'}; assert.match(html(),/data-tile=/);
   p._activate({target:{closest:()=>({dataset:{tab:'heating_system'}})}});
   assert.ok(html().indexOf('<genesis-wp-heating-curve')<html().indexOf('>Measurements<'),'curve above the lists');
   assert.match(html(),/\.curves\{max-width:720px/);
+}
+// DHF-TEST: genesis-wp-ha/requirement-44 genesis-wp-ha/ac-270 genesis-wp-ha/ac-271
+if(device('cooling')) {
+ const show=(values,language='en')=>{
+  const states={...hass.states};
+  for(const [register,state] of Object.entries(values)) {
+   const id=entity(register); states[id]={...states[id],state};
+  }
+  const panel=new Panel(); panel.hass={...hass,language,states}; panel.route={path:'/genesis-wp/cooling'};
+  const body=panel.shadowRoot.innerHTML;
+  return {body,card:body.split('data-cooling=')[1]?.split('</ha-card>')[0]};
+ };
+ const winter={dinput_245:'off',coil_33:'off',holding_298:'auto',input_13:'3.7',holding_303:'25.0',input_40:'32.2',holding_302:'21.0'};
+ const head=card=>[card.match(/^"(\w+)"/)[1],card.match(/class="now"[^>]*>([^<]*)</)[1]];
+ const lights=card=>[...card.matchAll(/class="check"[^>]*><i class="light (\w+)"/g)].map(m=>m[1]);
+ const gauges=card=>[...card.matchAll(/data-gauge="(\w+)"/g)].map(m=>m[1]);
+ {
+  const {body,card}=show(winter);
+  assert.deepEqual(head(card),['off','Cooling off']); assert.deepEqual(lights(card),['off','ok']); assert.deepEqual(gauges(card),['outdoor']);
+  const [at,mark]=[...card.matchAll(/--at:([\d.]+)%/g)].map(m=>Number(m[1]));
+  assert.ok(Math.abs(at-13.7/45*100)<.1&&Math.abs(mark-35/45*100)<.1,'scale -10 to 35 °C');
+  const own=Object.keys(hass.entities).filter(id=>hass.entities[id].device_id===device('cooling')[0]&&hass.states[id]?.attributes.register&&!['alarms','ksm'].includes(hass.states[id].attributes.group));
+  for(const id of own) assert.equal(body.split(`data-entity="${id}"`).length-1,1,id);
+  assert.ok(body.split('>Limits and settings<')[1].includes(`data-entity="${entity('input_36')}"`),'the integral is listed, not a status');
+  const visible=body.replace(/<style>.*?<\/style>/s,'').replace(/<[^>]*>/g,' '); // the full names stay in the tooltips
+  assert.doesNotMatch(visible,/Mixing Valve 1|Set Point Minimum|kW/);
+ }
+ assert.deepEqual(head(show(winter,'de').card),['off','Kühlung aus']);
+ assert.deepEqual(head(show({...winter,coil_33:'on'}).card),['off','Cooling not running']);
+ {
+  const {card,body}=show({...winter,coil_33:'on',dinput_245:'on',input_13:'28.1',input_40:'21.4'});
+  assert.deepEqual(head(card),['ok','Cooling running']); assert.deepEqual(lights(card),['ok','ok']); assert.deepEqual(gauges(card),['supply','outdoor']);
+  assert.equal(body.split(`data-entity="${entity('holding_302')}"`).length-1,1,'the target is not listed twice');
+ }
+ for(const mode of ['cool','heat']) {
+  const {card,body}=show({...winter,holding_298:mode});
+  assert.deepEqual(gauges(card),[],mode); assert.deepEqual(lights(card),['off',mode==='cool'?'ok':'off']);
+  assert.ok(body.includes(`data-entity="${entity('holding_303')}"`),'the minimum is listed instead');
+ }
+ assert.equal(head(show({...winter,dinput_245:'unavailable'}).card)[0],'nodata');
+ assert.doesNotMatch(show({...winter,input_13:'unavailable'}).card,/class="track"/);
+ // Another plant without the signal keeps the plain head.
+ const panel=new Panel(),states={...hass.states}; delete states[entity('dinput_245')];
+ panel.hass={...hass,states}; panel.route={path:'/genesis-wp/cooling'};
+ assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-cooling=/);
 }
 // DHF-TEST: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-91 (energy flow)
 {

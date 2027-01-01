@@ -51,6 +51,7 @@ const TEXT={
   room_set_point:'Room set point',estimated_room:'Room set point (estimated ±1 K)',
   compressor:'Compressor',heating_system:'Heating system',measurements:'Measurements',status:'Status',alarms:'Alarms',settings:'Limits and settings',flow_speed:'Flow animation speed',active:'{n} active',unavailable:'Unavailable',
   alarms_ok:'No active alarms',not_active:'Not active',signals_on:'{n} on',scroll:'Scroll sideways for the full diagram',no_data:'No data',without_data:'{n} without data',alarms_blind:'No alarm data',since:'since {n}',since_note:'A Home Assistant restart resets this time.',alarm_active:'Alarm active',values:'{n} values',entry:'Plant',language:'Language',settings_tab:'Settings',display:'Display',display_note:'Saved in this browser only.',
+  cooling_runs:'Cooling running',cooling_idle:'Cooling not running',cooling_off:'Cooling off',passive_enabled:'Passive cooling enabled',floor_supply:'Floor supply',target:'Target',
   section:{internal_heat_pump:'Heat pump',heating_system:'Circuit 1',additional_heating_circuits:'Circuit 2',external_heater:'External heater',
    hot_water:'Hot water',cooling:'Cooling',pool:'Pool',alarms:'Alarms',ksm:'Refrigerant safety (KSM)',electric_meter_and_energy:'Energy',controller:'Controller'}},
  de:{title:'W\u00e4rmepumpe',overview:'\u00dcbersicht',history:'Verlauf',energy_flow:'Energiefluss',ground:'Erdsonde',heat_pump:'W\u00e4rmepumpe',buffer_tank:'Pufferspeicher',house:'Haus',
@@ -58,6 +59,7 @@ const TEXT={
   room_set_point:'Raumsolltemperatur',estimated_room:'Raumsolltemperatur (geschätzt ±1 K)',
   compressor:'Verdichter',heating_system:'Heizungsanlage',measurements:'Messwerte',status:'Status',alarms:'Alarme',settings:'Grenzen und Einstellungen',flow_speed:'Geschwindigkeit der Flussanimation',active:'{n} aktiv',unavailable:'Nicht verfügbar',
   alarms_ok:'Keine aktiven Alarme',not_active:'Nicht aktiv',signals_on:'{n} ein',scroll:'Seitlich scrollen f\u00fcr das ganze Schema',no_data:'Keine Daten',without_data:'{n} ohne Daten',alarms_blind:'Keine Alarmdaten',since:'seit {n}',since_note:'Ein Neustart von Home Assistant setzt diese Zeit zurück.',alarm_active:'Alarm aktiv',values:'{n} Werte',entry:'Anlage',language:'Sprache',settings_tab:'Einstellungen',display:'Anzeige',display_note:'Nur in diesem Browser gespeichert.',
+  cooling_runs:'Kühlung läuft',cooling_idle:'Kühlung läuft nicht',cooling_off:'Kühlung aus',passive_enabled:'Passivkühlung freigegeben',floor_supply:'Bodenvorlauf',target:'Soll',
   section:{internal_heat_pump:'W\u00e4rmepumpe',heating_system:'Heizkreis 1',additional_heating_circuits:'Heizkreis 2',external_heater:'Externer Zusatzheizer',
    hot_water:'Warmwasser',cooling:'K\u00fchlung',pool:'Pool',alarms:'Alarme',ksm:'Kältemittel-Sicherheitsmodul (KSM)',electric_meter_and_energy:'Energie',controller:'Regler'}},
 };
@@ -140,9 +142,23 @@ main.lights{max-width:1500px}
 .legend{display:flex;flex-wrap:wrap;gap:var(--ha-space-1) var(--ha-space-4);font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}
 .legend span{display:flex;align-items:center;gap:var(--ha-space-2)}
 .light{flex:none;justify-self:center;width:10px;height:10px;border-radius:50%;background:var(--success-color)}
+.light.off{background:none;border:2px solid var(--disabled-text-color,var(--secondary-text-color))}
 .light.nodata{background:none;border:3px solid var(--warning-color)}
 .light.active{border-radius:0;background:var(--error-color);clip-path:polygon(50% 0,100% 100%,0 100%);transform:scale(1.4)}
 h2 .light{width:16px;height:16px}
+.cooling{max-width:720px}
+.cooling h2{display:flex;align-items:center;gap:var(--ha-space-3);font-size:var(--ha-font-size-2xl)}
+.cooling h2 .now{cursor:pointer}
+.cooling h2 .mode{margin-inline-start:auto;font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-normal);color:var(--secondary-text-color);cursor:pointer}
+.check{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:var(--ha-space-3);align-items:center;min-height:36px;border-radius:var(--ha-border-radius-sm,4px);cursor:pointer}
+.check:hover{background:var(--secondary-background-color)}
+.gauge{margin-top:var(--ha-space-3);margin-inline-start:calc(16px + var(--ha-space-3))}
+.gauge .ends{display:flex;justify-content:space-between;gap:var(--ha-space-3)}
+.gauge .end{cursor:pointer}.gauge .end:last-child{text-align:end}
+.track{position:relative;height:8px;margin:var(--ha-space-2) 0 var(--ha-space-1);border-radius:4px;background:var(--divider-color)}
+.track .fill{position:absolute;inset:0 auto 0 0;width:var(--at);border-radius:4px;background:var(--tone)}
+.track .mark{position:absolute;top:-4px;bottom:-4px;left:calc(var(--at) - 1px);width:3px;border-radius:2px;background:var(--primary-text-color)}
+.scale{display:flex;justify-content:space-between;font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}
 .summary .light{width:26px;height:26px}
 .summary .light.active{transform:none}
 details summary{cursor:pointer;font-size:var(--ha-font-size-l);font-weight:var(--ha-font-weight-medium)}
@@ -285,6 +301,36 @@ export class GenesisWpPanel extends HTMLElement {
    return `<ha-card data-alarms="${s.category}"><h2>${lamp(worst(own.map(light)))}${esc(this._sectionName(s))}</h2>${own.map(e=>this._alarmRow(e)).join('')}</ha-card>`;}).join('');
   const legend=['ok','nodata','active'].map(l=>`<span>${lamp(l)}${esc(this._t(LIGHT_TEXT[l]))}</span>`).join('');
   return `<div class="summary" role="status">${lamp(blind===lights.length?'nodata':worst(lights))}<span>${esc(text)}</span></div><div class="parts">${parts}</div><div class="legend">${legend}</div>`;}
+ // DHF-REQ: genesis-wp-ha/requirement-44 genesis-wp-ha/ac-270 genesis-wp-ha/ac-271
+ // Observed states only: why the controller cools or does not is not documented. Returns the card
+ // and the registers it shows, or undefined for a plant without the passive cooling signal.
+ _cooling(entities){
+  const find=r=>entities.find(e=>e.register===r);
+  const runs=find('dinput_245'),enabled=find('coil_33');
+  if(!runs||!enabled)return undefined;
+  const mode=find('holding_298'),demand=find('input_1'),shown=new Set(['dinput_245','coil_33']);
+  const known=e=>!['unavailable','unknown'].includes(e.state.state);
+  const open=e=>`title="${esc(this._fullName(e))}" data-entity="${esc(e.id)}" role="button" tabindex="0"`;
+  const state=!known(runs)?'nodata':runs.state.state==='on'?'ok':'off';
+  const text=state==='nodata'?this._value(runs):this._t(state==='ok'?'cooling_runs':enabled.state.state==='off'?'cooling_off':'cooling_idle');
+  const check=(e,met,label=this._name(e))=>{shown.add(e.register);return `<div class="check" ${open(e)}>${lamp(!known(e)?'nodata':met?'ok':'off')}<span>${esc(label)}</span><span class="value">${esc(this._value(e))}</span></div>`;};
+  // One temperature as a bar with a mark for its limit or target; without both numbers there is no bar.
+  const gauge=(name,e,limit,low,high,label=e&&this._name(e),limitLabel=limit&&this._name(limit))=>{
+   if(!e||!limit)return '';
+   const c=x=>known(x)?toCelsius(x.state.state,x.state.attributes.unit_of_measurement):null,at=c(e),mark=c(limit);
+   shown.add(limit.register);
+   const end=(x,l)=>`<div class="end" ${open(x)}><div class="label">${esc(l)}</div><div class="value">${esc(this._value(x))}</div></div>`;
+   const ends=`<div class="ends">${end(e,label)}${end(limit,limitLabel)}</div>`;
+   if(at===null||mark===null)return `<div class="gauge" data-gauge="${name}">${ends}</div>`;
+   const from=Math.min(low,Math.floor(Math.min(at,mark)/5)*5),to=Math.max(high,Math.ceil(Math.max(at,mark)/5)*5);
+   const pos=x=>`--at:${((x-from)/(to-from)*100).toFixed(1)}%`;
+   return `<div class="gauge" data-gauge="${name}">${ends}<div class="track" aria-hidden="true"><div class="fill" style="${pos(at)};--tone:${temperatureColor(at)}"></div><div class="mark" style="${pos(mark)}"></div></div><div class="scale" aria-hidden="true"><span>${from} °C</span><span>${to} °C</span></div></div>`;};
+  const checks=check(enabled,enabled.state.state==='on',this._t('passive_enabled'))+(mode?check(mode,['cool','auto'].includes(mode.state.state)):'');
+  // The minimum outdoor temperature applies to automatic operation only.
+  const outdoor=mode?.state.state==='auto'?gauge('outdoor',find('input_13'),find('holding_303'),-10,35):'';
+  const supply=state==='ok'?gauge('supply',find('input_40'),find('holding_302'),15,30,this._t('floor_supply'),this._t('target')):'';
+  return {shown,html:`<ha-card class="cooling" data-cooling="${state}"><h2>${lamp(state)}<span class="now" ${open(runs)}>${esc(text)}</span>${demand?`<span class="mode" ${open(demand)}>${esc(this._value(demand))}</span>`:''}</h2>${checks}${supply}${outdoor}</ha-card>`};
+ }
  _detail(selected,entities,entry,circuit1Tab){
   // DHF-REQ: genesis-wp-ha/requirement-25 genesis-wp-ha/ac-255
   // Circuit 1 parameters belong on its tab, whichever device holds them. The charts replace the shared curve values.
@@ -306,15 +352,20 @@ export class GenesisWpPanel extends HTMLElement {
   // DHF-REQ: genesis-wp-ha/requirement-21 genesis-wp-ha/ac-201
   const hasDiagram=DIAGRAMS.includes(selected.category);
   const positioned=hasDiagram?diagramRegisters(selected.category,entities):new Set();
-  const readings=rows.filter(e=>!positioned.has(e.register));
+  const cooling=selected.category==='cooling'?this._cooling(entities):undefined;
+  const readings=rows.filter(e=>!positioned.has(e.register)&&!cooling?.shown.has(e.register));
+  // The season integral has no documented meaning; it is listed with the settings, not as a status.
+  const aside=e=>cooling&&e.register==='input_36';
   const groups=[['measurements',readings.filter(measured)],
-   ['status',readings.filter(e=>e.register.startsWith('dinput_')||(e.register.startsWith('input_')&&!measured(e)))],
-   ['settings',rows.filter(e=>/^(holding|coil)_/.test(e.register))]];
+   ['status',readings.filter(e=>!aside(e)&&(e.register.startsWith('dinput_')||(e.register.startsWith('input_')&&!measured(e))))],
+   ['settings',rows.filter(e=>aside(e)||(/^(holding|coil)_/.test(e.register)&&!cooling?.shown.has(e.register)))]]
+   // DHF-REQ: genesis-wp-ha/requirement-44 genesis-wp-ha/ac-271
+   .filter(([,items])=>items.length);
   if(compressor.length)groups.unshift(['compressor',compressor]);
   if(shared.length)groups.unshift(['heating_system',shared]);
   const keys=this._keys(KEYS[selected.category]||[],entities,true);
   const diagram=hasDiagram?`<ha-card class="diagram"><div class="hint">${esc(this._t('scroll'))} \u2192</div><genesis-wp-drawing data-diagram="${selected.category}" data-entry="${esc(entry)}"></genesis-wp-drawing></ha-card>`:'';
-  const head=`<ha-card class="keys"><h2>${esc(this._sectionName(selected))}</h2>${keys?`<div class="readings">${keys}</div>`:''}</ha-card>`;
+  const head=cooling?cooling.html:`<ha-card class="keys"><h2>${esc(this._sectionName(selected))}</h2>${keys?`<div class="readings">${keys}</div>`:''}</ha-card>`;
   // An extra whose entity does not exist (not fitted, disabled) gets no attribute and is not drawn.
   const extras=Object.entries(CURVE_EXTRAS[selected.category]||{}).flatMap(([k,r])=>{const e=entities.find(e=>e.register===r);return e?[` data-${k}="${esc(e.id)}"`]:[];}).join('');
   const curveHtml=curves.length?`<div class="curves">${curves.map(e=>`<genesis-wp-heating-curve data-curve="${esc(e.id)}"${extras}></genesis-wp-heating-curve>`).join('')}</div>`:'';
