@@ -55,3 +55,4 @@ for (const reason_code of ['no_open_valves', 'input_unavailable']) {
 assert.match(draw('15', {open_valves: null}), /11 open valves assumed/);
 assert.doesNotMatch(draw(undefined), /NaN|undefined|class="chart"/);
 console.log('ok');
+console.log('HARNESS-COMPLETE');
