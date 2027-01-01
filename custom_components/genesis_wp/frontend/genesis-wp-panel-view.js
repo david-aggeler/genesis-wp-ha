@@ -151,6 +151,7 @@ h2 .light{width:16px;height:16px}
 .cooling h2 .now{cursor:pointer}
 .cooling h2 .mode{margin-inline-start:auto;font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-normal);color:var(--secondary-text-color);cursor:pointer}
 .check{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:var(--ha-space-3);align-items:center;min-height:36px;border-radius:var(--ha-border-radius-sm,4px);cursor:pointer}
+.check.plain{grid-template-columns:minmax(0,1fr) auto}
 .check:hover{background:var(--secondary-background-color)}
 .gauge{margin-top:var(--ha-space-3);margin-inline-start:calc(16px + var(--ha-space-3))}
 .gauge .ends{display:flex;justify-content:space-between;gap:var(--ha-space-3)}
@@ -161,8 +162,6 @@ h2 .light{width:16px;height:16px}
 .scale{display:flex;justify-content:space-between;font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}
 .summary .light{width:26px;height:26px}
 .summary .light.active{transform:none}
-details summary{cursor:pointer;font-size:var(--ha-font-size-l);font-weight:var(--ha-font-weight-medium)}
-details[open] summary{margin-bottom:var(--ha-space-3)}
 [role=button]:focus-visible,button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 @media (max-width:870px){.head,.head.curve{grid-template-columns:minmax(0,1fr)}.flow{flex-direction:column}.pipe{flex-basis:var(--ha-space-6,24px);width:var(--ha-space-2);height:auto}}
 `;
@@ -370,12 +369,15 @@ export class GenesisWpPanel extends HTMLElement {
   const extras=Object.entries(CURVE_EXTRAS[selected.category]||{}).flatMap(([k,r])=>{const e=entities.find(e=>e.register===r);return e?[` data-${k}="${esc(e.id)}"`]:[];}).join('');
   const curveHtml=curves.length?`<div class="curves">${curves.map(e=>`<genesis-wp-heating-curve data-curve="${esc(e.id)}"${extras}></genesis-wp-heating-curve>`).join('')}</div>`:'';
   const graphic=diagram||curveHtml;
+  // The cooling settings stand beside the card as rows of the same kind.
+  const beside=cooling&&groups.at(-1)?.[0]==='settings'?groups.pop()[1].sort((a,b)=>aside(a)-aside(b)):[];
+  const side=beside.length?`<ha-card><h2>${esc(this._t('settings'))}</h2>${beside.map(e=>`<div class="check plain" title="${esc(this._fullName(e))}" data-entity="${esc(e.id)}" role="button" tabindex="0"><span>${esc(this._name(e))}</span><span class="value">${esc(this._value(e))}</span></div>`).join('')}</ha-card>`:'';
   const groupHtml=groups.map(([name,items])=>{
    const content=`<div class="readings">${items.map(e=>this._row(e)).join('')}</div>`;
    const title=esc(this._t(name));
-   return name==='settings'?`<ha-card><details><summary>${title}</summary>${content}</details></ha-card>`:`<ha-card><h2>${title}</h2>${content}</ha-card>`;}).join('');
-  const layout=diagram?' stacked':curveHtml?' curve':' single';
-  return `<div class="head${layout}">${diagram?head+diagram:graphic+head}</div><div class="groups">${groupHtml}</div>`;
+   return `<ha-card><h2>${title}</h2>${content}</ha-card>`;}).join('');
+  const layout=diagram?' stacked':curveHtml||side?' curve':' single';
+  return `<div class="head${layout}">${diagram?head+diagram:graphic+head+side}</div><div class="groups">${groupHtml}</div>`;
  }
  // DHF-REQ: genesis-wp-ha/requirement-42 genesis-wp-ha/ac-265
  _settings(entry){

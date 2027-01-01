@@ -38,7 +38,7 @@ const entity=r=>Object.keys(hass.states).find(id=>hass.states[id].attributes.reg
    assert.ok(parameters.includes(entity(reg)),reg);
   for(const id of expected) assert.ok(!parameters.includes(id),id);
   panel.route={path:'/genesis-wp/controller'};
-  const section=panel.shadowRoot.innerHTML.split('>'+title+'<')[1]?.split(/<h[23]|<details|<\/ha-card>/)[0];
+  const section=panel.shadowRoot.innerHTML.split('>'+title+'<')[1]?.split(/<h[23]|<\/ha-card>/)[0];
   assert.ok(section,title);
   assert.deepEqual(rows(section).sort(),expected);
  }
@@ -103,7 +103,7 @@ for (const [circuit,reg] of [['heating_system','holding_5'],['additional_heating
   panel.hass={...hass,language};
   panel.route={path:'/genesis-wp/controller'};
   const body=panel.shadowRoot.innerHTML;
-  const section=body.split('>'+title+'<')[1]?.split(/<h[23]|<details|<\/ha-card>/)[0];
+  const section=body.split('>'+title+'<')[1]?.split(/<h[23]|<\/ha-card>/)[0];
   assert.ok(section,title);
   assert.deepEqual([...section.matchAll(/data-entity="([^"]+)"/g)].map(m=>m[1]).sort(),expected.sort());
   panel.route={path:'/genesis-wp/heating_system'};
@@ -317,7 +317,7 @@ for(const [circuit,limits] of [
  const panel=new Panel();
  panel.hass=hass;
  panel.route={path:'/genesis-wp/'+circuit};
- const settings=panel.shadowRoot.innerHTML.split('<summary>Limits and settings')[1].split('</details>')[0];
+ const settings=panel.shadowRoot.innerHTML.split('>Limits and settings<')[1].split('</ha-card>')[0];
  for(const register of limits) {
   const id=entity(register);
   assert.ok(id,register);
@@ -332,9 +332,9 @@ for(const c of order.filter(device)) {
  // DHF-TEST: genesis-wp-ha/requirement-44 genesis-wp-ha/ac-271
  // The groups keep their order; one without readings is left out.
  const at=['Measurements','Status','Limits and settings'].map(group=>body.indexOf('>'+group+'<')).filter(i=>i>=0);
- assert.deepEqual(at,[...at].sort((a,b)=>a-b),c);
+ if(c!=='cooling') assert.deepEqual(at,[...at].sort((a,b)=>a-b),c); // there the settings stand beside the card
  assert.doesNotMatch(body,/<div class="readings"><\/div>/,c);
- if(body.includes('>Limits and settings<')) assert.match(body,/<details><summary>Limits and settings/);
+ assert.doesNotMatch(body,/<details/,'nothing is collapsed');
  const [did]=device(c);
  for(const [id,e] of Object.entries(hass.entities).filter(([,e])=>e.device_id===did&&!e.disabled_by)) {
   const s=hass.states[id]; if(!s) continue;
