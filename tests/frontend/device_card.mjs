@@ -534,8 +534,10 @@ assert.equal(services,0); assert.equal(ws,0);
   checkRefrigerant(card, true);
   assert.equal(duration(card, 'condenser-out'), 10);
   assert.ok(Math.abs(duration(card, 'brine-hx') - 67.7777777778) < 0.0001);
-  assert.ok(Math.abs(duration(card, 'hc2-supply') - 7.20130932897) < 0.0001);
-  assert.ok(Math.abs(duration(card, 'room-return') - 13.2751391169) < 0.0001);
+  // The durations at 18.33 L/min, scaled to the circuit flow the integration states.
+  const circuitFlow = Object.values(fixture.states).find(s => s.attributes.register === 'derived_hc2_return').attributes.circuit_flow;
+  assert.ok(Math.abs(duration(card, 'hc2-supply') * circuitFlow / 18.33 - 7.20130932897) < 0.0001);
+  assert.ok(Math.abs(duration(card, 'room-return') * circuitFlow / 18.33 - 13.2751391169) < 0.0001);
   assert.equal(duration(renderFlow(), 'condenser-out'), 31.25);
   card.setConfig({device:'internal_heat_pump', entry:fixture.entry, flow_speed:1});
   assert.equal(duration(card, 'condenser-out'), 5);

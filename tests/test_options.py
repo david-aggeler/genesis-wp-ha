@@ -14,7 +14,6 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .helpers import FR2_OPTIONS, PLANT_OPTIONS
-from custom_components.genesis_wp.fr2 import READINGS
 from .harness import PROFILE_615
 from .harness import WPE_I_KIND
 from .harness import gates
@@ -201,7 +200,7 @@ async def test_options_step_lists_modules_with_automatic_default(hass, start_emu
     fields = {
         str(key): key for key in result["data_schema"].schema
         if str(key) not in {"show_absent", "buffer_volume", "buffer_reference_offset", "hc2_room_set_point",
-                            "fr2_setting", *READINGS.values(),
+                            "fr2_setting", "fr2_valves",
                             "power_meter", "power_meter_subtract"}
     }
     detected = hass.data[DOMAIN][entry.entry_id].thermia.capabilities

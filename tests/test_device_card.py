@@ -6,7 +6,7 @@ from genesis_wp import register_group
 import pytest
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from .helpers import setup_entry
+from .helpers import FR2_FLOW, setup_entry
 from .node_harness import run_node_harness
 from .harness import DERIVED_SENSOR_KEYS
 from .harness import PROFILE_615
@@ -62,7 +62,7 @@ async def test_register_anchors_and_render(hass, start_emulator):
         if state["attributes"]["register"] == "derived_hc2_return"
     )
     assert return_state["state"] == "unavailable"
-    assert return_state["attributes"]["circuit_flow"] == pytest.approx(1100 / 60, abs=0.01)
+    assert return_state["attributes"]["circuit_flow"] == pytest.approx(FR2_FLOW, abs=0.01)
     payload = json.dumps(fixture)
     run_node_harness(ROOT / "tests/frontend/device_card.mjs", CARD, stdin=payload)
     run_node_harness(

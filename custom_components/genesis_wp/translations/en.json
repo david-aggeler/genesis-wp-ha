@@ -105,7 +105,7 @@
       "missing_curve": "The Circuit 2 heating curve is incomplete. Try again after the next update.",
       "subtract_without_meter": "Choose the external power meter first.",
       "same_power_meter": "Choose a different sensor than the power meter.",
-      "fr2_reading_needed": "There is no calculated flow for this setting. Enter the flow the pump shows."
+      "fr2_valve_count": "Select all 11 valves of the floor heating, or none. The pump model applies to 11 valves."
     },
     "step": {
       "init": {
@@ -132,16 +132,8 @@
           "hc2_room_set_point": "HC2 room set point as shown on the display [°C]",
           "power_meter": "External power meter of the heat pump",
           "power_meter_subtract": "Subtract from it, e.g. hot water",
-          "fr2_setting": "Active setting of the FR2 pump",
-          "fr2_flow_proportional_pressure_i": "FR2 pump display, Proportional pressure (radiator symbol), I: flow",
-          "fr2_flow_proportional_pressure_ii": "FR2 pump display, Proportional pressure (radiator symbol), II: flow",
-          "fr2_flow_proportional_pressure_iii": "FR2 pump display, Proportional pressure (radiator symbol), III: flow",
-          "fr2_flow_constant_pressure_i": "FR2 pump display, Constant pressure (floor heating symbol), I: flow",
-          "fr2_flow_constant_pressure_ii": "FR2 pump display, Constant pressure (floor heating symbol), II: flow",
-          "fr2_flow_constant_pressure_iii": "FR2 pump display, Constant pressure (floor heating symbol), III: flow",
-          "fr2_flow_constant_curve_i": "FR2 pump display, Constant curve (no symbol), I: flow",
-          "fr2_flow_constant_curve_ii": "FR2 pump display, Constant curve (no symbol), II: flow",
-          "fr2_flow_constant_curve_iii": "FR2 pump display, Constant curve (no symbol), III: flow"
+          "fr2_setting": "FR2 pump: setting",
+          "fr2_valves": "FR2 pump: switches of the floor heating valves (on = open)"
         }
       },
       "absent_modules": {

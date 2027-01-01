@@ -7,6 +7,7 @@ from custom_components.genesis_wp.const import CONF_MODEL
 from custom_components.genesis_wp.const import CONF_UNIT
 from custom_components.genesis_wp.const import DOMAIN
 from genesis_wp.emulator import get_profile
+from genesis_wp.hc2_pump import PumpLevel, PumpMode, hc2_circuit_flow
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST
 from homeassistant.const import CONF_PORT
@@ -41,8 +42,9 @@ async def real_form(hass) -> dict:
     return await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "real"})
 
 
-# FR2 as it was read on 2026-11-19: 1.1 m³/h.
-FR2_OPTIONS = {"fr2_setting": "proportional_pressure_ii", "fr2_flow_proportional_pressure_ii": 1.1}
+# FR2 as it was set on 2026-11-19, here with all valves open; the library's model gives the flow [L/min].
+FR2_OPTIONS = {"fr2_setting": "proportional_pressure_ii"}
+FR2_FLOW = hc2_circuit_flow(PumpMode.PROPORTIONAL_PRESSURE, PumpLevel.II, 11).flow
 PLANT_OPTIONS = {"buffer_volume": 300, **FR2_OPTIONS}  # as the options form pre-fills them
 
 
