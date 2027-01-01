@@ -13,6 +13,7 @@ from genesis_wp.capabilities import RULE_ANY_OF
 from genesis_wp.capabilities import RULE_BUILT_IN
 from genesis_wp.capabilities import gated_registers
 from genesis_wp.const import MODEL_NAMES
+from genesis_wp.hc2_pump import Hc2PumpSettings, PumpLevel, PumpMode, hc2_circuit_flow
 from genesis_wp.emulator import get_profile
 from genesis_wp.emulator import packaged_profiles
 from genesis_wp.emulator.capabilities import CapabilityError
@@ -45,7 +46,8 @@ from .const import DEFAULT_MODEL
 from .const import DEFAULT_PORT
 from .const import DEFAULT_UNIT
 from .const import DOMAIN
-from .const import HC2_REFERENCE, HC2_RETURN_DEFAULTS, HC2_ROOM_SET_POINT
+from .const import BUFFER_VOLUME, DEFAULT_BUFFER_VOLUME, HC2_REFERENCE, HC2_ROOM_SET_POINT
+from .const import FR2_CIRCUIT_K, FR2_DISPLAY_FLOW, FR2_LEVEL, FR2_MODE
 from .const import HEATPUMP_SENSOR
 from .const import MODE_EMULATED
 from .const import MODULE_AUTOMATIC
@@ -110,6 +112,35 @@ def module_choices(user_input, names) -> dict[str, str]:
         for name in names
         if user_input.get(name, MODULE_AUTOMATIC) in MODULE_STATES
     }
+
+
+# DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-273 genesis-wp-ha/ac-274
+def fr2_options(user_input, stored) -> tuple[dict[str, object], dict[str, str]]:
+    """The FR2 options to store, and the errors per field.
+
+    Only settings that give a flow are accepted. The circuit constant of a display reading is kept,
+    so a later mode or level without a new reading is placed on the pump curve.
+    """
+    values = {key: user_input[key] for key in (FR2_MODE, FR2_LEVEL, FR2_DISPLAY_FLOW) if user_input.get(key) is not None}
+    if not values:
+        return {}, {}
+    missing = {key: "fr2_incomplete" for key in (FR2_MODE, FR2_LEVEL) if key not in values}
+    if missing:
+        return {}, missing
+    reading, known = values.get(FR2_DISPLAY_FLOW), stored.get(FR2_CIRCUIT_K)
+    changed = FR2_MODE in stored and any(values[key] != stored.get(key) for key in (FR2_MODE, FR2_LEVEL))
+    if changed and reading is not None and reading == stored.get(FR2_DISPLAY_FLOW):
+        return {}, {FR2_DISPLAY_FLOW: "fr2_reading_outdated"}
+    try:
+        result = hc2_circuit_flow(Hc2PumpSettings(
+            values[FR2_MODE], values[FR2_LEVEL], display_flow=reading, circuit_k=known,
+        ))
+    except ValueError:
+        return {}, {FR2_DISPLAY_FLOW: "nonfinite_number"}
+    if result.flow is None:
+        return {}, {FR2_DISPLAY_FLOW: "fr2_reading_needed"}
+    circuit_k = result.circuit_k if result.circuit_k is not None else known
+    return {**values, **({} if circuit_k is None else {FR2_CIRCUIT_K: circuit_k})}, {}
 
 
 def describe_states(names, states, overridden=frozenset()) -> str:
@@ -400,11 +431,10 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
         """Offer module overrides and the plant constants for circuit 2 return estimation."""
         errors = {}
         if user_input is not None:
-            constants = {key: user_input.get(key) for key in HC2_RETURN_DEFAULTS}
-            errors = {
-                key: "nonfinite_number" for key, value in constants.items()
-                if value is not None and not math.isfinite(value)
-            }
+            constants = {BUFFER_VOLUME: user_input.get(BUFFER_VOLUME)}
+            pump, errors = fr2_options(user_input, self.config_entry.options)
+            if constants[BUFFER_VOLUME] is not None and not math.isfinite(constants[BUFFER_VOLUME]):
+                errors[BUFFER_VOLUME] = "nonfinite_number"
             offset = user_input.get(BUFFER_REFERENCE_OFFSET)
             if offset is not None and (not 0 <= offset <= 10 or offset * 2 % 1):
                 errors[BUFFER_REFERENCE_OFFSET] = "invalid_buffer_reference_offset"
@@ -422,7 +452,7 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
                 self._displayed_set_point = displayed
                 constants[BUFFER_REFERENCE_OFFSET] = offset
                 self._options = module_choices(user_input, self._page_names)
-                self._options.update({**constants, **meters})
+                self._options.update({**constants, **meters, **pump})
                 if user_input.get(SHOW_ABSENT):
                     return await self.async_step_absent_modules()
                 if self._prepare_calibration():
@@ -435,11 +465,11 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
         self._page_names = names
         schema = module_schema(names, options, show_absent=bool(absent))
         fields = {
-            vol.Optional(key, description={"suggested_value": options.get(key, HC2_RETURN_DEFAULTS[key])}):
-                NumberSelector(NumberSelectorConfig(
-                    min=0.01, step="any", mode=NumberSelectorMode.BOX, unit_of_measurement=unit,
-                ))
-            for key, unit in (("buffer_volume", "L"), ("circuit_flow", "L/min"))
+            vol.Optional(BUFFER_VOLUME, description={
+                "suggested_value": options.get(BUFFER_VOLUME, DEFAULT_BUFFER_VOLUME),
+            }): NumberSelector(NumberSelectorConfig(
+                min=0.01, step="any", mode=NumberSelectorMode.BOX, unit_of_measurement="L",
+            ))
         }
         # DHF-REQ: genesis-wp-ha/requirement-30 genesis-wp-ha/ac-141
         fields[vol.Optional(BUFFER_REFERENCE_OFFSET, description={
@@ -456,6 +486,16 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
             fields[vol.Optional(key, description={"suggested_value": options.get(key)})] = EntitySelector(
                 EntitySelectorConfig(domain="sensor", device_class="power", exclude_entities=own)
             )
+        # DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-273
+        for key, choices in ((FR2_MODE, PumpMode), (FR2_LEVEL, PumpLevel)):
+            fields[vol.Optional(key, description={"suggested_value": options.get(key)})] = selector(
+                {"select": {"options": [choice.value for choice in choices], "translation_key": key}}
+            )
+        fields[vol.Optional(FR2_DISPLAY_FLOW, description={"suggested_value": options.get(FR2_DISPLAY_FLOW)})] = (
+            NumberSelector(NumberSelectorConfig(
+                min=0.1, max=3.5, step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="m³/h",
+            ))
+        )
         schema = schema.extend(fields)
         return self.async_show_form(
             step_id="init",

@@ -21,7 +21,10 @@
       "invalid_room_set_point": "Einen Wert in Schritten von 0,5 °C eingeben.",
       "missing_curve": "Die Heizkurve für Heizkreis 2 ist unvollständig. Nach der nächsten Aktualisierung erneut versuchen.",
       "subtract_without_meter": "Zuerst den externen Stromzähler wählen.",
-      "same_power_meter": "Einen anderen Sensor als den Stromzähler wählen."
+      "same_power_meter": "Einen anderen Sensor als den Stromzähler wählen.",
+      "fr2_incomplete": "Betriebsart und Stufe wählen.",
+      "fr2_reading_outdated": "Die Pumpe ist anders eingestellt. Den neuen Wert eingeben oder das Feld leeren, um den Volumenstrom zu schätzen.",
+      "fr2_reading_needed": "Den Volumenstrom eingeben, den die Pumpe anzeigt. Für diese Einstellung lässt er sich noch nicht schätzen."
     },
     "step": {
       "init": {
@@ -44,11 +47,13 @@
           "building_management": "Gebäudeleitsystem",
           "buffer_volume": "Puffervolumen",
           "buffer_reference_offset": "Puffer-Referenzoffset",
-          "circuit_flow": "Volumenstrom Heizkreis 2",
           "show_absent": "Als nicht vorhanden erkannte Module zeigen",
           "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]",
           "power_meter": "Externer Stromzähler der Wärmepumpe",
-          "power_meter_subtract": "Davon abziehen, z. B. Warmwasser"
+          "power_meter_subtract": "Davon abziehen, z. B. Warmwasser",
+          "fr2_mode": "Betriebsart der Pumpe FR2",
+          "fr2_level": "Stufe der Pumpe FR2",
+          "fr2_display_flow": "Volumenstrom am Display der Pumpe FR2"
         }
       },
       "absent_modules": {
@@ -1728,6 +1733,20 @@
         "automatic": "Automatisch",
         "installed": "Vorhanden",
         "not_installed": "Nicht vorhanden"
+      }
+    },
+    "fr2_mode": {
+      "options": {
+        "proportional_pressure": "Proportionaldruck (Symbol Heizkörper)",
+        "constant_pressure": "Konstantdruck (Symbol Fussbodenheizung)",
+        "constant_curve": "Konstante Kennlinie (kein Symbol)"
+      }
+    },
+    "fr2_level": {
+      "options": {
+        "i": "I",
+        "ii": "II",
+        "iii": "III"
       }
     }
   }

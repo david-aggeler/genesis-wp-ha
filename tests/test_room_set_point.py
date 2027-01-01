@@ -6,9 +6,9 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.genesis_wp.const import DOMAIN, HC2_RETURN_DEFAULTS
+from custom_components.genesis_wp.const import DOMAIN
 
-from .helpers import setup_entry
+from .helpers import PLANT_OPTIONS, setup_entry
 from .test_options import setup_with_options
 
 FIELD = "hc2_room_set_point"
@@ -26,7 +26,7 @@ async def calibrate(hass, entry, value):
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     assert flow["data_schema"].schema[FIELD].config["step"] == 0.5
     result = await hass.config_entries.options.async_configure(
-        flow["flow_id"], {**HC2_RETURN_DEFAULTS, FIELD: value}
+        flow["flow_id"], {**PLANT_OPTIONS, FIELD: value}
     )
     await hass.async_block_till_done()
     return result
@@ -57,7 +57,7 @@ async def test_display_calibration_survives_reload(hass, start_emulator):
     assert float(sensor(hass, entry).state) == 23.0
     # A blank field on an unrelated save must keep the original calibration.
     flow = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(flow["flow_id"], HC2_RETURN_DEFAULTS.copy())
+    await hass.config_entries.options.async_configure(flow["flow_id"], PLANT_OPTIONS.copy())
     await hass.async_block_till_done()
     assert entry.options[REFERENCE]["room_set_point"] == 21
     assert float(sensor(hass, entry).state) == 23.0
@@ -67,7 +67,7 @@ async def test_display_calibration_survives_reload(hass, start_emulator):
 async def open_module_page(hass, entry):
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     page = await hass.config_entries.options.async_configure(
-        flow["flow_id"], {**HC2_RETURN_DEFAULTS, FIELD: 21.0, "show_absent": True}
+        flow["flow_id"], {**PLANT_OPTIONS, FIELD: 21.0, "show_absent": True}
     )
     assert page["step_id"] == "absent_modules"
     return page["flow_id"]

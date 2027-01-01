@@ -41,9 +41,14 @@ async def real_form(hass) -> dict:
     return await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "real"})
 
 
-async def setup_entry(hass, emu) -> MockConfigEntry:
+# FR2 as it was read on 2026-11-19: 1.1 m³/h.
+FR2_OPTIONS = {"fr2_mode": "proportional_pressure", "fr2_level": "ii", "fr2_display_flow": 1.1}
+PLANT_OPTIONS = {"buffer_volume": 300, **FR2_OPTIONS}  # as the options form pre-fills them
+
+
+async def setup_entry(hass, emu, options=FR2_OPTIONS) -> MockConfigEntry:
     """Add and set up a config entry for a running emulator."""
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(emu))
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(emu), options=dict(options))
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

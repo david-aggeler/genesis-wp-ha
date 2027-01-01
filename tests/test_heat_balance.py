@@ -21,6 +21,7 @@ from custom_components import genesis_wp
 from custom_components.genesis_wp.const import DOMAIN
 
 from .harness import PROFILE_615
+from .helpers import FR2_OPTIONS
 from .helpers import entry_data, setup_entry
 from .test_flows import START, flat_climate
 
@@ -45,7 +46,7 @@ async def test_room_power_follows_emulator_estimate(hass, start_emulator, monkey
         emu.hold_outdoor(emu.heating.holding[303] + 1)
     emu.step(60)
     entry = MockConfigEntry(
-        domain=DOMAIN, data=entry_data(emu), options={"buffer_volume": 300, "circuit_flow": 18.33}
+        domain=DOMAIN, data=entry_data(emu), options={"buffer_volume": 300, **FR2_OPTIONS}
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -359,7 +360,7 @@ async def test_room_energy_absent_without_estimator(hass, start_emulator, monkey
     monkeypatch.setattr(genesis_wp, "ThermiaGenesis", partial(genesis_wp.ThermiaGenesis, delay=0))
     emu = await start_emulator(PROFILE_615)
     entry = MockConfigEntry(
-        domain=DOMAIN, data=entry_data(emu), options={"buffer_volume": 300, "circuit_flow": -1}
+        domain=DOMAIN, data=entry_data(emu), options={"buffer_volume": 300}
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)

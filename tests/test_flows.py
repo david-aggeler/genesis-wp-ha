@@ -17,6 +17,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .harness import PROFILE_615
+from .helpers import FR2_OPTIONS
 from .helpers import entry_data
 from .helpers import setup_entry
 
@@ -190,7 +191,7 @@ async def test_a_changing_calibration_schedules_one_delayed_save_at_a_time(hass,
 
 # DHF-TEST: genesis-wp-ha/requirement-27 genesis-wp-ha/ac-118 genesis-wp-ha/ac-194 genesis-wp-ha/ac-195
 @pytest.mark.parametrize(("disabled", "low_mixer_floor"), [
-    (None, False), (None, True), ("buffer_volume", False), ("circuit_flow", False),
+    (None, False), (None, True), ("buffer_volume", False), ("fr2", False),
     ("heating_circuit_2", False), ("buffer_tank", False),
 ])
 async def test_hc2_return_availability(hass, start_emulator, monkeypatch, disabled, low_mixer_floor):
@@ -204,11 +205,13 @@ async def test_hc2_return_availability(hass, start_emulator, monkeypatch, disabl
     emu = await start_emulator(PROFILE_615, dynamics=True, climate=flat_climate(), start_time=START)
     emu.step(60)
     entry = await setup_entry(hass, emu)
-    circuit_flow = 1100 / 60 if low_mixer_floor else 18.33
+    circuit_flow = pytest.approx(1100 / 60, abs=0.01)
     if disabled is not None or low_mixer_floor:
         result = await hass.config_entries.options.async_init(entry.entry_id)
-        fields = {"buffer_volume": 300, "circuit_flow": circuit_flow}
-        if disabled in fields:
+        fields = {"buffer_volume": 300} | ({} if disabled == "fr2" else FR2_OPTIONS)
+        if disabled == "fr2":
+            pass
+        elif disabled in fields:
             del fields[disabled]
         elif disabled is not None:
             fields[disabled] = "not_installed"
@@ -236,9 +239,9 @@ async def test_hc2_return_availability(hass, start_emulator, monkeypatch, disabl
     flows = state.attributes
     assert flows["heat_pump_return_flow"] >= 0
     if low_mixer_floor:
-        assert 0 <= flows["hot_port_flow"] <= round(circuit_flow, 2)
+        assert 0 <= flows["hot_port_flow"] <= 18.33
         assert flows["hot_port_flow"] == flows["buffer_return_flow"]
-        assert flows["hot_port_flow"] + flows["bypass_flow"] == pytest.approx(circuit_flow, abs=0.02)
+        assert flows["hot_port_flow"] + flows["bypass_flow"] == pytest.approx(1100 / 60, abs=0.02)
         assert flows["hot_port_flow"] + flows["either_way_flow"] == pytest.approx(
             flows["heat_pump_return_flow"], abs=0.02,
         )
