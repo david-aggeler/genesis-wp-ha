@@ -22,7 +22,7 @@
       "missing_curve": "Die Heizkurve für Heizkreis 2 ist unvollständig. Nach der nächsten Aktualisierung erneut versuchen.",
       "subtract_without_meter": "Zuerst den externen Stromzähler wählen.",
       "same_power_meter": "Einen anderen Sensor als den Stromzähler wählen.",
-      "fr2_reading_needed": "Für diese Einstellung gibt es keinen berechneten Wert. Den Volumenstrom eingeben, den die Pumpe anzeigt."
+      "fr2_valve_count": "Alle 11 Ventile der Fussbodenheizung wählen oder keines. Das Pumpenmodell gilt für 11 Ventile."
     },
     "step": {
       "init": {
@@ -49,16 +49,8 @@
           "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]",
           "power_meter": "Externer Stromzähler der Wärmepumpe",
           "power_meter_subtract": "Davon abziehen, z. B. Warmwasser",
-          "fr2_setting": "Aktive Einstellung der Pumpe FR2",
-          "fr2_flow_proportional_pressure_i": "Display der Pumpe FR2, Proportionaldruck (Symbol Heizkörper), I: Volumenstrom",
-          "fr2_flow_proportional_pressure_ii": "Display der Pumpe FR2, Proportionaldruck (Symbol Heizkörper), II: Volumenstrom",
-          "fr2_flow_proportional_pressure_iii": "Display der Pumpe FR2, Proportionaldruck (Symbol Heizkörper), III: Volumenstrom",
-          "fr2_flow_constant_pressure_i": "Display der Pumpe FR2, Konstantdruck (Symbol Fussbodenheizung), I: Volumenstrom",
-          "fr2_flow_constant_pressure_ii": "Display der Pumpe FR2, Konstantdruck (Symbol Fussbodenheizung), II: Volumenstrom",
-          "fr2_flow_constant_pressure_iii": "Display der Pumpe FR2, Konstantdruck (Symbol Fussbodenheizung), III: Volumenstrom",
-          "fr2_flow_constant_curve_i": "Display der Pumpe FR2, Konstante Kennlinie (kein Symbol), I: Volumenstrom",
-          "fr2_flow_constant_curve_ii": "Display der Pumpe FR2, Konstante Kennlinie (kein Symbol), II: Volumenstrom",
-          "fr2_flow_constant_curve_iii": "Display der Pumpe FR2, Konstante Kennlinie (kein Symbol), III: Volumenstrom"
+          "fr2_setting": "Pumpe FR2: Einstellung",
+          "fr2_valves": "Pumpe FR2: Schalter der Fussbodenventile (ein = offen)"
         }
       },
       "absent_modules": {

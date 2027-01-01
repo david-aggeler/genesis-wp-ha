@@ -1,20 +1,20 @@
 // DHF-REQ: genesis-wp-ha/requirement-42
 // Administrator part of the panel's Settings tab. It drives Home Assistant's own options flow and
 // entity registry; nothing here reads from or writes to the heat pump.
-import { language } from './labels.js';
+import { language, reasonText } from './labels.js';
 import { debug, patch } from './patch.js';
 
 const FLOW = 'config/config_entries/options/flow';
-const SETTING = 'fr2_setting', READING = 'fr2_flow_'; // as in fr2.py
+const SETTING = 'fr2_setting', VALVES = 'fr2_valves'; // as in fr2.py
 const TEXT = {
   en: {
     plant: 'Plant', automatic: 'Automatic follows what the heat pump reports.', save: 'Save', saved: 'Saved',
     invalid: 'Not saved. Check the values.', failed: 'The settings cannot be loaded.', retry: 'Try again',
     keep: 'Leave blank to keep the calibration.', none: 'None',
-    fr2: 'Pump FR2, heating circuit 2', fr2_note: 'For a Grundfos ALPHA2 GO 25-60. Mark the setting the pump is on and enter the flow its display shows. Without a reading, the calculated flow is used.',
-    fr2_level: 'Active level', fr2_read: 'Reading', fr2_calculated: 'Calculated',
-    fr2_other: 'Other setting, e.g. AUTOADAPT or Grundfos app (no circuit 2 estimates)',
-    fr2_used: 'Flow in use', fr2_display: 'from the display', fr2_curve: 'calculated', fr2_unset: 'No flow in use, so there are no circuit 2 estimates.',
+    fr2: 'Pump FR2, heating circuit 2', fr2_note: 'For a Grundfos ALPHA2 GO 25-60 and 11 floor heating valves. The flow follows the valves that are open.',
+    fr2_setting: 'Pump setting', fr2_other: 'Other, e.g. AUTOADAPT or Grundfos app', fr2_valves: 'Floor heating valves', fr2_add: 'Add a valve …',
+    fr2_none: 'None selected: all valves count as open.', fr2_remove: 'Remove', valve_on: 'open', valve_off: 'closed', valve_missing: 'unavailable',
+    fr2_used: 'Flow now', fr2_open: '{n} valves open', fr2_assumed: 'all valves taken as open', fr2_unset: 'No flow, so there are no circuit 2 estimates',
     ids_title: 'Entity IDs', ids: 'Update IDs after upgrade',
     warning: 'Keeps the history. Dashboards, automations and scripts that use the old IDs must be updated by hand.',
     current: 'All IDs are up to date.', confirm: 'Rename {n} IDs now', cancel: 'Cancel', updated: 'Updated. Old and new IDs:',
@@ -24,10 +24,10 @@ const TEXT = {
     plant: 'Anlage', automatic: 'Automatisch folgt dem, was die Wärmepumpe meldet.', save: 'Speichern', saved: 'Gespeichert',
     invalid: 'Nicht gespeichert. Bitte die Werte prüfen.', failed: 'Die Einstellungen können nicht geladen werden.', retry: 'Erneut versuchen',
     keep: 'Leer lassen, um die Kalibrierung zu behalten.', none: 'Keiner',
-    fr2: 'Pumpe FR2, Heizkreis 2', fr2_note: 'Für eine Grundfos ALPHA2 GO 25-60. Die Einstellung der Pumpe markieren und den Volumenstrom eingeben, den ihr Display zeigt. Ohne abgelesenen Wert gilt der berechnete.',
-    fr2_level: 'Aktive Stufe', fr2_read: 'Abgelesen', fr2_calculated: 'Berechnet',
-    fr2_other: 'Andere Einstellung, z. B. AUTOADAPT oder Grundfos-App (keine Schätzwerte für Heizkreis 2)',
-    fr2_used: 'Verwendeter Volumenstrom', fr2_display: 'vom Display', fr2_curve: 'berechnet', fr2_unset: 'Kein Volumenstrom in Verwendung, daher keine Schätzwerte für Heizkreis 2.',
+    fr2: 'Pumpe FR2, Heizkreis 2', fr2_note: 'Für eine Grundfos ALPHA2 GO 25-60 und 11 Ventile der Fussbodenheizung. Der Volumenstrom folgt den offenen Ventilen.',
+    fr2_setting: 'Einstellung der Pumpe', fr2_other: 'Andere, z. B. AUTOADAPT oder Grundfos-App', fr2_valves: 'Ventile der Fussbodenheizung', fr2_add: 'Ventil hinzufügen …',
+    fr2_none: 'Keine gewählt: Alle Ventile gelten als offen.', fr2_remove: 'Entfernen', valve_on: 'offen', valve_off: 'geschlossen', valve_missing: 'nicht verfügbar',
+    fr2_used: 'Volumenstrom jetzt', fr2_open: '{n} Ventilen offen', fr2_assumed: 'alle Ventile als offen angenommen', fr2_unset: 'Kein Volumenstrom, daher keine Schätzwerte für Heizkreis 2',
     ids_title: 'Entitäts-IDs', ids: 'IDs nach Upgrade aktualisieren',
     warning: 'Der Verlauf bleibt erhalten. Dashboards, Automationen und Skripte mit den alten IDs müssen von Hand angepasst werden.',
     current: 'Alle IDs sind aktuell.', confirm: '{n} IDs jetzt umbenennen', cancel: 'Abbrechen', updated: 'Aktualisiert. Alte und neue IDs:',
@@ -54,8 +54,11 @@ select{width:160px}select.entity{flex:1 0 100%;min-width:0;max-width:100%;text-o
 button{font:inherit;font-weight:var(--ha-font-weight-medium);cursor:pointer;padding:var(--ha-space-2) var(--ha-space-4);border:1px solid var(--primary-color);border-radius:var(--ha-border-radius-md,8px);background:transparent;color:var(--primary-color)}
 button.main{background:var(--primary-color);color:var(--text-primary-color,#fff)}button:disabled{opacity:.5;cursor:default}
 ul{list-style:none;margin:0 0 var(--ha-space-3);padding:0;font-size:var(--ha-font-size-s)}li{overflow-wrap:anywhere;margin-bottom:var(--ha-space-2)}
-.fr2 table{width:100%;max-width:560px;border-collapse:collapse}.fr2 th,.fr2 td{padding:var(--ha-space-1) var(--ha-space-2) var(--ha-space-1) 0;text-align:start;font-weight:inherit}
-.fr2 thead th{font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}.fr2 .mode th{padding-top:var(--ha-space-3);font-weight:var(--ha-font-weight-medium)}.fr2 .other td{padding-top:var(--ha-space-3)}.fr2 label{justify-content:flex-start;flex-wrap:nowrap}.fr2 input[type=number]{width:80px}
+.fr2 h3{margin:var(--ha-space-4) 0 var(--ha-space-2);font-size:inherit;font-weight:inherit}.fr2 .setting,.fr2 .valves,.fr2 .add{max-width:560px}
+.fr2 select{width:auto;flex:1 0 100%;min-width:0;max-width:100%}.fr2 .add{display:flex}
+.valves{margin:0 0 var(--ha-space-2);font-size:inherit}.valves li{display:grid;grid-template-columns:10px 1fr auto auto;align-items:center;gap:var(--ha-space-3);margin:0;padding:var(--ha-space-1) 0;border-bottom:1px solid var(--divider-color)}
+.valves i{width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:2px solid var(--secondary-text-color)}.valves .on i{background:var(--success-color,#43a047);border-color:var(--success-color,#43a047)}.valves .missing i{border-color:var(--error-color)}
+.valves .state{color:var(--secondary-text-color);font-size:var(--ha-font-size-s)}.valves button{padding:0 var(--ha-space-2);border:0;color:var(--secondary-text-color)}
 .used{margin:var(--ha-space-3) 0 0}
 .ids .actions{margin:0 0 var(--ha-space-2)}`;
 
@@ -64,8 +67,15 @@ export class GenesisWpSettings extends HTMLElement {
     super();
     this.attachShadow({mode: 'open'});
     this.shadowRoot.addEventListener('click', event => {
-      const action = event.target?.closest?.('[data-action]')?.dataset.action;
-      if (action) this._act(action);
+      const {action, id} = event.target?.closest?.('[data-action]')?.dataset || {};
+      if (action) this._act(action, id);
+    });
+    this.shadowRoot.addEventListener('change', event => {
+      const list = event.target;
+      if (!list?.dataset || !('addValve' in list.dataset) || !list.value) return;
+      const id = list.value;
+      list.value = '';
+      this._act('add-valve', id);
     });
   }
   setConfig(config) {
@@ -123,13 +133,16 @@ export class GenesisWpSettings extends HTMLElement {
   _show(form) {
     // Another page or a fresh form must not inherit what was typed before.
     if (!this._form || form.step_id !== this._form.step_id || form.flow_id !== this._form.flow_id) this.shadowRoot.__genesisHtml = undefined;
+    // The valves as selected but not yet saved; an error keeps them.
+    if (form.flow_id !== this._form?.flow_id) this._valves = [...form.data_schema?.find(f => f.name === VALVES)?.description?.suggested_value || []];
     this._form = form;
     this._render();
   }
   _input() {
     const values = {};
     for (const field of this._form.data_schema) {
-      const control = this.shadowRoot.querySelector(`[data-field="${field.name}"]${field.name === SETTING ? ':checked' : ''}`);
+      if (field.name === VALVES) { if (this._valves.length) values[VALVES] = this._valves; continue; }
+      const control = this.shadowRoot.querySelector(`[data-field="${field.name}"]`);
       if (field.type === 'boolean') values[field.name] = control.checked;
       else if (field.selector?.select) { if (control.value) values[field.name] = control.value; }
       else if (field.selector?.entity) { if (control.value) values[field.name] = control.value; }
@@ -198,10 +211,12 @@ export class GenesisWpSettings extends HTMLElement {
     this._busy = false;
     this._render();
   }
-  _act(action) {
+  _act(action, id) {
     debug('settings', action);
     if (this._busy) return;
     if (action === 'save' || action === 'save-fr2') this._save(action);
+    if (action === 'add-valve') { this._valves = [...this._valves, id]; this._render(); }
+    if (action === 'remove-valve') { this._valves = this._valves.filter(v => v !== id); this._render(); }
     if (action === 'retry') { this._form = undefined; this._openFlow(); }
     if (action === 'ids') { this._confirm = true; this._render(); }
     if (action === 'cancel') { this._confirm = false; this._render(); }
@@ -211,14 +226,17 @@ export class GenesisWpSettings extends HTMLElement {
   // DHF-REQ: genesis-wp-ha/requirement-43 genesis-wp-ha/ac-268
   _entitySelect({device_class: wanted, exclude_entities: excluded}, data, preset) {
     const classes = [wanted].flat(), states = this._hass.states, hidden = new Set(excluded);
-    const name = id => states[id]?.attributes.friendly_name || id;
     const ids = Object.keys(states).filter(id => id.startsWith('sensor.') && classes.includes(states[id].attributes.device_class) && !hidden.has(id));
     // A saved sensor that is gone stays selectable, so saving another option does not drop it.
     if (preset && !ids.includes(preset)) ids.push(preset);
-    const names = ids.map(name), text = id => names.filter(n => n === name(id)).length > 1 ? `${name(id)} (${id})` : name(id);
-    ids.sort((a, b) => text(a).localeCompare(text(b)));
     return `<select class="entity" ${data}><option value="">${esc(this._t('none'))}</option>${
-      ids.map(id => `<option value="${esc(id)}"${id === preset ? ' selected' : ''}>${esc(text(id))}</option>`).join('')}</select>`;
+      this._named(ids).map(([id, text]) => `<option value="${esc(id)}"${id === preset ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select>`;
+  }
+  // [entity ID, name] sorted by name; the ID follows a name that occurs twice.
+  _named(ids) {
+    const name = id => this._hass.states[id]?.attributes.friendly_name || id, names = ids.map(name);
+    return ids.map(id => [id, names.filter(n => n === name(id)).length > 1 ? `${name(id)} (${id})` : name(id)])
+      .sort(([, a], [, b]) => a.localeCompare(b, undefined, {numeric: true}));
   }
   _field(field) {
     const step = this._form.step_id, preset = field.description?.suggested_value ?? field.default ?? '';
@@ -244,35 +262,36 @@ export class GenesisWpSettings extends HTMLElement {
     return `<input type="number" ${data}${limits} value="${esc(preset)}">`;
   }
   // Decimal point in German too, as in the number inputs and the panel's other values.
-  _flow(value) { return value.toLocaleString('en', {minimumFractionDigits: 1, maximumFractionDigits: 2}); }
+  _flow(value) { return value.toLocaleString('en', {minimumFractionDigits: 1, maximumFractionDigits: value < 0.1 ? 2 : 1}); }
   // DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-276
-  // One row per setting, grouped by mode; the setting's text is "mode, level".
-  _pumpTable(fields) {
-    const setting = fields.find(f => f.name === SETTING), active = setting.description?.suggested_value ?? '';
-    const {options, translation_key} = setting.selector.select;
-    const radio = (value, text) => `<label><input type="radio" name="${SETTING}" data-field="${SETTING}" value="${esc(value)}"${value === active ? ' checked' : ''}><span>${esc(text)}</span></label>`;
-    let mode;
-    const rows = options.map(option => {
-      const text = this._text(`selector.${translation_key}.options.${option}`) || option, cut = text.lastIndexOf(', ');
-      const group = cut < 0 ? mode : text.slice(0, cut), field = fields.find(f => f.name === READING + option);
-      const head = group === mode ? '' : `<tr class="mode"><th colspan="3">${esc(group)}</th></tr>`;
-      mode = group;
-      const [low, high] = field.description?.calculated || [], data = `data-field="${esc(field.name)}" aria-label="${esc(`${this._t('fr2_read')}, ${text} [m³/h]`)}"`;
-      const calculated = low === undefined ? '–' : low === high ? this._flow(low) : `${this._flow(low)}–${this._flow(high)}`;
-      return `${head}<tr><td>${radio(option, text.slice(cut < 0 ? 0 : cut + 2))}</td><td>${this._number(field, data, field.description?.suggested_value ?? '')}${this._error(this._form.errors?.[field.name])}</td><td>${esc(calculated)}</td></tr>`;
+  _pumpSetting(field) {
+    const {options, translation_key} = field.selector.select, active = field.description?.suggested_value ?? '';
+    const option = (value, text) => `<option value="${esc(value)}"${value === active ? ' selected' : ''}>${esc(text)}</option>`;
+    return `<label class="setting"><span>${esc(this._t('fr2_setting'))}</span><select data-field="${SETTING}">${
+      options.map(o => option(o, this._text(`selector.${translation_key}.options.${o}`) || o)).join('')}${option('', this._t('fr2_other'))}</select>${
+      this._error(this._form.errors?.[SETTING])}</label>`;
+  }
+  // DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-276
+  _valveList() {
+    const states = this._hass.states, chosen = this._valves || [];
+    const rows = this._named(chosen).map(([id, name]) => {
+      const state = ['on', 'off'].includes(states[id]?.state) ? states[id].state : 'missing';
+      return `<li class="${state}"><i></i><span>${esc(name)}</span><span class="state">${esc(this._t(`valve_${state}`))}</span><button data-action="remove-valve" data-id="${esc(id)}" aria-label="${esc(`${this._t('fr2_remove')}: ${name}`)}">✕</button></li>`;
     });
-    const unit = key => `${esc(this._t(key))} [m³/h]`;
-    return `<table><thead><tr><th>${esc(this._t('fr2_level'))}</th><th>${unit('fr2_read')}</th><th>${unit('fr2_calculated')}</th></tr></thead><tbody>${rows.join('')}<tr class="other"><td colspan="3">${radio('', this._t('fr2_other'))}</td></tr></tbody></table>${this._error(this._form.errors?.[SETTING])}`;
+    const rest = this._named(Object.keys(states).filter(id => id.startsWith('switch.') && !chosen.includes(id)));
+    return `<h3>${esc(this._t('fr2_valves'))}${rows.length ? ` (${rows.length})` : ''}</h3>${rows.length ? `<ul class="valves">${rows.join('')}</ul>` : `<p class="note">${esc(this._t('fr2_none'))}</p>`}<div class="add"><select data-add-valve aria-label="${esc(this._t('fr2_add'))}"><option value="">${esc(this._t('fr2_add'))}</option>${
+      rest.map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('')}</select></div>${this._error(this._form.errors?.[VALVES])}`;
   }
   // DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-276
   _flowInUse() {
     const estimate = Object.entries(this._hass.states).find(([id, s]) => s.attributes.register === 'derived_hc2_return'
       && (this._hass.devices?.[this._hass.entities?.[id]?.device_id]?.identifiers || []).some(([domain, key]) => domain === 'genesis_wp' && key.startsWith(`${this._config.entry}_`)));
     if (!estimate) return '';
-    const {circuit_flow: flow, circuit_flow_source: source} = estimate[1].attributes;
+    const {circuit_flow: flow, open_valves: open, valves} = estimate[1].attributes;
+    const why = reasonText(this._hass, estimate[1], this._config.panel_language);
     return `<p class="used">${typeof flow === 'number'
-      ? `${esc(this._t('fr2_used'))}: <b>${esc(this._flow(flow * 0.06))} m³/h</b> ${esc(this._t(source === 'curve' ? 'fr2_curve' : 'fr2_display'))}`
-      : esc(this._t('fr2_unset'))}</p>`;
+      ? `${esc(this._t('fr2_used'))}: <b>${esc(this._flow(flow * 0.06))} m³/h</b>, ${esc(typeof open === 'number' ? this._t('fr2_open', `${open} ${this._language() === 'de' ? 'von' : 'of'} ${valves}`) : this._t('fr2_assumed'))}`
+      : esc(`${this._t('fr2_unset')}${why ? ` (${why})` : ''}.`)}</p>`;
   }
   _saveRow(action) {
     const message = this._message && (this._at || 'save') === action ? `<span role="status"${this._message === 'invalid' ? ' class="error"' : ''}>${esc(this._t(this._message))}</span>` : '';
@@ -288,7 +307,7 @@ export class GenesisWpSettings extends HTMLElement {
   // DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-276
   _pumpCard() {
     const fields = (this._form?.data_schema || []).filter(f => f.name.startsWith('fr2_'));
-    return fields.length ? `<ha-card class="fr2"><h2>${esc(this._t('fr2'))}</h2><p class="note">${esc(this._t('fr2_note'))}</p>${this._pumpTable(fields)}${this._flowInUse()}${this._saveRow('save-fr2')}</ha-card>` : '';
+    return fields.length ? `<ha-card class="fr2"><h2>${esc(this._t('fr2'))}</h2><p class="note">${esc(this._t('fr2_note'))}</p>${this._pumpSetting(fields.find(f => f.name === SETTING))}${this._valveList()}${this._flowInUse()}${this._saveRow('save-fr2')}</ha-card>` : '';
   }
   _idList(rows) { return `<ul>${rows.map(([from, to]) => `<li>${esc(from)}<br>→ ${esc(to)}</li>`).join('')}</ul>`; }
   _idCard() {

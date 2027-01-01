@@ -457,17 +457,13 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
                 EntitySelectorConfig(domain="sensor", device_class="power", exclude_entities=own)
             )
         # DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-273 genesis-wp-ha/ac-276
-        active, readings = fr2.stored_settings(options)
+        active, valves = fr2.stored_settings(options)
         fields[vol.Optional(fr2.FR2_SETTING, description={"suggested_value": active})] = selector(
             {"select": {"options": list(fr2.SETTINGS), "translation_key": fr2.FR2_SETTING}}
         )
-        calculated = fr2.calculated_flows(readings)
-        for name, key in fr2.READINGS.items():
-            fields[vol.Optional(key, description={
-                "suggested_value": readings.get(name), "calculated": calculated[name],
-            })] = NumberSelector(NumberSelectorConfig(
-                min=0.1, max=3.5, step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="m³/h",
-            ))
+        fields[vol.Optional(fr2.FR2_VALVES, description={"suggested_value": valves})] = EntitySelector(
+            EntitySelectorConfig(domain="switch", multiple=True)
+        )
         schema = schema.extend(fields)
         return self.async_show_form(
             step_id="init",

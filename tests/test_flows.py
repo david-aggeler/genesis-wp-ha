@@ -17,7 +17,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .harness import PROFILE_615
-from .helpers import FR2_OPTIONS
+from .helpers import FR2_FLOW, FR2_OPTIONS
 from .helpers import entry_data
 from .helpers import setup_entry
 
@@ -206,7 +206,7 @@ async def test_hc2_return_availability(hass, start_emulator, monkeypatch, disabl
     emu.step(60)
     entry = await setup_entry(hass, emu)
     # The emulator's mixer is fully open, so the hot port carries the whole circuit flow (issue-50).
-    circuit_flow = pytest.approx(1100 / 60, abs=0.01)
+    circuit_flow = pytest.approx(FR2_FLOW, abs=0.01)
     if disabled is not None or low_mixer_floor:
         result = await hass.config_entries.options.async_init(entry.entry_id)
         fields = {"buffer_volume": 300} | ({} if disabled == "fr2" else FR2_OPTIONS)
@@ -242,7 +242,7 @@ async def test_hc2_return_availability(hass, start_emulator, monkeypatch, disabl
     if low_mixer_floor:
         assert 0 <= flows["hot_port_flow"] <= 18.34
         assert flows["hot_port_flow"] == flows["buffer_return_flow"]
-        assert flows["hot_port_flow"] + flows["bypass_flow"] == pytest.approx(1100 / 60, abs=0.02)
+        assert flows["hot_port_flow"] + flows["bypass_flow"] == pytest.approx(FR2_FLOW, abs=0.02)
         assert flows["hot_port_flow"] + flows["either_way_flow"] == pytest.approx(
             flows["heat_pump_return_flow"], abs=0.02,
         )

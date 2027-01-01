@@ -9,7 +9,7 @@ from genesis_wp.buffer_use import CURVE_INPUTS, PHASE_INPUTS, BufferUseEvaluator
 from genesis_wp.cycles import RunTracker
 from genesis_wp.derived import demand_key
 from genesis_wp.heat_balance import DailyHeat
-from genesis_wp.provenance import NOT_CONFIGURED
+from genesis_wp.provenance import INPUT_UNAVAILABLE, NOT_CONFIGURED
 from genesis_wp import ThermiaException
 from genesis_wp import ThermiaGenesis
 from genesis_wp import const as genesis_const
@@ -84,7 +84,7 @@ from .const import DOMAIN
 from .const import FRONTEND_URL
 from .const import PANEL_MODULE, PLANT_OPTIONS
 from .const import BUFFER_VOLUME, DEFAULT_BUFFER_VOLUME, HC2_REFERENCE
-from .fr2 import FR2_OPTIONS, fr2_flow
+from . import fr2
 from .const import EMULATOR_DYNAMICS_INTERVAL
 from .const import EMULATOR_HOST
 from .const import MODE_EMULATED
@@ -138,7 +138,7 @@ def capability_overrides(options) -> dict[str, str]:
     """The entry's module choices as library overrides; anything this library version rejects is dropped."""
     overrides = {}
     for name, state in options.items():
-        if name in PLANT_OPTIONS or name in FR2_OPTIONS:
+        if name in PLANT_OPTIONS or name in fr2.FR2_OPTIONS:
             continue
         if name in CAPABILITY_NAMES and state in (PRESENT, ABSENT):
             overrides[name] = state
@@ -617,9 +617,10 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
 
         self.hc2_return = NO_RETURN
         self.hc2_estimator = None
-        pump_flow = fr2_flow(entry.options)
-        self.circuit_flow = pump_flow.flow if pump_flow else None  # [L/min]
-        self.circuit_flow_source = pump_flow.source if pump_flow else None
+        self.fr2_setting, self.fr2_valves = fr2.stored_settings(entry.options)
+        self.circuit_flow: float | None = None  # [L/min], with the open valves of the last update
+        self.open_valves: int | None = None
+        self.circuit_flow_reason: str | None = NOT_CONFIGURED if self.fr2_setting is None else None
         buffer_volume = entry.options.get(BUFFER_VOLUME, DEFAULT_BUFFER_VOLUME)
         self.buffer_use = None
         self._buffer_store = None
@@ -639,9 +640,9 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         self.produced_heat = DailyHeat() if REGISTERS[POWER_OUTPUT][self.kind] else None
         if self.produced_heat is not None:
             self.registerAttribute(POWER_OUTPUT)
-        if self.supports_hc2_return and buffer_volume is not None and self.circuit_flow is not None:
+        if self.supports_hc2_return and buffer_volume is not None and self.fr2_setting is not None:
             try:
-                self.hc2_estimator = HeatingCircuit2ReturnEstimator(buffer_volume, self.circuit_flow)
+                self.hc2_estimator = HeatingCircuit2ReturnEstimator(buffer_volume, None)
             except ValueError:
                 _LOGGER.warning("Invalid heating circuit 2 return estimation options")
             else:
@@ -665,10 +666,28 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
 
     # DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-275
     def hc2_reason_code(self, key) -> str | None:
-        """Why the circuit 2 estimate ``key`` has no value: the library's reason, or FR2 is not set."""
-        if self.circuit_flow is None and not self.hc2_modules_absent:
-            return NOT_CONFIGURED
+        """Why the circuit 2 estimate ``key`` has no value: no FR2 flow, or the library's reason."""
+        if self.circuit_flow_reason is not None and not self.hc2_modules_absent:
+            return self.circuit_flow_reason
         return self.hc2_return.reason_codes.get(key)
+
+    # DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-273 genesis-wp-ha/ac-275
+    def _update_circuit_flow(self):
+        """Take the FR2 flow for the valves that are open now; without selected valves all count as open."""
+        if self.fr2_setting is None:
+            return
+        before = self.open_valves, self.circuit_flow, self.circuit_flow_reason
+        self.open_valves = fr2.open_valves(self.fr2_valves, self.hass.states) if self.fr2_valves else None
+        if self.fr2_valves and self.open_valves is None:
+            self.circuit_flow, self.circuit_flow_reason = None, INPUT_UNAVAILABLE
+        else:
+            modeled = fr2.fr2_flow(self.fr2_setting, self.open_valves if self.fr2_valves else fr2.TOTAL_VALVES)
+            self.circuit_flow, self.circuit_flow_reason = modeled.flow, modeled.reason_code
+        if before != (self.open_valves, self.circuit_flow, self.circuit_flow_reason):
+            _LOGGER.debug("FR2 flow %s L/min, open valves %s, reason %s",
+                          self.circuit_flow, self.open_valves, self.circuit_flow_reason)
+        if self.hc2_estimator is not None:
+            self.hc2_estimator.set_circuit_flow(self.circuit_flow)
 
     def calibrations(self) -> dict[str, float]:
         """The learned calibration per loop; loops without one are left out."""
@@ -768,6 +787,7 @@ class GenesisDataUpdateCoordinator(DataUpdateCoordinator):
         self._check_capabilities()
         self._store_seen()
         self._update_room_set_point(data)
+        self._update_circuit_flow()
         self._estimate_flows(data)
         unread = self.thermia.unread
         # DHF-REQ: genesis-wp-ha/requirement-29 genesis-wp-ha/ac-174
