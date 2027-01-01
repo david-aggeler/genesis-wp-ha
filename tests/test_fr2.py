@@ -66,7 +66,7 @@ async def test_flow_follows_the_open_valves_without_a_restart(hass, start_emulat
     set_valves(hass, 1)
     state = await updated()
     assert state.attributes["circuit_flow"] == modeled(1)
-    assert state.attributes.get("reason_code") not in ("input_unavailable", "no_open_valves")
+    assert coordinator.circuit_flow_reason is None
     assert hass.data[DOMAIN][entry.entry_id] is coordinator
     assert coordinator.hc2_estimator is estimator and coordinator.rooms_heat is rooms_heat
 

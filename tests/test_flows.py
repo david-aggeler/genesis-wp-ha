@@ -240,7 +240,7 @@ async def test_hc2_return_availability(hass, start_emulator, monkeypatch, disabl
     flows = state.attributes
     assert flows["heat_pump_return_flow"] >= 0
     if low_mixer_floor:
-        assert 0 <= flows["hot_port_flow"] <= 18.34
+        assert 0 <= flows["hot_port_flow"] <= FR2_FLOW + 0.01
         assert flows["hot_port_flow"] == flows["buffer_return_flow"]
         assert flows["hot_port_flow"] + flows["bypass_flow"] == pytest.approx(FR2_FLOW, abs=0.02)
         assert flows["hot_port_flow"] + flows["either_way_flow"] == pytest.approx(
