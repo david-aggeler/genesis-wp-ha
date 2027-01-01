@@ -92,6 +92,23 @@ function setup({admin = true, ids = [OLD], automatic = {}, replies = [], fail} =
   t.click('retry'); await tick();
   assert.match(t.html(), /data-field="pool"/);
 }
+// DHF-TEST: genesis-wp-ha/requirement-43 genesis-wp-ha/ac-268
+{
+  const selector = {entity: {domain: ['sensor'], device_class: ['power'], exclude_entities: ['sensor.own']}};
+  const form = page('f1', {errors: {power_meter_subtract: 'bad'}, data_schema: [{name: 'power_meter', selector, description: {suggested_value: 'sensor.gone'}}, {name: 'power_meter_subtract', selector}]});
+  const t = setup({replies: [form, {type: 'create_entry'}]}); await tick();
+  const sensor = (name, device_class = 'power') => ({state: '1', attributes: {device_class, friendly_name: name}});
+  t.el.hass = {...t.hass, states: {...t.hass.states, 'sensor.b': sensor('Wash'), 'sensor.a': sensor('Meter'), 'sensor.c': sensor('Wash'),
+    'sensor.own': sensor('Own'), 'sensor.t': sensor('Temperature', 'temperature'), 'switch.x': sensor('Switch')}};
+  Object.assign(t.fields, {pool: {value: 'automatic'}, show_absent: {checked: false}, buffer_volume: {value: ''}, hc2_room_set_point: {value: ''}});
+  t.click('save'); await tick();
+  const options = name => [...t.html().split(`data-field="${name}"`)[1].split('</select>')[0].matchAll(/<option value="([^"]*)"( selected)?>([^<]*)/g)].map(m => [m[1], m[3], !!m[2]]);
+  assert.deepEqual(options('power_meter'), [['', 'None', false], ['sensor.a', 'Meter', false], ['sensor.gone', 'sensor.gone', true], ['sensor.b', 'Wash (sensor.b)', false], ['sensor.c', 'Wash (sensor.c)', false]]);
+  assert.equal(options('power_meter_subtract').length, 4);
+  Object.assign(t.fields, {power_meter: {value: 'sensor.a'}, power_meter_subtract: {value: ''}});
+  t.click('save'); await tick();
+  assert.deepEqual(t.of('POST')[2][2], {power_meter: 'sensor.a'}, 'an empty choice is left out');
+}
 // DHF-TEST: genesis-wp-ha/requirement-42 genesis-wp-ha/ac-267
 {
   const own = 'sensor.my_heat';

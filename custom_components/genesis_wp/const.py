@@ -27,6 +27,9 @@ DEFAULT_BUFFER_REFERENCE_OFFSET = 2.0
 HC2_ROOM_SET_POINT = "hc2_room_set_point"
 HC2_REFERENCE = "hc2_room_set_point_reference"
 HC2_RETURN_DEFAULTS = {"buffer_volume": 300, "circuit_flow": 18.33}
+# Home Assistant power sensors: the heat pump's external meter and a load on it to subtract (requirement-43).
+POWER_METER = "power_meter"
+POWER_METER_SUBTRACT = "power_meter_subtract"
 MODE_EMULATED = "emulated"
 
 # Options flow (requirement-14): per module, automatic follows detection; the others are stored in

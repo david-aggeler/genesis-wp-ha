@@ -22,6 +22,9 @@ from homeassistant.const import CONF_HOST
 from homeassistant.const import CONF_PORT
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.selector import EntitySelector
+from homeassistant.helpers.selector import EntitySelectorConfig
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
 from homeassistant.helpers.selector import NumberSelectorMode
@@ -48,6 +51,7 @@ from .const import MODE_EMULATED
 from .const import MODULE_AUTOMATIC
 from .const import MODULE_INSTALLED
 from .const import MODULE_NOT_INSTALLED
+from .const import POWER_METER, POWER_METER_SUBTRACT
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -407,11 +411,18 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
             displayed = user_input.get(HC2_ROOM_SET_POINT)
             if displayed is not None and (not math.isfinite(displayed) or displayed % 0.5):
                 errors[HC2_ROOM_SET_POINT] = "invalid_room_set_point"
+            # DHF-REQ: genesis-wp-ha/requirement-43 genesis-wp-ha/ac-268
+            meters = {key: user_input[key] for key in (POWER_METER, POWER_METER_SUBTRACT) if user_input.get(key)}
+            if POWER_METER_SUBTRACT in meters:
+                if POWER_METER not in meters:
+                    errors[POWER_METER_SUBTRACT] = "subtract_without_meter"
+                elif meters[POWER_METER] == meters[POWER_METER_SUBTRACT]:
+                    errors[POWER_METER_SUBTRACT] = "same_power_meter"
             if not errors:
                 self._displayed_set_point = displayed
                 constants[BUFFER_REFERENCE_OFFSET] = offset
                 self._options = module_choices(user_input, self._page_names)
-                self._options.update(constants)
+                self._options.update({**constants, **meters})
                 if user_input.get(SHOW_ABSENT):
                     return await self.async_step_absent_modules()
                 if self._prepare_calibration():
@@ -440,6 +451,11 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
         fields[vol.Optional(HC2_ROOM_SET_POINT)] = NumberSelector(NumberSelectorConfig(
             step=0.5, mode=NumberSelectorMode.BOX, unit_of_measurement="°C",
         ))
+        own = [e.entity_id for e in er.async_entries_for_config_entry(er.async_get(self.hass), self.config_entry.entry_id)]
+        for key in (POWER_METER, POWER_METER_SUBTRACT):
+            fields[vol.Optional(key, description={"suggested_value": options.get(key)})] = EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class="power", exclude_entities=own)
+            )
         schema = schema.extend(fields)
         return self.async_show_form(
             step_id="init",

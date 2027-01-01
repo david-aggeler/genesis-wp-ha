@@ -102,7 +102,9 @@
       "nonfinite_number": "Enter a finite number.",
       "invalid_buffer_reference_offset": "Enter a value from 0 to 10 K in increments of 0.5 K.",
       "invalid_room_set_point": "Enter a value in steps of 0.5 °C.",
-      "missing_curve": "The Circuit 2 heating curve is incomplete. Try again after the next update."
+      "missing_curve": "The Circuit 2 heating curve is incomplete. Try again after the next update.",
+      "subtract_without_meter": "Choose the external power meter first.",
+      "same_power_meter": "Choose a different sensor than the power meter."
     },
     "step": {
       "init": {
@@ -127,7 +129,9 @@
           "buffer_reference_offset": "Buffer reference offset",
           "circuit_flow": "Heating circuit 2 flow",
           "show_absent": "Show modules detected as not installed",
-          "hc2_room_set_point": "HC2 room set point as shown on the display [°C]"
+          "hc2_room_set_point": "HC2 room set point as shown on the display [°C]",
+          "power_meter": "External power meter of the heat pump",
+          "power_meter_subtract": "Subtract from it, e.g. hot water"
         }
       },
       "absent_modules": {
@@ -206,6 +210,9 @@
       },
       "derived_heat_to_rooms_today": {
         "name": "Estimated heat to the rooms today"
+      },
+      "derived_metered_power": {
+        "name": "Metered power input"
       },
       "derived_starts_today": {
         "name": "Starts today",

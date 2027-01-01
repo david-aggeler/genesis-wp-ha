@@ -37,6 +37,7 @@ Derived states use their native keys. Register states use controller codes.
 | Derived | — | derived_last_discharge_restart_margin | Last discharge restart margin | Neustartreserve der letzten Entladung |
 | Derived | — | derived_last_run_length | Last run length | Letzte Laufdauer |
 | Derived | — | derived_median_restart_margin_today | Median restart margin today | Mediane Neustartreserve heute |
+| Derived | — | derived_metered_power | Metered power input | Leistungsaufnahme laut Zähler |
 | Derived | — | derived_running_hours_today | Running hours today | Laufzeit heute |
 | Derived | — | derived_short_heating_runs_today | Short heating runs today | Kurze Heizläufe heute |
 | Derived | — | derived_starts_today | Starts today | Starts heute |

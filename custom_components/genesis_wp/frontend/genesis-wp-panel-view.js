@@ -35,7 +35,7 @@ const CURVE_EXTRAS={heating_system:{min:'holding_4',max:'holding_3',stop:'holdin
 // [name, icon, readings as [register, tone, label key]]; each pipe after a node is colored by
 // the measured temperature of its register on the shared 0..45 C scale.
 const FLOW=[['ground','earth',[['input_10','cool'],['input_11','cool'],['derived_brine_temperature_difference'],['derived_ground_heat']],'input_10'],
- ['heat_pump','heat-pump',[['input_54'],['input_157'],['input_158']],'input_9'],
+ ['heat_pump','heat-pump',[['input_54'],['input_157'],['input_158'],['derived_metered_power']],'input_9'],
  ['buffer_tank','storage-tank',[['input_41','heat']],'input_12'],
  ['house','home-thermometer',[['input_12','heat','supply_hc1'],['input_40','heat','supply_hc2'],['input_13','cool']]]];
 const LANGUAGE_STORAGE = 'genesis_wp.panel_language';

@@ -9,7 +9,7 @@ const TEXT = {
   en: {
     plant: 'Plant', automatic: 'Automatic follows what the heat pump reports.', save: 'Save', saved: 'Saved',
     invalid: 'Not saved. Check the values.', failed: 'The settings cannot be loaded.', retry: 'Try again',
-    keep: 'Leave blank to keep the calibration.',
+    keep: 'Leave blank to keep the calibration.', none: 'None',
     ids_title: 'Entity IDs', ids: 'Update IDs after upgrade',
     warning: 'Keeps the history. Dashboards, automations and scripts that use the old IDs must be updated by hand.',
     current: 'All IDs are up to date.', confirm: 'Rename {n} IDs now', cancel: 'Cancel', updated: 'Updated. Old and new IDs:',
@@ -18,7 +18,7 @@ const TEXT = {
   de: {
     plant: 'Anlage', automatic: 'Automatisch folgt dem, was die Wärmepumpe meldet.', save: 'Speichern', saved: 'Gespeichert',
     invalid: 'Nicht gespeichert. Bitte die Werte prüfen.', failed: 'Die Einstellungen können nicht geladen werden.', retry: 'Erneut versuchen',
-    keep: 'Leer lassen, um die Kalibrierung zu behalten.',
+    keep: 'Leer lassen, um die Kalibrierung zu behalten.', none: 'Keiner',
     ids_title: 'Entitäts-IDs', ids: 'IDs nach Upgrade aktualisieren',
     warning: 'Der Verlauf bleibt erhalten. Dashboards, Automationen und Skripte mit den alten IDs müssen von Hand angepasst werden.',
     current: 'Alle IDs sind aktuell.', confirm: '{n} IDs jetzt umbenennen', cancel: 'Abbrechen', updated: 'Aktualisiert. Alte und neue IDs:',
@@ -38,7 +38,7 @@ h2{margin:0 0 var(--ha-space-3);font-size:var(--ha-font-size-l);font-weight:var(
 label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--ha-space-1) var(--ha-space-3)}
 label>span:first-child{flex:1}
 input,select{box-sizing:border-box;font:inherit;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:var(--ha-border-radius-sm,4px);padding:var(--ha-space-1) var(--ha-space-2)}
-select{width:160px}input[type=number]{width:104px}.unit{display:inline-block;width:48px;padding-inline-start:var(--ha-space-2);color:var(--secondary-text-color)}
+select{width:160px}select.entity{flex:1 0 100%;min-width:0;max-width:100%;text-overflow:ellipsis}input[type=number]{width:104px}.unit{display:inline-block;width:48px;padding-inline-start:var(--ha-space-2);color:var(--secondary-text-color)}
 .note{margin:0 0 var(--ha-space-3);font-size:var(--ha-font-size-s);color:var(--secondary-text-color)}
 .error{flex-basis:100%;color:var(--error-color);font-size:var(--ha-font-size-s)}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ha-space-3);margin-top:var(--ha-space-4)}
@@ -120,6 +120,7 @@ export class GenesisWpSettings extends HTMLElement {
       const control = this.shadowRoot.querySelector(`[data-field="${field.name}"]`);
       if (field.type === 'boolean') values[field.name] = control.checked;
       else if (field.selector?.select) values[field.name] = control.value;
+      else if (field.selector?.entity) { if (control.value) values[field.name] = control.value; }
       else if (control.value !== '') values[field.name] = Number(control.value);
     }
     return values;
@@ -194,6 +195,18 @@ export class GenesisWpSettings extends HTMLElement {
     if (action === 'confirm') this._rename();
   }
 
+  // DHF-REQ: genesis-wp-ha/requirement-43 genesis-wp-ha/ac-268
+  _entitySelect({device_class: wanted, exclude_entities: excluded}, data, preset) {
+    const classes = [wanted].flat(), states = this._hass.states, hidden = new Set(excluded);
+    const name = id => states[id]?.attributes.friendly_name || id;
+    const ids = Object.keys(states).filter(id => id.startsWith('sensor.') && classes.includes(states[id].attributes.device_class) && !hidden.has(id));
+    // A saved sensor that is gone stays selectable, so saving another option does not drop it.
+    if (preset && !ids.includes(preset)) ids.push(preset);
+    const names = ids.map(name), text = id => names.filter(n => n === name(id)).length > 1 ? `${name(id)} (${id})` : name(id);
+    ids.sort((a, b) => text(a).localeCompare(text(b)));
+    return `<select class="entity" ${data}><option value="">${esc(this._t('none'))}</option>${
+      ids.map(id => `<option value="${esc(id)}"${id === preset ? ' selected' : ''}>${esc(text(id))}</option>`).join('')}</select>`;
+  }
   _field(field) {
     const step = this._form.step_id, preset = field.description?.suggested_value ?? field.default ?? '';
     // The unit stands behind the input, so the label does not repeat it.
@@ -204,7 +217,8 @@ export class GenesisWpSettings extends HTMLElement {
     else if (field.selector?.select) {
       const {options, translation_key} = field.selector.select;
       control = `<select ${data}>${options.map(o => `<option value="${esc(o)}"${o === preset ? ' selected' : ''}>${esc(this._text(`selector.${translation_key}.options.${o}`) || o)}</option>`).join('')}</select>`;
-    } else {
+    } else if (field.selector?.entity) control = this._entitySelect(field.selector.entity, data, preset);
+    else {
       const {min, max, step: by, unit_of_measurement: unit} = field.selector?.number || {};
       const limits = Object.entries({min, max, step: by}).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
       control = `<span><input type="number" ${data}${limits} value="${esc(preset)}"><span class="unit">${esc(unit)}</span></span>`;
