@@ -42,7 +42,7 @@ async def real_form(hass) -> dict:
 
 
 # FR2 as it was read on 2026-11-19: 1.1 m³/h.
-FR2_OPTIONS = {"fr2_mode": "proportional_pressure", "fr2_level": "ii", "fr2_display_flow": 1.1}
+FR2_OPTIONS = {"fr2_setting": "proportional_pressure_ii", "fr2_flow_proportional_pressure_ii": 1.1}
 PLANT_OPTIONS = {"buffer_volume": 300, **FR2_OPTIONS}  # as the options form pre-fills them
 
 

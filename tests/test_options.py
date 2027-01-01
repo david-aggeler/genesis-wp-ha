@@ -14,6 +14,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .helpers import FR2_OPTIONS, PLANT_OPTIONS
+from custom_components.genesis_wp.fr2 import READINGS
 from .harness import PROFILE_615
 from .harness import WPE_I_KIND
 from .harness import gates
@@ -200,7 +201,7 @@ async def test_options_step_lists_modules_with_automatic_default(hass, start_emu
     fields = {
         str(key): key for key in result["data_schema"].schema
         if str(key) not in {"show_absent", "buffer_volume", "buffer_reference_offset", "hc2_room_set_point",
-                            "fr2_mode", "fr2_level", "fr2_display_flow",
+                            "fr2_setting", *READINGS.values(),
                             "power_meter", "power_meter_subtract"}
     }
     detected = hass.data[DOMAIN][entry.entry_id].thermia.capabilities
@@ -289,7 +290,7 @@ async def test_hc2_return_options_offer_defaults_and_keep_cleared_fields_blank(h
     result = await hass.config_entries.options.async_init(entry.entry_id)
     fields = {str(key): key.description for key in result["data_schema"].schema}
     assert fields["buffer_volume"]["suggested_value"] == 300
-    assert fields["fr2_mode"]["suggested_value"] is None
+    assert fields["fr2_setting"]["suggested_value"] is None
     result = await hass.config_entries.options.async_configure(result["flow_id"], FR2_OPTIONS)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()

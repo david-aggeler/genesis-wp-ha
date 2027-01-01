@@ -63,7 +63,8 @@ function setup({admin = true, ids = [OLD], automatic = {}, replies = [], fail} =
     data_schema: [{name: 'pool', default: 'automatic', selector: select}]}, {type: 'create_entry'}]});
   await tick();
   assert.match(t.html(), /Pool<\/span><select data-field="pool"><option value="automatic" selected>/);
-  assert.match(t.html(), /data-field="buffer_volume" min="0.01" step="any" value="200"><span class="unit">L</);
+  assert.match(t.html(), /data-field="buffer_volume" min="0.01" step="any" value="200"></);
+  assert.match(t.html(), /<span>buffer_volume \[L\]<\/span><input type="number"/, 'text, unit, input');
   t.el.hass = {...t.hass};
   assert.equal(t.of('POST').length, 1, 'a hass update opens no second flow');
   Object.assign(t.fields, {pool: {value: 'installed'}, show_absent: {checked: true}, buffer_volume: {value: '0'}, hc2_room_set_point: {value: ''}});
@@ -136,33 +137,47 @@ function setup({admin = true, ids = [OLD], automatic = {}, replies = [], fail} =
   assert.match(current.html(), /All IDs are up to date\./);
   assert.doesNotMatch(current.html(), /data-action="ids"/);
 }
-console.log('HARNESS-COMPLETE');
-// DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-276
+// DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-276 genesis-wp-ha/requirement-42 genesis-wp-ha/ac-277
 {
-  const choice = (options, translation_key) => ({select: {options, translation_key}});
-  const t = setup(), pump = [
-    {name: 'fr2_mode', selector: choice(['proportional_pressure', 'constant_pressure'], 'fr2_mode')},
-    {name: 'fr2_level', selector: choice(['i', 'ii', 'iii'], 'fr2_level'), description: {suggested_value: 'i'}},
-    {name: 'fr2_display_flow', selector: {number: {min: 0.1, max: 3.5, step: 0.1, unit_of_measurement: 'm³/h'}}}];
+  const t = setup({replies: [{type: 'create_entry'}]}), number = {number: {min: 0.1, max: 3.5, step: 0.1, unit_of_measurement: 'm³/h'}};
+  const names = ['constant_pressure_i', 'constant_pressure_ii', 'constant_curve_i'];
+  const pump = [
+    {name: 'fr2_setting', selector: {select: {options: names, translation_key: 'fr2_setting'}}, description: {suggested_value: 'constant_pressure_i'}},
+    {name: 'fr2_flow_constant_pressure_i', selector: number, description: {suggested_value: 0.8, calculated: [0.8, 0.9]}},
+    {name: 'fr2_flow_constant_pressure_ii', selector: number, description: {suggested_value: null, calculated: [1.2, 1.2]}},
+    {name: 'fr2_flow_constant_curve_i', selector: number, description: {suggested_value: null, calculated: null}}];
   await tick();
+  Object.assign(t.el._texts.en, Object.fromEntries(['Constant pressure, I', 'Constant pressure, II', 'Constant curve, I'].map((text, i) => [`component.genesis_wp.selector.fr2_setting.options.${names[i]}`, text])));
   const sensor = attributes => { t.hass.states = {'sensor.r': {state: '1', attributes: {register: 'derived_hc2_return', ...attributes}}}; t.hass.entities = {'sensor.r': {device_id: 'd'}}; t.el.hass = t.hass; };
-  assert.doesNotMatch(t.html(), /class="fr2"/, 'no section without the fields');
-  t.el._form = {...t.el._form, data_schema: [pump[0], ...t.el._form.data_schema, pump[1], pump[2]]};
+  assert.doesNotMatch(t.html(), /class="fr2"/, 'no card without the fields');
+  const show = (active, errors = {}) => { pump[0].description.suggested_value = active; t.el._form = {...t.el._form, errors, data_schema: [pump[0], ...page('f1').data_schema, ...pump.slice(1)]}; };
+  show('constant_pressure_i');
   sensor({circuit_flow: 13.3333, circuit_flow_source: 'display'});
-  const section = () => t.html().match(/<section class="fr2">[^]*?<\/section>/)[0];
-  for (const {name} of pump) assert.match(section(), new RegExp(`data-field="${name}"`));
-  assert.equal(t.html().match(/data-field="fr2_mode"/g).length, 1);
-  assert.doesNotMatch(section(), /data-field="pool"/);
-  assert.match(section(), /data-field="fr2_mode"><option value="" selected>/);
-  assert.doesNotMatch(section(), /data-field="fr2_level"><option value=""/);
-  assert.match(section(), /AUTOADAPT/);
-  assert.match(section(), /<span>Level<\/span><select data-field="fr2_level">/);
-  assert.match(section(), /<b>0\.8 m³\/h<\/b> from the display/);
+  const card = () => t.html().match(/<ha-card class="fr2">[^]*?<\/ha-card>/)[0];
+  assert.equal(t.html().match(/fr2_flow_constant_pressure_i"/g).length, 1, 'only in its own card');
+  assert.doesNotMatch(card(), /data-field="pool"/);
+  assert.match(card(), /<th>Active level<\/th><th>Reading \[m³\/h\]<\/th><th>Calculated \[m³\/h\]<\/th>/);
+  assert.deepEqual([...card().matchAll(/<tr class="mode"><th colspan="3">([^<]+)</g)].map(m => m[1]), ['Constant pressure', 'Constant curve']);
+  assert.deepEqual([...card().matchAll(/type="radio"[^>]*value="([^"]*)"( checked)?><span>([^<]*)/g)].map(m => [m[1], !!m[2], m[3].split(',')[0]]),
+    [['constant_pressure_i', true, 'I'], ['constant_pressure_ii', false, 'II'], ['constant_curve_i', false, 'I'], ['', false, 'Other setting']]);
+  assert.deepEqual([...card().matchAll(/<td>([^<]*)<\/td><\/tr>/g)].map(m => m[1]), ['0.8–0.9', '1.2', '–']);
+  assert.match(card(), /data-field="fr2_flow_constant_pressure_i"[^>]* min="0.1" max="3.5" step="0.1" value="0.8"/);
+  assert.match(card(), /AUTOADAPT/);
+  assert.match(card(), /<b>0\.8 m³\/h<\/b> from the display/);
+  show('constant_curve_i', {fr2_flow_constant_curve_i: 'bad'});
   sensor({circuit_flow: 20, circuit_flow_source: 'curve'});
-  assert.match(section(), /<b>1\.2 m³\/h<\/b> estimated from the pump curve/);
+  assert.match(card(), /fr2_flow_constant_curve_i"[^>]*><span class="error">Out of range</);
+  assert.match(card(), /<b>1\.2 m³\/h<\/b> calculated/);
+  show(null);
   sensor({circuit_flow: null});
-  assert.match(section(), /Not set\./);
-  Object.assign(t.fields, {fr2_mode: {value: ''}, fr2_level: {value: 'i'}, fr2_display_flow: {value: '0.8'},
-    pool: {value: 'automatic'}, show_absent: {checked: false}, buffer_volume: {value: ''}, hc2_room_set_point: {value: ''}});
-  assert.deepEqual(t.el._input(), {pool: 'automatic', show_absent: false, fr2_level: 'i', fr2_display_flow: 0.8});
+  assert.match(card(), /value="" checked><span>Other setting/);
+  assert.match(card(), /No flow in use/);
+  Object.assign(t.fields, {fr2_setting: {value: ''}, fr2_flow_constant_pressure_i: {value: '0.8'}, fr2_flow_constant_pressure_ii: {value: ''}, fr2_flow_constant_curve_i: {value: ''},
+    pool: {value: 'automatic'}, show_absent: {checked: false}, buffer_volume: {value: '300'}, hc2_room_set_point: {value: ''}});
+  const query = t.el.shadowRoot.querySelector, asked = [];
+  t.el.shadowRoot.querySelector = function (selector) { asked.push(selector); return query.call(this, selector); };
+  t.click('save-fr2'); await tick(); await tick();
+  assert.ok(asked.includes('[data-field="fr2_setting"]:checked'));
+  assert.deepEqual(t.of('POST')[1][2], {pool: 'automatic', show_absent: false, buffer_volume: 300, fr2_flow_constant_pressure_i: 0.8}, 'the whole form is saved');
 }
+console.log('HARNESS-COMPLETE');

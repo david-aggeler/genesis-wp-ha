@@ -28,19 +28,12 @@ HC2_ROOM_SET_POINT = "hc2_room_set_point"
 HC2_REFERENCE = "hc2_room_set_point_reference"
 BUFFER_VOLUME = "buffer_volume"
 DEFAULT_BUFFER_VOLUME = 300
-# Settings of the circuit 2 pump FR2, which has no register (requirement-45). The circuit constant
-# is not a form field: it is kept from the last display reading.
-FR2_MODE = "fr2_mode"
-FR2_LEVEL = "fr2_level"
-FR2_DISPLAY_FLOW = "fr2_display_flow"  # [m³/h], as the pump shows it
-FR2_CIRCUIT_K = "fr2_circuit_k"
 # Home Assistant power sensors: the heat pump's external meter and a load on it to subtract (requirement-43).
 POWER_METER = "power_meter"
 POWER_METER_SUBTRACT = "power_meter_subtract"
-# Options that are not module choices.
+# Options that are not module choices; the FR2 pump's are in fr2.py.
 PLANT_OPTIONS = frozenset({
     BUFFER_VOLUME, BUFFER_REFERENCE_OFFSET, HC2_REFERENCE, POWER_METER, POWER_METER_SUBTRACT,
-    FR2_MODE, FR2_LEVEL, FR2_DISPLAY_FLOW, FR2_CIRCUIT_K,
 })
 MODE_EMULATED = "emulated"
 

@@ -22,9 +22,7 @@
       "missing_curve": "Die Heizkurve für Heizkreis 2 ist unvollständig. Nach der nächsten Aktualisierung erneut versuchen.",
       "subtract_without_meter": "Zuerst den externen Stromzähler wählen.",
       "same_power_meter": "Einen anderen Sensor als den Stromzähler wählen.",
-      "fr2_incomplete": "Betriebsart und Stufe wählen.",
-      "fr2_reading_outdated": "Die Pumpe ist anders eingestellt. Den neuen Wert eingeben oder das Feld leeren, um den Volumenstrom zu schätzen.",
-      "fr2_reading_needed": "Den Volumenstrom eingeben, den die Pumpe anzeigt. Für diese Einstellung lässt er sich noch nicht schätzen."
+      "fr2_reading_needed": "Für diese Einstellung gibt es keinen berechneten Wert. Den Volumenstrom eingeben, den die Pumpe anzeigt."
     },
     "step": {
       "init": {
@@ -51,9 +49,16 @@
           "hc2_room_set_point": "Raumsolltemperatur Heizkreis 2 laut Display [°C]",
           "power_meter": "Externer Stromzähler der Wärmepumpe",
           "power_meter_subtract": "Davon abziehen, z. B. Warmwasser",
-          "fr2_mode": "Betriebsart der Pumpe FR2",
-          "fr2_level": "Stufe der Pumpe FR2",
-          "fr2_display_flow": "Volumenstrom am Display der Pumpe FR2"
+          "fr2_setting": "Aktive Einstellung der Pumpe FR2",
+          "fr2_flow_proportional_pressure_i": "Display der Pumpe FR2, Proportionaldruck (Symbol Heizkörper), I: Volumenstrom",
+          "fr2_flow_proportional_pressure_ii": "Display der Pumpe FR2, Proportionaldruck (Symbol Heizkörper), II: Volumenstrom",
+          "fr2_flow_proportional_pressure_iii": "Display der Pumpe FR2, Proportionaldruck (Symbol Heizkörper), III: Volumenstrom",
+          "fr2_flow_constant_pressure_i": "Display der Pumpe FR2, Konstantdruck (Symbol Fussbodenheizung), I: Volumenstrom",
+          "fr2_flow_constant_pressure_ii": "Display der Pumpe FR2, Konstantdruck (Symbol Fussbodenheizung), II: Volumenstrom",
+          "fr2_flow_constant_pressure_iii": "Display der Pumpe FR2, Konstantdruck (Symbol Fussbodenheizung), III: Volumenstrom",
+          "fr2_flow_constant_curve_i": "Display der Pumpe FR2, Konstante Kennlinie (kein Symbol), I: Volumenstrom",
+          "fr2_flow_constant_curve_ii": "Display der Pumpe FR2, Konstante Kennlinie (kein Symbol), II: Volumenstrom",
+          "fr2_flow_constant_curve_iii": "Display der Pumpe FR2, Konstante Kennlinie (kein Symbol), III: Volumenstrom"
         }
       },
       "absent_modules": {
@@ -1735,18 +1740,17 @@
         "not_installed": "Nicht vorhanden"
       }
     },
-    "fr2_mode": {
+    "fr2_setting": {
       "options": {
-        "proportional_pressure": "Proportionaldruck (Symbol Heizkörper)",
-        "constant_pressure": "Konstantdruck (Symbol Fussbodenheizung)",
-        "constant_curve": "Konstante Kennlinie (kein Symbol)"
-      }
-    },
-    "fr2_level": {
-      "options": {
-        "i": "I",
-        "ii": "II",
-        "iii": "III"
+        "proportional_pressure_i": "Proportionaldruck (Symbol Heizkörper), I",
+        "proportional_pressure_ii": "Proportionaldruck (Symbol Heizkörper), II",
+        "proportional_pressure_iii": "Proportionaldruck (Symbol Heizkörper), III",
+        "constant_pressure_i": "Konstantdruck (Symbol Fussbodenheizung), I",
+        "constant_pressure_ii": "Konstantdruck (Symbol Fussbodenheizung), II",
+        "constant_pressure_iii": "Konstantdruck (Symbol Fussbodenheizung), III",
+        "constant_curve_i": "Konstante Kennlinie (kein Symbol), I",
+        "constant_curve_ii": "Konstante Kennlinie (kein Symbol), II",
+        "constant_curve_iii": "Konstante Kennlinie (kein Symbol), III"
       }
     }
   }

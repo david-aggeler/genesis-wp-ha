@@ -105,9 +105,7 @@
       "missing_curve": "The Circuit 2 heating curve is incomplete. Try again after the next update.",
       "subtract_without_meter": "Choose the external power meter first.",
       "same_power_meter": "Choose a different sensor than the power meter.",
-      "fr2_incomplete": "Choose both mode and level.",
-      "fr2_reading_outdated": "The pump setting changed. Enter the new reading, or clear the field to estimate the flow.",
-      "fr2_reading_needed": "Enter the flow the pump shows. It cannot be estimated for this setting yet."
+      "fr2_reading_needed": "There is no calculated flow for this setting. Enter the flow the pump shows."
     },
     "step": {
       "init": {
@@ -134,9 +132,16 @@
           "hc2_room_set_point": "HC2 room set point as shown on the display [°C]",
           "power_meter": "External power meter of the heat pump",
           "power_meter_subtract": "Subtract from it, e.g. hot water",
-          "fr2_mode": "FR2 pump mode",
-          "fr2_level": "FR2 pump level",
-          "fr2_display_flow": "Flow on the FR2 pump display"
+          "fr2_setting": "Active setting of the FR2 pump",
+          "fr2_flow_proportional_pressure_i": "FR2 pump display, Proportional pressure (radiator symbol), I: flow",
+          "fr2_flow_proportional_pressure_ii": "FR2 pump display, Proportional pressure (radiator symbol), II: flow",
+          "fr2_flow_proportional_pressure_iii": "FR2 pump display, Proportional pressure (radiator symbol), III: flow",
+          "fr2_flow_constant_pressure_i": "FR2 pump display, Constant pressure (floor heating symbol), I: flow",
+          "fr2_flow_constant_pressure_ii": "FR2 pump display, Constant pressure (floor heating symbol), II: flow",
+          "fr2_flow_constant_pressure_iii": "FR2 pump display, Constant pressure (floor heating symbol), III: flow",
+          "fr2_flow_constant_curve_i": "FR2 pump display, Constant curve (no symbol), I: flow",
+          "fr2_flow_constant_curve_ii": "FR2 pump display, Constant curve (no symbol), II: flow",
+          "fr2_flow_constant_curve_iii": "FR2 pump display, Constant curve (no symbol), III: flow"
         }
       },
       "absent_modules": {
@@ -169,18 +174,17 @@
         "not_installed": "Not installed"
       }
     },
-    "fr2_mode": {
+    "fr2_setting": {
       "options": {
-        "proportional_pressure": "Proportional pressure (radiator symbol)",
-        "constant_pressure": "Constant pressure (floor heating symbol)",
-        "constant_curve": "Constant curve (no symbol)"
-      }
-    },
-    "fr2_level": {
-      "options": {
-        "i": "I",
-        "ii": "II",
-        "iii": "III"
+        "proportional_pressure_i": "Proportional pressure (radiator symbol), I",
+        "proportional_pressure_ii": "Proportional pressure (radiator symbol), II",
+        "proportional_pressure_iii": "Proportional pressure (radiator symbol), III",
+        "constant_pressure_i": "Constant pressure (floor heating symbol), I",
+        "constant_pressure_ii": "Constant pressure (floor heating symbol), II",
+        "constant_pressure_iii": "Constant pressure (floor heating symbol), III",
+        "constant_curve_i": "Constant curve (no symbol), I",
+        "constant_curve_ii": "Constant curve (no symbol), II",
+        "constant_curve_iii": "Constant curve (no symbol), III"
       }
     }
   },

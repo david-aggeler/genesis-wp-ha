@@ -10,7 +10,6 @@ from genesis_wp.cycles import RunTracker
 from genesis_wp.derived import demand_key
 from genesis_wp.heat_balance import DailyHeat
 from genesis_wp.provenance import NOT_CONFIGURED
-from genesis_wp.hc2_pump import Hc2PumpFlow, Hc2PumpSettings, hc2_circuit_flow
 from genesis_wp import ThermiaException
 from genesis_wp import ThermiaGenesis
 from genesis_wp import const as genesis_const
@@ -85,7 +84,7 @@ from .const import DOMAIN
 from .const import FRONTEND_URL
 from .const import PANEL_MODULE, PLANT_OPTIONS
 from .const import BUFFER_VOLUME, DEFAULT_BUFFER_VOLUME, HC2_REFERENCE
-from .const import FR2_CIRCUIT_K, FR2_DISPLAY_FLOW, FR2_LEVEL, FR2_MODE
+from .fr2 import FR2_OPTIONS, fr2_flow
 from .const import EMULATOR_DYNAMICS_INTERVAL
 from .const import EMULATOR_HOST
 from .const import MODE_EMULATED
@@ -120,21 +119,6 @@ VERSION_REGISTERS = {
 }
 
 
-# DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-273 genesis-wp-ha/ac-275
-def fr2_flow(options) -> Hc2PumpFlow | None:
-    """The library's circuit 2 flow for the FR2 settings in ``options``; None when they are not set."""
-    if not options.get(FR2_MODE) or not options.get(FR2_LEVEL):
-        return None
-    try:
-        return hc2_circuit_flow(Hc2PumpSettings(
-            options[FR2_MODE], options[FR2_LEVEL],
-            display_flow=options.get(FR2_DISPLAY_FLOW), circuit_k=options.get(FR2_CIRCUIT_K),
-        ))
-    except ValueError:
-        _LOGGER.warning("Ignoring invalid FR2 pump settings")
-        return None
-
-
 def _rule_evidence(rule):
     return (rule.enable, *rule.sensors, *rule.signals, *rule.running)
 
@@ -154,7 +138,7 @@ def capability_overrides(options) -> dict[str, str]:
     """The entry's module choices as library overrides; anything this library version rejects is dropped."""
     overrides = {}
     for name, state in options.items():
-        if name in PLANT_OPTIONS:
+        if name in PLANT_OPTIONS or name in FR2_OPTIONS:
             continue
         if name in CAPABILITY_NAMES and state in (PRESENT, ABSENT):
             overrides[name] = state
