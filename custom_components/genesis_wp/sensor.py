@@ -34,6 +34,7 @@ from genesis_wp import ground_loop
 from genesis_wp.power_meter import metered_power
 from genesis_wp.provenance import INPUT_UNAVAILABLE, integral_origin, value_origin
 
+from .fr2 import fr2_diagram
 from .register_entity import ANCHOR_ATTRIBUTES, ProvenanceAnchor, RegisterAnchor
 
 from .const import CORE_SETTINGS
