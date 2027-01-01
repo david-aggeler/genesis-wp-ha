@@ -4,7 +4,7 @@ from genesis_wp.hc2_pump import PumpLevel, PumpMode, hc2_circuit_flow
 
 from custom_components.genesis_wp import capability_overrides
 from custom_components.genesis_wp.const import DOMAIN
-from custom_components.genesis_wp.fr2 import TOTAL_VALVES, stored_settings, validate
+from custom_components.genesis_wp.fr2 import MEASURED_VALVES, fr2_flow, stored_settings, submitted_settings
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
@@ -13,6 +13,7 @@ from .helpers import setup_entry
 
 CONSTANT_1 = {"fr2_setting": "constant_pressure_i"}
 VALVES = [f"switch.valve_{n}" for n in range(1, 12)]
+MORE = [f"switch.more_{n}" for n in range(5)]
 WITH_VALVES = {**CONSTANT_1, "fr2_valves": VALVES}
 
 
@@ -72,12 +73,14 @@ async def test_flow_follows_the_open_valves_without_a_restart(hass, start_emulat
 
 
 # DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-274
-def test_only_all_valves_or_none_are_accepted():
-    assert validate({}) == ({}, {})
-    assert validate(CONSTANT_1) == (CONSTANT_1, {}) == validate({**CONSTANT_1, "fr2_valves": []})
-    assert validate(WITH_VALVES) == (WITH_VALVES, {})
-    for valves in (VALVES[:10], [*VALVES, "switch.other"], [*VALVES[:10], VALVES[0]]):
-        assert validate({**CONSTANT_1, "fr2_valves": valves}) == ({}, {"fr2_valves": "fr2_valve_count"})
+def test_any_number_of_valves_is_accepted():
+    assert submitted_settings({}) == {}
+    assert submitted_settings(CONSTANT_1) == CONSTANT_1 == submitted_settings({**CONSTANT_1, "fr2_valves": []})
+    for valves in (VALVES[:1], VALVES, [*VALVES, *MORE]):
+        assert submitted_settings({**CONSTANT_1, "fr2_valves": valves}) == {**CONSTANT_1, "fr2_valves": valves}
+        assert fr2_flow("constant_pressure_i", 1, len(valves)).flow == modeled(1)
+    assert submitted_settings({"fr2_valves": [VALVES[0], VALVES[0]]}) == {"fr2_valves": VALVES[:1]}
+    assert fr2_flow("constant_pressure_i", 16, 16).flow > modeled(11)
 
 
 # DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-273 genesis-wp-ha/ac-274 genesis-wp-ha/ac-275
@@ -89,22 +92,23 @@ async def test_saving_the_settings_starts_the_circuit_2_estimate(hass, start_emu
     assert hass.data[DOMAIN][entry.entry_id].hc2_estimator is None
 
     form = await hass.config_entries.options.async_init(entry.entry_id)
-    refused = await hass.config_entries.options.async_configure(
-        form["flow_id"], {**CONSTANT_1, "fr2_valves": VALVES[:3]}
-    )
-    assert refused["errors"] == {"fr2_valves": "fr2_valve_count"}
     saved = await hass.config_entries.options.async_configure(form["flow_id"], {"buffer_volume": 300, **CONSTANT_1})
     assert saved["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     attributes = hc2_return(hass, entry).attributes
     assert attributes["circuit_flow"] == modeled(11) and attributes["open_valves"] is None
 
-    set_valves(hass, 10)
-    form = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(form["flow_id"], {"buffer_volume": 300, **WITH_VALVES})
-    await hass.async_block_till_done()
-    attributes = hc2_return(hass, entry).attributes
-    assert (attributes["circuit_flow"], attributes["open_valves"]) == (modeled(10), 10)
+    for valves, open_count in ((VALVES[:3], 2), (VALVES, 10)):
+        set_valves(hass, open_count)
+        form = await hass.config_entries.options.async_init(entry.entry_id)
+        saved = await hass.config_entries.options.async_configure(
+            form["flow_id"], {"buffer_volume": 300, **CONSTANT_1, "fr2_valves": valves}
+        )
+        assert saved["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        attributes = hc2_return(hass, entry).attributes
+        assert attributes["circuit_flow"] == modeled(open_count)
+        assert (attributes["open_valves"], attributes["valves"]) == (open_count, len(valves))
     form = await hass.config_entries.options.async_init(entry.entry_id)
     fields = {str(key): key.description for key in form["data_schema"].schema}
     assert fields["fr2_setting"]["suggested_value"] == "constant_pressure_i"
@@ -113,12 +117,11 @@ async def test_saving_the_settings_starts_the_circuit_2_estimate(hass, start_emu
 
 # DHF-TEST: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-275
 def test_invalid_stored_settings_give_no_setting(caplog):
-    assert TOTAL_VALVES == 11
+    assert MEASURED_VALVES == 11
     assert stored_settings({"circuit_flow": 18.33}) == (None, [])
     assert not caplog.records
     assert stored_settings({"fr2_setting": "constant_pressure_iv"}) == (None, [])
-    assert stored_settings({**CONSTANT_1, "fr2_valves": VALVES[:3]}) == (None, VALVES[:3])
-    assert len(caplog.records) == 2
+    assert len(caplog.records) == 1
 
 
 def test_plant_options_are_not_taken_for_module_choices(caplog):

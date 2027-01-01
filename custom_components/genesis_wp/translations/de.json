@@ -21,8 +21,7 @@
       "invalid_room_set_point": "Einen Wert in Schritten von 0,5 °C eingeben.",
       "missing_curve": "Die Heizkurve für Heizkreis 2 ist unvollständig. Nach der nächsten Aktualisierung erneut versuchen.",
       "subtract_without_meter": "Zuerst den externen Stromzähler wählen.",
-      "same_power_meter": "Einen anderen Sensor als den Stromzähler wählen.",
-      "fr2_valve_count": "Alle 11 Ventile der Fussbodenheizung wählen oder keines. Das Pumpenmodell gilt für 11 Ventile."
+      "same_power_meter": "Einen anderen Sensor als den Stromzähler wählen."
     },
     "step": {
       "init": {

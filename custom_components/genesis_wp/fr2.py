@@ -4,6 +4,7 @@ The user selects the pump setting (mode and level) and the switches of the floor
 The library's pump model gives the flow for the setting and the number of open valves.
 """
 import logging
+from dataclasses import replace
 
 from genesis_wp.hc2_pump import OWNER_CIRCUIT, Hc2PumpFlow, PumpLevel, PumpMode, hc2_circuit_flow
 from homeassistant.const import STATE_OFF, STATE_ON
@@ -12,17 +13,17 @@ FR2_SETTING = "fr2_setting"
 FR2_VALVES = "fr2_valves"  # switch entity IDs; on is open
 FR2_OPTIONS = frozenset({FR2_SETTING, FR2_VALVES})
 SETTINGS = {f"{mode.value}_{level.value}": (mode, level) for mode in PumpMode for level in PumpLevel}
-TOTAL_VALVES = OWNER_CIRCUIT.total_valves
+MEASURED_VALVES = OWNER_CIRCUIT.total_valves  # taken as open when no valves are selected
 
 _LOGGER = logging.getLogger(__name__)
 
 
 # DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-275
 def stored_settings(options) -> tuple[str | None, list[str]]:
-    """The pump setting and the valves in ``options``; no setting when they do not fit the model."""
+    """The pump setting and the valves in ``options``; no setting when the model does not know it."""
     name, valves = options.get(FR2_SETTING), options.get(FR2_VALVES) or []
-    if name is not None and (name not in SETTINGS or len(valves) not in (0, TOTAL_VALVES)):
-        _LOGGER.warning("Ignoring invalid FR2 pump settings")
+    if name is not None and name not in SETTINGS:
+        _LOGGER.warning("Ignoring an unknown FR2 pump setting")
         name = None
     return name, valves
 
@@ -34,16 +35,17 @@ def open_valves(valves, states) -> int | None:
     return values.count(STATE_ON) if all(value in (STATE_ON, STATE_OFF) for value in values) else None
 
 
-# DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-273
-def fr2_flow(name, count) -> Hc2PumpFlow:
-    """The library's flow for the pump setting ``name`` with ``count`` open valves."""
-    return hc2_circuit_flow(*SETTINGS[name], count)
+# DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-273 genesis-wp-ha/ac-274
+def fr2_flow(name, count, total) -> Hc2PumpFlow:
+    """The library's flow for the pump setting ``name`` with ``count`` of ``total`` valves open.
+
+    The circuit curve depends on the open loops only, so the measured one serves any number of valves.
+    """
+    return hc2_circuit_flow(*SETTINGS[name], count, replace(OWNER_CIRCUIT, total_valves=total))
 
 
 # DHF-REQ: genesis-wp-ha/requirement-45 genesis-wp-ha/ac-274
-def validate(user_input) -> tuple[dict[str, object], dict[str, str]]:
-    """The FR2 options to store, and the errors per field."""
+def submitted_settings(user_input) -> dict[str, object]:
+    """The FR2 options to store; a valve counts once."""
     values = {FR2_SETTING: user_input.get(FR2_SETTING), FR2_VALVES: list(dict.fromkeys(user_input.get(FR2_VALVES) or []))}
-    if len(values[FR2_VALVES]) not in (0, TOTAL_VALVES):
-        return {}, {FR2_VALVES: "fr2_valve_count"}
-    return {key: value for key, value in values.items() if value}, {}
+    return {key: value for key, value in values.items() if value}

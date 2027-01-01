@@ -402,7 +402,6 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
         errors = {}
         if user_input is not None:
             constants = {BUFFER_VOLUME: user_input.get(BUFFER_VOLUME)}
-            pump, errors = fr2.validate(user_input)
             if constants[BUFFER_VOLUME] is not None and not math.isfinite(constants[BUFFER_VOLUME]):
                 errors[BUFFER_VOLUME] = "nonfinite_number"
             offset = user_input.get(BUFFER_REFERENCE_OFFSET)
@@ -422,7 +421,7 @@ class GenesisOptionsFlow(config_entries.OptionsFlowWithReload):
                 self._displayed_set_point = displayed
                 constants[BUFFER_REFERENCE_OFFSET] = offset
                 self._options = module_choices(user_input, self._page_names)
-                self._options.update({**constants, **meters, **pump})
+                self._options.update({**constants, **meters, **fr2.submitted_settings(user_input)})
                 if user_input.get(SHOW_ABSENT):
                     return await self.async_step_absent_modules()
                 if self._prepare_calibration():

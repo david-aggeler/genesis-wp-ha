@@ -34,7 +34,6 @@ from genesis_wp import ground_loop
 from genesis_wp.power_meter import metered_power
 from genesis_wp.provenance import integral_origin, value_origin
 
-from .fr2 import TOTAL_VALVES
 from .register_entity import ANCHOR_ATTRIBUTES, ProvenanceAnchor, RegisterAnchor
 
 from .const import CORE_SETTINGS
@@ -505,7 +504,7 @@ class HC2ReturnSensor(ProvenanceAnchor, CoordinatorEntity, SensorEntity):
     def _anchor(self):
         """Expose the configured flow even while the return estimate is unavailable."""
         return {"register": "derived_hc2_return", "circuit_flow": self.coordinator.circuit_flow,
-                "open_valves": self.coordinator.open_valves, "valves": TOTAL_VALVES}
+                "open_valves": self.coordinator.open_valves, "valves": self.coordinator.valves}
 
     def _origin(self):
         return value_origin(self.coordinator.kind, "hc2_return_temperature")
