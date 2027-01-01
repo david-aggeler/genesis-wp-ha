@@ -83,12 +83,12 @@ Direction and principles live in gold, product genesis-wp-ha (no vision filed ye
 | `mcp__gold__*` | gold (openbrain PROD) | **all** genesis-wp record authoring |
 | `mcp__copper__*` | copper (openbrain DEV) | integration diagnostics only — never author genesis-wp records there |
 | local Python / pytest | DEV VM | build, tests, emulator |
-| homelab's Home Assistant | homelab-2-wpe | owner-approved read-only system check only |
+| homelab's Home Assistant | homelab-standup | owner-approved read-only system check only |
 | real heat pump | — | never directly from this repo |
 
 ### Standup
 
-This session is wpe-ha-1. Peers: wpe-1 (library and emulator, `/container/genesis-wp`), homelab-2-wpe (homelab side: deployment, HA instance, exploration-8). Discover live sessions with `ListAgents`; message them with `SendMessage`.
+This session is wpe-ha-1. Peers: wpe-1 (library and emulator, `/container/genesis-wp`), homelab-standup (homelab side: deployment, HA instance, exploration-8; the only homelab contact, not the numbered homelab sessions; owner, 2027-01-01). Discover live sessions with `ListAgents`; message them with `SendMessage`.
 
 ### Library collaboration — wpe-1 ↔ wpe-ha-1, pre-approved
 

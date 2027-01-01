@@ -227,7 +227,7 @@ Show the keep and prune sets first, as a dry run. Delete the Release entry of ev
 
 ## Step 8: Notify
 
-- **homelab-1:**
+- **homelab-standup:**
 
   ```
   genesis-wp-ha vX.Y.Z is released
