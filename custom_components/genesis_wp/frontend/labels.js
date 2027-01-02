@@ -205,6 +205,7 @@ const REASONS = {
     calibration_mismatch: 'Calibration outdated', no_completed_run: 'No completed run yet',
     no_completed_discharge: 'No completed discharge yet', not_modeled: 'No model for this setting',
     no_open_valves: 'No floor heating valve is open',
+    no_valid_reading: 'No valid reading',
   },
   de: {
     not_read: 'Nicht gelesen', not_fitted: 'Nicht vorhanden', not_used: 'Nicht verwendet',
@@ -214,6 +215,7 @@ const REASONS = {
     no_completed_run: 'Noch kein abgeschlossener Lauf', no_completed_discharge: 'Noch keine abgeschlossene Entladung',
     not_modeled: 'Kein Modell für diese Einstellung',
     no_open_valves: 'Kein Ventil der Fussbodenheizung offen',
+    no_valid_reading: 'Kein gültiger Messwert',
   },
 };
 // DHF-REQ: genesis-wp-ha/requirement-40 genesis-wp-ha/ac-237
